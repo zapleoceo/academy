@@ -10,8 +10,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-LESSONS = ("0.1", "0.2", "0.3", "2.1", "2.2", "2.3", "2.4", "2.5", "2.6")
-MODULE_QUIZZES: dict[int, int | None] = {0: None, 2: 4}
+LESSONS_IN_MODULE = {0: 3, 2: 6, 6: 6, 7: 5}
+PASS_SCORES = {2: 4}
 OPEN_LESSON = "0.1"
 MIN_WORDS, MAX_WORDS = 600, 900
 TEXT_FIELDS = ("id", "title", "goal", "image_brief", "task")
@@ -29,8 +29,11 @@ FORBIDDEN = tuple(
         r"(?:удво|утро)(?:им|ите|ишь|ить)\w*",
         r"точно\s+заработа\w*",
         r"пассивн\w+\s+доход\w*",
+        r"(?:спроси|покажи|попроси)\w*\s+ИИ-наставник\w*",
     )
 )
+EQUALITY = re.compile(r"([\d(−][\d .,₸%()×÷+−]*[×÷+−][\d .,₸%()×÷+−]*)= *(−?\d+(?:,\d+)?)( ?%)?")
+SYMBOLS = str.maketrans({"×": "*", "÷": "/", "−": "-", ",": ".", " ": None, "₸": None})
 OPERATORS: dict[type[ast.operator], Callable[[float, float], float]] = {
     ast.Add: operator.add,
     ast.Sub: operator.sub,
@@ -82,25 +85,38 @@ def join_digits(text: str) -> str:
 
 def check_numbers(checks: list[Any], body: str) -> list[str]:
     errors: list[str] = []
-    found = re.findall(r"(?<!\w)[-−]?\d+(?:[.,]\d+)?", join_digits(body))
-    shown = {number.replace(",", ".").replace("−", "-") for number in found}
+    shown = {n.translate(SYMBOLS) for n in re.findall(r"(?<!\w)[-−]?\d+(?:[.,]\d+)?", join_digits(body))}
     for item in checks:
         try:
             expected = item["equals"]
             actual = calculate(item["expr"])
-            tolerance = item.get("tolerance", 1e-9)
-            if abs(actual - expected) > tolerance:
+            if abs(actual - expected) > item.get("tolerance", 1e-9):
                 errors.append(f"{item['expr']} = {actual}, а указано {expected}")
         except (ArithmeticError, AttributeError, KeyError, SyntaxError, TypeError, ValueError) as error:
             errors.append(f"проверка {item}: {error!r}")
-            continue
-        if str(expected) not in shown:
-            errors.append(f"результат {expected} не встречается в тексте")
+        else:
+            errors += [] if str(expected) in shown else [f"результат {expected} не встречается в тексте"]
     return errors
 
 
-def check_wording(text: str, allowed: list[str]) -> list[str]:
+def check_equalities(text: str) -> list[str]:
     errors: list[str] = []
+    for match in EQUALITY.finditer(join_digits(text)):
+        expr = re.sub(r"(\d+(?:\.\d+)?)%", r"(\1/100)", match[1].translate(SYMBOLS))
+        shown = match[2].translate(SYMBOLS)
+        half_step = 0.5 * 10 ** -len(shown.partition(".")[2]) + 1e-9
+        try:
+            actual = calculate(expr)
+        except (ArithmeticError, SyntaxError, ValueError) as error:
+            errors.append(f"не разобрано равенство «{match[0]}»: {error}")
+            continue
+        if all(abs(value - float(shown)) > half_step for value in ([actual, actual * 100] if match[3] else [actual])):
+            errors.append(f"неверное равенство «{match[0]}»: получается {actual:g}")
+    return errors
+
+
+def check_text(text: str, checks: list[Any], allowed: list[str]) -> list[str]:
+    errors = check_equalities(text) + check_numbers(checks, text)
     for phrase in allowed:
         if phrase not in text:
             errors.append(f"разрешённой цитаты обмана нет в тексте: {phrase}")
@@ -117,57 +133,47 @@ def check_lesson(path: Path, lesson_id: str) -> list[str]:
     errors += [f"поле {f} должно быть списком" for f in LIST_FIELDS if not isinstance(header.get(f), list)]
     if errors:
         return errors
-    if header["id"] != lesson_id or header.get("module") != int(lesson_id.split(".")[0]):
+    if header["id"] != lesson_id or header.get("module") != int(lesson_id[0]):
         errors.append("id или module не совпадает с именем файла")
     if type(header.get("minutes")) is not int or not 5 <= header["minutes"] <= 12:
         errors.append("minutes должно быть целым от 5 до 12")
     if header.get("open") is not (True if lesson_id == OPEN_LESSON else None):
         errors.append(f"open: true допустимо и обязательно только у {OPEN_LESSON}")
     for source in header["sources"]:
-        if not isinstance(source, dict) or not str(source.get("url", "")).startswith("https://"):
-            errors.append(f"источник без https-адреса: {source}")
-        elif not re.fullmatch(r"\d{4}-\d\d-\d\d", str(source.get("checked", ""))):
-            errors.append(f"источник без даты проверки: {source['url']}")
+        line = f"{source.get('url')} {source.get('checked')}" if isinstance(source, dict) else ""
+        if not re.fullmatch(r"https://\S+ \d{4}-\d\d-\d\d", line):
+            errors.append(f"источник без https-адреса или даты проверки: {source}")
     words = len(re.findall(r"\w+(?:[-.,]\w+)*", join_digits(body)))
     if not MIN_WORDS <= words <= MAX_WORDS:
         errors.append(f"слов {words}, нужно {MIN_WORDS}–{MAX_WORDS}")
     headings = re.findall(r"^## (.+)$", body, re.MULTILINE)
     errors += [f"нет раздела «{s}»" for s in SECTIONS if not any(h.startswith(s) for h in headings)]
     texts = [body, *(header[field] for field in TEXT_FIELDS)]
-    errors += check_wording("\n".join(texts), header["scam_examples"])
-    return errors + check_numbers(header["checks"], body)
+    return errors + check_text("\n".join(texts), header["checks"], header["scam_examples"])
 
 
 def check_quiz(path: Path, quiz_id: str, count: int, pass_score: int | None) -> list[str]:
     data = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(data, dict) or not isinstance(data.get("questions"), list):
-        return ["нужен объект со списком questions"]
+    if not isinstance(data, dict) or not all(isinstance(data.get(f), list) for f in ("questions", "checks")):
+        return ["нужен объект со списками questions и checks"]
     errors: list[str] = []
-    if data.get("id") != quiz_id:
-        errors.append("id не совпадает с именем файла")
-    if data.get("pass_score") != pass_score:
-        errors.append(f"pass_score должен быть {pass_score}")
-    if len(data["questions"]) != count:
-        errors.append(f"вопросов {len(data['questions'])}, нужно {count}")
+    if (data.get("id"), data.get("pass_score"), len(data["questions"])) != (quiz_id, pass_score, count):
+        errors.append(f"нужны id {quiz_id}, pass_score {pass_score} и {count} вопросов")
     texts: list[str] = []
     for number, item in enumerate(data["questions"], 1):
-        if not isinstance(item, dict):
-            errors.append(f"вопрос {number}: не объект")
-            continue
+        item = item if isinstance(item, dict) else {}
         options, correct = item.get("options"), item.get("correct")
         fields = [item.get(field) for field in QUESTION_TEXTS]
-        if not isinstance(options, list) or len(options) < 2:
-            errors.append(f"вопрос {number}: нужно не меньше двух вариантов")
-            continue
-        if not all(isinstance(value, str) and value.strip() for value in fields + options):
-            errors.append(f"вопрос {number}: пустой или нетекстовый элемент")
+        fields += options if isinstance(options, list) and len(options) > 1 else [None]
+        if not all(isinstance(value, str) and value.strip() for value in fields):
+            errors.append(f"вопрос {number}: не хватает текста или вариантов")
             continue
         if len(set(options)) != len(options):
             errors.append(f"вопрос {number}: варианты повторяются")
         if type(correct) is not int or not 0 <= correct < len(options):
             errors.append(f"вопрос {number}: неверный индекс correct")
-        texts += fields + options
-    return errors + check_wording("\n".join(texts), data.get("scam_examples", []))
+        texts += fields
+    return errors + check_text("\n".join(texts), data["checks"], data.get("scam_examples", []))
 
 
 def run(path: Path, check: Callable[..., list[str]], *args: Any) -> bool:
@@ -180,13 +186,12 @@ def run(path: Path, check: Callable[..., list[str]], *args: Any) -> bool:
 
 
 def main() -> int:
-    default = Path(__file__).resolve().parent.parent / "content"
-    root = Path(sys.argv[1]) if len(sys.argv) > 1 else default
-    results = [run(root / "lessons" / f"{i}.md", check_lesson, i) for i in LESSONS]
-    results += [run(root / "quiz" / f"{i}.json", check_quiz, i, 3, None) for i in LESSONS]
-    for module, score in MODULE_QUIZZES.items():
-        name = f"module-{module}"
-        results.append(run(root / "quiz" / f"{name}.json", check_quiz, name, 5, score))
+    root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent.parent / "content"
+    lessons = [f"{module}.{n}" for module, count in LESSONS_IN_MODULE.items() for n in range(1, count + 1)]
+    results = [run(root / "lessons" / f"{i}.md", check_lesson, i) for i in lessons]
+    quizzes = [(i, 3, None) for i in lessons]
+    quizzes += [(f"module-{module}", 5, PASS_SCORES.get(module)) for module in LESSONS_IN_MODULE]
+    results += [run(root / "quiz" / f"{name}.json", check_quiz, name, *rest) for name, *rest in quizzes]
     print(f"Итог: {sum(results)} из {len(results)} файлов без ошибок")
     return 0 if all(results) else 1
 
