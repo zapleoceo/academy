@@ -1,0 +1,253 @@
+.prose {
+  margin-top: 1.75rem;
+  font: 400 1.125rem/1.65 var(--serif);
+  overflow-wrap: break-word;
+}
+
+/* ch меряется по цифре «0», а кириллица шире: 32em держат строку в пределах 66 знаков. */
+.prose,
+.task {
+  max-width: 32em;
+}
+
+.prose section > * + *,
+.prose section + section {
+  margin-top: 1.1em;
+}
+
+.prose h2,
+.prose h3,
+.prose h4 {
+  font-family: var(--sans);
+  line-height: 1.25;
+}
+
+.prose h2 {
+  margin-top: 2em;
+  font-size: 1.375rem;
+}
+
+.prose h3 {
+  margin-top: 1.6em;
+  font-size: 1.125rem;
+}
+
+.prose h4 {
+  font-size: 1rem;
+}
+
+.prose ul,
+.prose ol {
+  padding-left: 1.4em;
+}
+
+.prose ul {
+  list-style: disc;
+}
+
+.prose li + li {
+  margin-top: 0.4em;
+}
+
+.prose li::marker {
+  color: var(--accent);
+}
+
+.prose blockquote {
+  margin-inline: 0;
+  padding: 1rem 1.25rem;
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.prose .warning {
+  margin-top: 2.25em;
+  padding: 1.25rem;
+  border-radius: var(--radius);
+  background: var(--protect-bg);
+}
+
+.prose .warning h2 {
+  margin-top: 0;
+  color: var(--protect);
+}
+
+.prose .checklist {
+  padding-left: 0;
+  list-style: none;
+}
+
+.prose .checklist li {
+  position: relative;
+  padding-left: 1.75em;
+}
+
+.prose .checklist li::before {
+  position: absolute;
+  top: 0.35em;
+  left: 0;
+  width: 0.95em;
+  height: 0.95em;
+  border: 1.5px solid var(--control);
+  border-radius: 4px;
+  content: '';
+}
+
+.prose blockquote > * + * {
+  margin-top: 0.6em;
+}
+
+.prose hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.prose code {
+  font-size: 0.9em;
+}
+
+.prose pre,
+.table-scroll {
+  overflow-x: auto;
+}
+
+.prose pre {
+  padding: 1rem;
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.prose table {
+  width: 100%;
+  border-collapse: collapse;
+  font: 400 0.9375rem/1.4 var(--sans);
+  font-variant-numeric: tabular-nums;
+}
+
+.prose th,
+.prose td {
+  padding: 0.625rem 0.75rem 0.625rem 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.task {
+  margin-top: 2.5rem;
+  padding: 1.25rem;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.task p,
+.task ul,
+.task ol {
+  margin-top: 0.5rem;
+}
+
+.quiz {
+  margin-top: 3rem;
+}
+
+.question {
+  min-width: 0;
+  margin-top: 1.5rem;
+  border: 0;
+}
+
+.question legend {
+  padding: 0;
+  font-weight: 580;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 0.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: 400 1rem/1.4 var(--sans);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--fast) ease-out, background var(--medium) ease-out;
+}
+
+.option:not([data-state]):hover {
+  border-color: var(--accent);
+}
+
+.option[data-state] {
+  cursor: default;
+}
+
+.option[data-state='correct'] {
+  border-color: var(--good);
+}
+
+.option[data-state='wrong'] {
+  border-color: var(--bad);
+}
+
+.option[data-state='other'] {
+  background: var(--surface-2);
+  color: var(--muted);
+}
+
+.option-mark {
+  flex: none;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+[data-state='correct'] .option-mark,
+.explanation[data-correct='true'] strong {
+  color: var(--good);
+}
+
+[data-state='wrong'] .option-mark,
+.explanation[data-correct='false'] strong {
+  color: var(--bad);
+}
+
+.explanation {
+  margin-top: 0.75rem;
+  animation: appear var(--medium) ease-out;
+}
+
+.quiz-summary {
+  margin-top: 2rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+
+.lesson-note {
+  margin-top: 2rem;
+}
+
+.sources {
+  margin-top: 3rem;
+  font-size: 0.9375rem;
+}
+
+.sources h2 {
+  font-size: 1rem;
+}
+
+.sources li {
+  margin-top: 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}

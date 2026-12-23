@@ -1,0 +1,34 @@
+export interface LessonSource {
+  title: string;
+  url: string | null;
+}
+
+export interface LessonMeta {
+  id: string;
+  module: string;
+  title: string;
+  goal: string;
+  minutes: number | null;
+  open: boolean;
+  task: string;
+  sources: LessonSource[];
+}
+
+export interface QuizQuestion {
+  question: string;
+  options: string[];
+  correct: number;
+  explainCorrect: string;
+  explainWrong: string;
+}
+
+export interface LessonContent {
+  body: string;
+  quiz: QuizQuestion[];
+}
+
+export interface LessonEntry {
+  meta: LessonMeta;
+  /** null, если урок закрыт: его текст намеренно не попадает в сборку. */
+  load: (() => Promise<LessonContent>) | null;
+}

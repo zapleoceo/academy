@@ -1,0 +1,69 @@
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { join, sep } from 'node:path';
+import type { Plugin } from 'vite';
+import type { LessonMeta, QuizQuestion } from '../src/content/types';
+import { lessonIdFromName, parseLesson, parseQuiz } from './parse.ts';
+
+const INDEX = 'virtual:academy-content';
+const LESSON = 'virtual:academy-lesson/';
+
+interface LoadedLesson {
+  meta: LessonMeta;
+  body: string;
+}
+
+function filesIn(dir: string, extension: string): string[] {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir).filter((name) => name.endsWith(extension) && lessonIdFromName(name));
+}
+
+export function readLessons(contentDir: string): LoadedLesson[] {
+  const dir = join(contentDir, 'lessons');
+  const lessons = filesIn(dir, '.md').map((name) => parseLesson(readFileSync(join(dir, name), 'utf8'), name));
+  const ids = lessons.map((lesson) => lesson.meta.id);
+  const repeated = ids.find((id, index) => ids.indexOf(id) !== index);
+  if (repeated) throw new Error(`content/lessons: урок ${repeated} описан в двух файлах`);
+  return lessons.sort((a, b) => a.meta.id.localeCompare(b.meta.id, 'en', { numeric: true }));
+}
+
+export function readQuiz(contentDir: string, id: string): QuizQuestion[] {
+  const dir = join(contentDir, 'quiz');
+  const name = filesIn(dir, '.json').find((file) => lessonIdFromName(file) === id);
+  return name ? parseQuiz(readFileSync(join(dir, name), 'utf8'), name) : [];
+}
+
+function indexModule(contentDir: string): string {
+  const entries = readLessons(contentDir).map(({ meta }) => {
+    const load = meta.open ? `() => import(${JSON.stringify(LESSON + meta.id)})` : 'null';
+    return `{ meta: ${JSON.stringify(meta)}, load: ${load} }`;
+  });
+  return `export const lessons = [${entries.join(',\n')}];`;
+}
+
+function lessonModule(contentDir: string, id: string): string {
+  const lesson = readLessons(contentDir).find((item) => item.meta.id === id);
+  if (!lesson) throw new Error(`Урок ${id} не найден в content/lessons`);
+  const quiz = readQuiz(contentDir, id);
+  return `export const body = ${JSON.stringify(lesson.body)};\nexport const quiz = ${JSON.stringify(quiz)};`;
+}
+
+/** Читает ../content при сборке: ошибка в уроке останавливает сборку, а не ломает страницу ученику. */
+export function academyContent(contentDir: string): Plugin {
+  return {
+    name: 'academy-content',
+    resolveId: (id) => (id === INDEX || id.startsWith(LESSON) ? `\0${id}` : null),
+    load(id) {
+      if (id === `\0${INDEX}`) return indexModule(contentDir);
+      if (id.startsWith(`\0${LESSON}`)) return lessonModule(contentDir, id.slice(LESSON.length + 1));
+      return null;
+    },
+    configureServer(server) {
+      server.watcher.add(contentDir);
+      server.watcher.on('all', (_event, path) => {
+        if (!path.startsWith(contentDir + sep)) return;
+        server.moduleGraph.invalidateAll();
+        server.ws.send({ type: 'full-reload' });
+      });
+    },
+  };
+}

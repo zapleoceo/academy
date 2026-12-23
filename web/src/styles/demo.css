@@ -1,0 +1,224 @@
+.demo-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: 1rem;
+}
+
+.demo-head strong {
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.demo-label {
+  width: 100%;
+  margin-top: 0.25rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.demo-foot {
+  display: grid;
+  gap: 2rem;
+  margin-top: 2.5rem;
+}
+
+.account-history h2 {
+  font-size: 1rem;
+}
+
+.reset-confirm {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.player {
+  display: grid;
+  gap: 1rem;
+  margin-top: 0.75rem;
+}
+
+.player > * {
+  min-width: 0;
+}
+
+.market {
+  padding: 1rem;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.market .chart {
+  margin-top: 0.75rem;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.875rem;
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+}
+
+.key {
+  display: inline-block;
+  width: 9px;
+  height: 14px;
+  margin-right: 0.25rem;
+  border: 1.5px solid var(--good);
+  vertical-align: -2px;
+}
+
+.key.falling {
+  border-color: var(--bad);
+  background: var(--bad);
+}
+
+.chart {
+  width: 100%;
+  overflow: hidden;
+}
+
+.chart svg {
+  display: block;
+}
+
+.chart .grid {
+  stroke: #e8e8e2;
+}
+
+.chart .tick {
+  fill: var(--muted);
+  font: 400 12px var(--sans);
+  font-variant-numeric: tabular-nums;
+}
+
+.chart .unknown {
+  fill: var(--surface-2);
+}
+
+.chart .unknown-mark {
+  fill: var(--control);
+  font: 600 34px var(--sans);
+  text-anchor: middle;
+}
+
+.candle line {
+  stroke-width: 1.5;
+}
+
+.candle rect {
+  stroke-width: 1.5;
+}
+
+/* Рост полый, снижение залито: различимо и без цвета. */
+.candle.rising line,
+.candle.rising rect {
+  stroke: var(--good);
+}
+
+.candle.rising rect {
+  fill: var(--surface);
+}
+
+.candle.falling line,
+.candle.falling rect {
+  stroke: var(--bad);
+}
+
+.candle.falling rect {
+  fill: var(--bad);
+}
+
+.entry line {
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+}
+
+.entry path {
+  fill: var(--accent);
+  stroke: var(--surface);
+}
+
+.panel p {
+  margin-top: 0.75rem;
+}
+
+.choice {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  margin-top: 0.875rem;
+}
+
+.button.buy,
+.button.sell {
+  min-height: 52px;
+  background: var(--accent);
+  color: #fff;
+}
+
+.button.buy:hover,
+.button.sell:hover {
+  background: var(--accent-dark);
+}
+
+.panel section > .button {
+  margin-top: 1rem;
+}
+
+.panel .net {
+  margin-top: 0.25rem;
+  font-size: 2.5rem;
+  font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  animation: appear var(--slow) ease-out;
+}
+
+.net[data-sign='plus'] {
+  color: var(--good);
+}
+
+.net[data-sign='minus'] {
+  color: var(--bad);
+}
+
+.panel .breakdown {
+  margin-top: 0.5rem;
+}
+
+.seed-form {
+  max-width: 28rem;
+}
+
+.seed-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+
+.seed-row input {
+  min-width: 0;
+}
+
+@media (min-width: 48rem) {
+  .demo-foot {
+    grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+    gap: 2.5rem;
+  }
+
+  .player {
+    grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+    gap: 2.5rem;
+    margin-top: 1.5rem;
+  }
+
+  .market {
+    align-self: start;
+  }
+}

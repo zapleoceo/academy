@@ -1,0 +1,34 @@
+import type { Store } from '../lib/storage';
+
+export interface LessonResult {
+  correct: number;
+  total: number;
+}
+
+export type Progress = Record<string, LessonResult>;
+
+const KEY = 'progress';
+
+function isResult(value: unknown): value is LessonResult {
+  const result = value as LessonResult | null;
+  return typeof result === 'object' && result !== null
+    && Number.isInteger(result.correct) && Number.isInteger(result.total)
+    && result.correct >= 0 && result.correct <= result.total;
+}
+
+export function loadProgress(store: Store): Progress {
+  const saved = store.read(KEY);
+  if (typeof saved !== 'object' || saved === null) return {};
+  return Object.fromEntries(Object.entries(saved).filter(([, value]) => isResult(value)));
+}
+
+/** Повторное прохождение не ухудшает уже сохранённый результат. */
+export function withResult(progress: Progress, id: string, result: LessonResult): Progress {
+  const previous = progress[id];
+  if (previous && previous.total === result.total && previous.correct >= result.correct) return progress;
+  return { ...progress, [id]: result };
+}
+
+export function saveProgress(store: Store, progress: Progress): void {
+  store.write(KEY, progress);
+}
