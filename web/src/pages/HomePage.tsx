@@ -52,6 +52,7 @@ export function HomePage({ catalog, progress }: { catalog: CatalogModule[]; prog
         <h2>Чего здесь нет</h2>
         <p>Сигналов, обещаний дохода, реальных сделок и пополнения счёта. Если кто-то просит деньги от имени курса, это обман.</p>
       </section>
+      <p className="muted home-section"><a href="./privacy.html">Какие данные хранятся</a></p>
     </div>
   );
 }

@@ -66,6 +66,9 @@ export const PLAN: PlannedModule[] = [
 
 export const FIRST_LESSON_ID = '0.1';
 
+/** Урок пройден, когда верны хотя бы две трети ответов. */
+export const lessonPassScore = (questions: number): number => Math.ceil((questions * 2) / 3);
+
 /** Итоговый тест открыт, только когда открыты все уроки его модуля. */
 export function isModuleOpen(moduleId: string, openLessons: ReadonlySet<string>): boolean {
   const module = PLAN.find((item) => item.id === moduleId);

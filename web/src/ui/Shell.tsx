@@ -1,5 +1,7 @@
 import type { ReactNode, RefObject } from 'react';
+import type { AccountState } from '../account/useAccount';
 import { href, type Route } from '../lib/route';
+import { AccountMenu } from './AccountMenu';
 import { CalculatorIcon, DemoIcon, HomeIcon, LessonsIcon } from './icons';
 
 const SECTIONS: { title: string; to: string; Icon: () => ReactNode; pages: Route['page'][] }[] = [
@@ -13,10 +15,12 @@ interface ShellProps {
   page: Route['page'];
   mainRef: RefObject<HTMLElement | null>;
   persistent: boolean;
+  account: AccountState;
+  onLogout: () => void;
   children: ReactNode;
 }
 
-export function Shell({ page, mainRef, persistent, children }: ShellProps) {
+export function Shell({ page, mainRef, persistent, account, onLogout, children }: ShellProps) {
   const skipToMain = (): void => mainRef.current?.focus();
   return (
     <>
@@ -34,9 +38,15 @@ export function Shell({ page, mainRef, persistent, children }: ShellProps) {
             </a>
           ))}
         </nav>
+        <AccountMenu key={page} account={account} onLogout={onLogout} />
       </header>
       <main ref={mainRef} tabIndex={-1}>
-        {!persistent && (
+        {account.status === 'failed' && (
+          <p className="notice" role="status">
+            Сервер академии не отвечает: вход и закрытые уроки временно недоступны. Сохранённый прогресс цел, обнови страницу позже.
+          </p>
+        )}
+        {!persistent && account.status !== 'member' && (
           <p className="notice" role="status">
             Браузер не разрешает сохранять данные. Прогресс и демосчёт пропадут, когда закроешь вкладку.
           </p>

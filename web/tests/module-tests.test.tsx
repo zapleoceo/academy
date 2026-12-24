@@ -22,7 +22,7 @@ const entry = (module: string, passScore = 4): ModuleTestEntry =>
   ({ module, count: 5, passScore, load: () => Promise.resolve({ quiz: [] }) });
 const catalog = buildCatalog([], [entry('0'), entry('2')]);
 const closed = buildCatalog([], [{ ...entry('0'), load: null }]);
-const noop = (): void => {};
+const noop = (): Promise<void> => Promise.resolve();
 
 describe('чтение итоговых тестов', () => {
   let dir = '';

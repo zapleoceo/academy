@@ -1,0 +1,77 @@
+# Выкладка сервера академии
+
+Один контейнер `academy-api` с пределом памяти 128 МБ, порт только `127.0.0.1:8011`, база SQLite на томе `academy-data`.
+
+Почему SQLite: процесс один, записей мало, отдельный Postgres занял бы ещё 50-100 МБ на почти полном сервере и потребовал бы своего обслуживания. Общий Postgres другого проекта связал бы академию с его остановками. Перейти на Postgres стоит, если понадобится второй экземпляр сервера.
+
+## 1. Первый запуск
+
+Порядок не важен для посетителей: без сервера и без ключей сайт работает как раньше.
+
+```bash
+git clone https://github.com/zapleoceo/academy.git /var/www/academy/repo
+cd /var/www/academy/repo
+docker compose -f deploy/compose.yml up -d --build --wait
+curl -s http://127.0.0.1:8011/api/me    # "providers":[] пока ключей нет
+
+cp -a /etc/nginx/sites-available/academy /root/academy-nginx.bak
+cp deploy/nginx/academy.conf /etc/nginx/sites-available/academy
+nginx -t && systemctl reload nginx
+```
+
+Сайт выкладывается как прежде: сборка `web/dist` в `/var/www/academy/releases/<commit>`, ссылка `current`. Уроки лежат внутри образа, поэтому после их изменения нужны и сборка сайта, и `docker compose ... up -d --build`.
+
+Резервная копия, каждую ночь в 3:50:
+
+```bash
+echo '50 3 * * * root /var/www/academy/repo/deploy/backup.sh >> /var/log/academy-backup.log 2>&1' > /etc/cron.d/academy-backup
+chmod 644 /etc/cron.d/academy-backup
+bash deploy/backup.sh
+```
+
+Восстановление:
+
+```bash
+docker compose -f deploy/compose.yml stop
+docker run --rm --user 0 -v academy-data:/data -v /var/backups/vera/academy/daily/ДАТА:/copy:ro academy-api \
+  sh -c 'rm -f /data/academy.db-wal /data/academy.db-shm && install -o academy -g academy -m 600 /copy/academy.db /data/academy.db'
+docker compose -f deploy/compose.yml up -d --wait
+```
+
+## 2. Ключ Google
+
+1. Открой <https://console.cloud.google.com/>, вверху выбери проект или создай новый: «New project», имя `Shag k rynku`.
+2. Меню → «APIs & Services» → «OAuth consent screen» (раздел называется «Google Auth Platform»). Нажми «Get started».
+3. App name: `Шаг к рынку`. User support email: выбери свою почту из списка, её увидят ученики. Audience: `External`. Contact information: своя почта. Согласись с правилами и нажми «Create».
+4. «Branding»: Application home page `https://academy.zapleo.com/`, Privacy policy link `https://academy.zapleo.com/privacy.html`, Authorized domains `zapleo.com`. Логотип не добавляй: с ним понадобится проверка Google. Сохрани.
+5. «Data access» → «Add or remove scopes»: отметь только `openid`, `.../auth/userinfo.email`, `.../auth/userinfo.profile`. Сохрани.
+6. «Audience» → «Publish app» → подтвердить. Статус должен стать «In production».
+7. «Clients» → «Create client». Application type: `Web application`. Name: `academy`.
+   - Authorized JavaScript origins: оставь пустым.
+   - Authorized redirect URIs: `https://academy.zapleo.com/api/auth/google/callback`
+8. Нажми «Create» и не закрывай окно: Client ID и Client secret понадобятся в шаге 4. Позже секрет целиком не покажут.
+
+Пока Google не проверил название, на экране входа будет написано `zapleo.com` вместо «Шаг к рынку». Вход при этом работает.
+
+## 3. Ключ Telegram
+
+1. Открой в Telegram <https://t.me/BotFather>, отправь `/newbot`. Имя: `Шаг к рынку`. Адрес бота: любой свободный, оканчивается на `bot`.
+2. Токен бота, который пришлёт BotFather, для входа не нужен. Никому его не отправляй.
+3. Открой мини-приложение BotFather (кнопка «Open» рядом с полем ввода), выбери бота → «Login Widget».
+4. В «Allowed URLs» добавь две строки:
+   - `https://academy.zapleo.com`
+   - `https://academy.zapleo.com/api/auth/telegram/callback`
+5. Там же появятся Client ID и Client Secret: они понадобятся в шаге 4. В «Advanced» ничего не меняй, подпись остаётся `RS256`.
+
+## 4. Ввести ключи
+
+На сервере, по одному разу для каждого входа. Скрипт спросит Client ID и секрет; секрет на экране не появится и в историю не попадёт.
+
+```bash
+bash /var/www/academy/repo/deploy/set-keys.sh google
+bash /var/www/academy/repo/deploy/set-keys.sh telegram
+```
+
+Проверка: на <https://academy.zapleo.com/#/login> появится кнопка. Войди, выйди, войди ещё раз.
+
+Убрать вход: удали две его строки из `/var/www/academy/secrets/auth.env` и выполни `docker compose -f deploy/compose.yml up -d`. Если секрет утёк, создай новый там же, где брал старый, и введи его тем же скриптом.

@@ -1,0 +1,231 @@
+import { fileURLToPath } from 'node:url';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { exportCourse } from '../content-plugin/export';
+import { academyContent, readLessons } from '../content-plugin/plugin';
+import { withAccess } from '../src/account/access';
+import { api, ApiError, type DemoState, type User } from '../src/account/api';
+import { serverVault } from '../src/account/demoVault';
+import { transferBrowserData } from '../src/account/transfer';
+import { AccountContext, type AccountState } from '../src/account/useAccount';
+import { buildCatalog } from '../src/content/catalog';
+import { checkAnswer } from '../src/content/check';
+import { loadProgress, saveProgress, withResult } from '../src/content/progress';
+import type { LessonEntry } from '../src/content/types';
+import { parseRoute } from '../src/lib/route';
+import { createStore, type Store } from '../src/lib/storage';
+import { AccountPage } from '../src/pages/AccountPage';
+import { LessonPage } from '../src/pages/LessonPage';
+import { LessonsPage } from '../src/pages/LessonsPage';
+import { LoginPage } from '../src/pages/LoginPage';
+import { applyDeal, loadAccount, newAccount, saveAccount, type Account } from '../src/sim/account';
+import { AccountMenu } from '../src/ui/AccountMenu';
+
+const contentDir = fileURLToPath(new URL('../../content', import.meta.url));
+const done = (): Promise<void> => Promise.resolve();
+
+function memoryStore(): Store {
+  const saved = new Map<string, string>();
+  return createStore(() => ({
+    getItem: (key) => saved.get(key) ?? null,
+    setItem: (key, value) => void saved.set(key, value),
+    removeItem: (key) => void saved.delete(key),
+  }));
+}
+
+const user: User = { id: 'u1', name: 'Аня', identities: [{ provider: 'google', label: 'a@example.org' }], mergeOffer: null };
+const guest: AccountState = { status: 'guest', providers: ['google', 'telegram'] };
+const member: AccountState = {
+  status: 'member', providers: ['google', 'telegram'], user, course: { results: {}, open: ['0.1', '0.2'] }, demo: { version: 0, account: null },
+};
+const entry = (id: string, isBundled: boolean): LessonEntry => ({
+  meta: { id, module: '0', title: `Урок ${id}`, goal: '', minutes: 5, open: isBundled, task: '', sources: [] },
+  load: isBundled ? () => Promise.resolve({ body: '', quiz: [], image: null }) : null,
+});
+const entries = [entry('0.1', true), entry('0.2', false), entry('0.3', false)];
+const show = (state: AccountState, page: React.ReactNode): string =>
+  renderToStaticMarkup(<AccountContext value={state}>{page}</AccountContext>);
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe('закрытые уроки', () => {
+  it('в публичную сборку попадает только название', () => {
+    const index = (academyContent(contentDir).load as (id: string) => string)('\0virtual:academy-content');
+    const closed = readLessons(contentDir).filter(({ meta }) => !meta.open);
+    expect(closed.length).toBeGreaterThan(20);
+    for (const { meta } of closed) {
+      expect(index).toContain(meta.title);
+      if (meta.goal) expect(index).not.toContain(JSON.stringify(meta.goal));
+      if (meta.task) expect(index).not.toContain(JSON.stringify(meta.task));
+    }
+  });
+
+  it('серверу уходят все уроки по порядку программы, с вопросами и порогом', () => {
+    const { lessons, tests } = exportCourse(contentDir);
+    expect(lessons.map(({ id }) => id).slice(0, 4)).toEqual(['0.1', '0.2', '0.3', '1.1']);
+    expect(lessons).toHaveLength(readLessons(contentDir).length);
+    for (const { quiz, passScore } of lessons) expect([quiz.length, passScore]).toEqual([3, 2]);
+    expect(tests.map(({ id, lastLesson }) => [id, lastLesson])).toEqual(
+      [['module-0', '0.3'], ['module-1', '1.6'], ['module-2', '2.6'], ['module-6', '6.6'], ['module-7', '7.5']],
+    );
+  });
+
+  it('открывается ровно то, что назвал сервер, и функция загрузки не меняется', () => {
+    const [first] = withAccess(entries, [], ['0.1', '0.2']);
+    const [second] = withAccess(entries, [], ['0.1', '0.2', '0.3']);
+    expect(buildCatalog(first)[0]?.lessons.map(({ status }) => status)).toEqual(['ready', 'ready', 'locked']);
+    expect(second[1]?.load).toBe(first[1]?.load);
+    expect(withAccess(entries, [], [])[0][1]?.load).toBeNull();
+  });
+
+  it('верный ответ закрытого урока спрашивает у сервера, открытого берёт из сборки', async () => {
+    const check = vi.spyOn(api, 'check').mockResolvedValue({ correct: 0, explanation: 'с сервера' });
+    const open = [{ question: 'В?', options: ['а', 'б'], correct: 1, explainCorrect: 'да', explainWrong: 'нет' }];
+    expect(await checkAnswer('0.1', open, 0, 0)).toEqual({ correct: 1, explanation: 'нет' });
+    expect(check).not.toHaveBeenCalled();
+    expect(await checkAnswer('0.2', [{ question: 'В?', options: ['а', 'б'] }], 0, 1)).toEqual({ correct: 0, explanation: 'с сервера' });
+    check.mockRestore();
+  });
+});
+
+describe('экраны входа', () => {
+  const lessons = (state: AccountState): string => show(state, <LessonsPage catalog={buildCatalog(entries)} progress={{}} />);
+
+  it('без сервера сайт выглядит как раньше', () => {
+    const absent: AccountState = { status: 'absent' };
+    expect(renderToStaticMarkup(<AccountMenu account={absent} onLogout={() => {}} />)).toBe('');
+    expect(lessons(absent)).toContain('Откроется, когда появится вход');
+    expect(show(absent, <LoginPage notice={null} returnTo="#/" />)).toContain('Вход пока не работает');
+  });
+
+  it('показывает только настроенные способы входа', () => {
+    const both = show(guest, <LoginPage notice="cancelled" returnTo="#/" />);
+    expect(both).toContain('Войти через Google');
+    expect(both).toContain('Войти через Telegram');
+    expect(both).toContain('Вход отменён');
+    const single = show({ status: 'guest', providers: ['telegram'] }, <LoginPage notice={null} returnTo="#/" />);
+    expect(single).not.toContain('Google');
+  });
+
+  it('объясняет, почему урок закрыт', () => {
+    const page = (state: AccountState) =>
+      show(state, <LessonPage id="0.3" catalog={buildCatalog(entries)} result={null} onComplete={done} />);
+    expect(lessons(guest)).toContain('Откроется после входа');
+    expect(page(guest)).toContain('href="#/login"');
+    expect(page(member)).toContain('Сначала пройди предыдущий урок');
+    expect(page(member)).not.toContain('href="#/login"');
+  });
+
+  it('учётная запись: привязка второго входа и предложение объединить', () => {
+    const page = (state: AccountState) => show(state, <AccountPage notice={null} onChange={done} />);
+    expect(page(member)).toContain('Привязать Telegram');
+    expect(page(member)).not.toContain('Привязать Google');
+    const offered = page({ ...member, user: { ...user, mergeOffer: { provider: 'telegram', label: 'anya' } } });
+    expect(offered).toContain('Telegram: anya');
+    expect(offered).toContain('Объединить');
+    expect(page(guest)).toContain('href="#/login"');
+  });
+
+  it('адреса', () => {
+    expect(parseRoute('#/login/expired')).toEqual({ page: 'login', notice: 'expired' });
+    expect(parseRoute('#/account')).toEqual({ page: 'account', notice: null });
+  });
+});
+
+describe('ответы сервера', () => {
+  const answer = (status: number, body: string | null, type = 'application/json') =>
+    vi.stubGlobal('fetch', () => Promise.resolve(new Response(body, { status, headers: { 'Content-Type': type } })));
+
+  it('404 и страница вместо ответа значат, что сервера нет', async () => {
+    answer(404, '<html>', 'text/html');
+    expect(await api.me()).toBeNull();
+    answer(200, '<html>', 'text/html');
+    expect(await api.me()).toBeNull();
+  });
+
+  it('пустой ответ 204 не считается ошибкой', async () => {
+    answer(204, null);
+    expect(await api.merge()).toBeNull();
+  });
+
+  it('сбой сервера не выдаёт себя за отсутствие входа', async () => {
+    answer(502, '<html>', 'text/html');
+    await expect(api.me()).rejects.toMatchObject({ status: 502 });
+  });
+});
+
+describe('перенос прогресса из браузера', () => {
+  const played: Account = applyDeal(newAccount(), 7, -10);
+  const filled = (): Store => {
+    const store = memoryStore();
+    saveProgress(store, withResult({}, '0.1', { correct: 3, total: 3, answers: [1, 0, 2] }));
+    saveAccount(store, played);
+    return store;
+  };
+
+  it('отправляет ответы и счёт, потом убирает их из браузера', async () => {
+    const store = filled();
+    const send = vi.fn(() => Promise.resolve({ demoTaken: true }));
+    expect(await transferBrowserData(store, send, false)).toBe(true);
+    expect(send).toHaveBeenCalledWith({ '0.1': { correct: 3, total: 3, answers: [1, 0, 2] } }, played);
+    expect([loadProgress(store), loadAccount(store)]).toEqual([{}, newAccount()]);
+    expect(await transferBrowserData(store, send, true)).toBe(false);
+  });
+
+  it('при обрыве связи всё остаётся в браузере', async () => {
+    const store = filled();
+    await expect(transferBrowserData(store, () => Promise.reject(new Error('нет сети')), false)).rejects.toThrow();
+    expect(loadProgress(store)['0.1']).toMatchObject({ correct: 3 });
+    expect(loadAccount(store)).toEqual(played);
+  });
+
+  it('второй демосчёт не теряется: он остаётся в браузере', async () => {
+    const store = filled();
+    const send = vi.fn(() => Promise.resolve({ demoTaken: true }));
+    await transferBrowserData(store, send, true);
+    expect(send).toHaveBeenCalledWith(expect.anything(), null);
+    expect(loadAccount(store)).toEqual(played);
+  });
+
+  it('старый результат без ответов дополняется ответами', () => {
+    const old = { '0.1': { correct: 3, total: 3 } };
+    expect(withResult(old, '0.1', { correct: 3, total: 3, answers: [1, 1, 1] })['0.1']?.answers).toEqual([1, 1, 1]);
+  });
+});
+
+describe('демосчёт на сервере', () => {
+  const deal = (seed: number, net: number) => (account: Account): Account => applyDeal(account, seed, net);
+
+  it('сделки отправляются по очереди, с номером версии', async () => {
+    const versions: number[] = [];
+    const vault = serverVault({ version: 0, account: null }, (version, account) => {
+      versions.push(version);
+      return Promise.resolve({ version: version + 1, account });
+    });
+    await Promise.all([vault.save(deal(1, 5)), vault.save(deal(2, -7))]);
+    expect(versions).toEqual([0]);
+    await vault.save(deal(3, 1));
+    expect(versions).toEqual([0, 1]);
+    expect(vault.current).toMatchObject({ balance: 9999, deals: 3 });
+  });
+
+  it('сделка с другого устройства не затирается', async () => {
+    let server: DemoState = { version: 5, account: deal(1, 100)(newAccount()) };
+    const vault = serverVault({ version: 4, account: newAccount() }, (version, account) => {
+      if (version !== server.version) return Promise.reject(new ApiError(409, server));
+      server = { version: version + 1, account };
+      return Promise.resolve(server);
+    });
+    expect(await vault.save(deal(2, -30))).toMatchObject({ balance: 10_070, deals: 2, playedSeeds: [1, 2] });
+  });
+
+  it('после сбоя сделка уходит со следующей попыткой', async () => {
+    let isDown = true;
+    const vault = serverVault({ version: 1, account: newAccount() }, (version, account) =>
+      isDown ? Promise.reject(new ApiError(502, null)) : Promise.resolve({ version: version + 1, account }));
+    await expect(vault.save(deal(1, 5))).rejects.toThrow();
+    expect(vault.current.deals).toBe(1);
+    isDown = false;
+    expect(await vault.save()).toMatchObject({ deals: 1, balance: 10_005 });
+  });
+});

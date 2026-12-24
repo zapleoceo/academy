@@ -22,8 +22,17 @@ export interface QuizQuestion {
   explainWrong: string;
 }
 
+/** Вопрос урока, который отдал сервер: верный ответ и пояснения он присылает после ответа ученика. */
+export type QuizItem = QuizQuestion | Pick<QuizQuestion, 'question' | 'options'>;
+
+export interface QuizVerdict {
+  /** Номер верного варианта. */
+  correct: number;
+  explanation: string;
+}
+
 export interface ModuleTestContent {
-  quiz: QuizQuestion[];
+  quiz: QuizItem[];
 }
 
 /** Итоговый тест модуля из content/quiz/module-N.json. */
@@ -32,13 +41,15 @@ export interface ModuleTestEntry {
   count: number;
   /** Сколько верных ответов нужно для зачёта. */
   passScore: number;
-  /** null, пока закрыт хоть один урок модуля: вопросы в сборку не попадают. */
+  /** null, пока тест закрыт для этого ученика. */
   load: (() => Promise<ModuleTestContent>) | null;
 }
 
 export interface LessonContent {
+  /** Есть у уроков с сервера: в сборке у закрытого урока только название. */
+  meta?: LessonMeta;
   body: string;
-  quiz: QuizQuestion[];
+  quiz: QuizItem[];
   /** null, если картинки в content/images нет. */
   image: LessonImage | null;
 }
@@ -52,6 +63,6 @@ export interface LessonImage {
 
 export interface LessonEntry {
   meta: LessonMeta;
-  /** null, если урок закрыт: его текст намеренно не попадает в сборку. */
+  /** null, если урок закрыт для этого ученика: его текст намеренно не попадает в сборку. */
   load: (() => Promise<LessonContent>) | null;
 }

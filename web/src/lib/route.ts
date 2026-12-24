@@ -8,6 +8,8 @@ export type Route =
   | { page: 'demo'; seed: string | null }
   | { page: 'calculators' }
   | { page: 'calculator'; id: string }
+  | { page: 'login'; notice: string | null }
+  | { page: 'account'; notice: string | null }
   | { page: 'missing' };
 
 export const href = {
@@ -17,6 +19,8 @@ export const href = {
   moduleTest: (module: string) => `#/tests/${module}`,
   demo: '#/demo',
   scenario: (seed: number) => `#/demo/${seed}`,
+  login: '#/login',
+  account: '#/account',
   calculators: '#/calculators',
   calculator: (id: string) => `#/calculators/${id}`,
 };
@@ -29,6 +33,7 @@ export function parseRoute(hash: string): Route {
   if (page === 'tests') return param ? { page: 'moduleTest', module: param } : { page: 'missing' };
   if (page === 'demo') return { page: 'demo', seed: param || null };
   if (page === 'calculators') return param ? { page: 'calculator', id: param } : { page: 'calculators' };
+  if (page === 'login' || page === 'account') return { page, notice: param || null };
   return { page: 'missing' };
 }
 

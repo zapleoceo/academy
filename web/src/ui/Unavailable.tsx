@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useAccount } from '../account/useAccount';
 import { href } from '../lib/route';
 
 interface UnavailableProps {
@@ -7,17 +8,19 @@ interface UnavailableProps {
   /** Что именно недоступно и почему. */
   reason: string;
   details: string;
+  /** Главная кнопка вместо демо. */
+  action?: ReactNode;
   children?: ReactNode;
 }
 
-export function Unavailable({ overline, title, reason, details, children }: UnavailableProps) {
+export function Unavailable({ overline, title, reason, details, action, children }: UnavailableProps) {
   return (
     <div className="page narrow">
       <p className="overline">{overline}</p>
       <h1>{title}</h1>
       <p className="lead"><strong>{reason}</strong>{' '}{details}{' '}Демо и калькуляторы уже работают.</p>
       <div className="actions">
-        <a className="button primary" href={href.demo}>Открыть демо</a>
+        {action || <a className="button primary" href={href.demo}>Открыть демо</a>}
         <a className="button" href={href.calculators}>К калькуляторам</a>
       </div>
       {children}
@@ -25,4 +28,11 @@ export function Unavailable({ overline, title, reason, details, children }: Unav
   );
 }
 
-export const LOCKED_NOTE = 'Откроется, когда появится вход';
+/** Почему урок или тест закрыт: короткая строка для списка. */
+export function useLockedNote(): string {
+  const { status } = useAccount();
+  if (status === 'member') return 'Откроется после предыдущего урока';
+  return status === 'guest' ? 'Откроется после входа' : 'Откроется, когда появится вход';
+}
+
+export const LoginButton = () => <a className="button primary" href={href.login}>Войти</a>;
