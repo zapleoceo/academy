@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { formatNumber } from '../lib/number';
 import { canTrade, defaultAmount } from '../sim/account';
 import type { Side } from '../sim/deal';
@@ -25,12 +26,28 @@ export function DecisionPanel({ scenario, balance, available, isKnown, draft, ch
   const amount = defaultAmount(available);
   const { share } = exposureOf(scenario, marketOrder('buy', amount), balance);
   const placeNow = (side: Side) => (): void => onPlace(marketOrder(side, amount));
+  const section = useRef<HTMLElement>(null);
+  const isToggled = useRef(false);
+  const isTicketOpen = draft !== null;
+
+  const toggleTicket = (next: OrderDraft | null): void => {
+    isToggled.current = true;
+    onDraftChange(next);
+  };
+
+  useEffect(() => {
+    // Нажатая ссылка исчезла вместе со своим видом: без переноса клавиатура начнёт с начала страницы.
+    if (!isToggled.current) return;
+    isToggled.current = false;
+    section.current?.querySelector<HTMLElement>(isTicketOpen ? 'input:checked' : '.tune')?.focus();
+  }, [isTicketOpen]);
+
   const costs = `Спред ${percent(spread)}, комиссия ${percent(fee)} при входе и столько же при выходе.`;
   return (
-    <section className="decision" aria-label="Решение">
+    <section ref={section} className="decision" aria-label="Решение">
       {draft && check ? (
         <OrderTicket scenario={scenario} balance={balance} draft={draft} check={check}
-          onChange={onDraftChange} onClose={() => onDraftChange(null)} onPlace={onPlace} />
+          onChange={onDraftChange} onClose={() => toggleTicket(null)} onPlace={onPlace} />
       ) : (
         <>
           <h2>Что будет дальше?</h2>
@@ -40,7 +57,7 @@ export function DecisionPanel({ scenario, balance, available, isKnown, draft, ch
           </div>
           {!isBlocked && (
             <button type="button" className="link-button tune"
-              onClick={() => onDraftChange({ side: 'buy', amount: String(amount), limit: null, stop: '' })}>
+              onClick={() => toggleTicket({ side: 'buy', amount: String(amount), limit: null, stop: '' })}>
               Настроить объём, цену и стоп
             </button>
           )}

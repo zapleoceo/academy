@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { browserStore } from '../lib/storage';
-import { applyDeal, applyMiss, availableAmount, isPlayed, saveAccount, type Account } from '../sim/account';
+import { availableAmount, isPlayed, type Account } from '../sim/account';
 import { checkDraft, type OrderDraft } from '../sim/draft';
 import { runOrder, type Order, type OrderResult } from '../sim/order';
 import { FUTURE_LENGTH, generateScenario, HISTORY_LENGTH } from '../sim/scenario';
@@ -10,10 +9,9 @@ import { OrderProgress } from './OrderProgress';
 import { OrderReport } from './OrderReport';
 import { usePlayback } from './usePlayback';
 
-/** Одна попытка: счёт в ней уже посчитан, но показывается после последней свечи. */
+/** Одна попытка: она уже учтена в счёте, но итог показывается после последней свечи. */
 interface Round {
   result: OrderResult;
-  account: Account;
   isRepeat: boolean;
 }
 
@@ -29,11 +27,12 @@ function chartLevels(side: Order['side'], limit: number | null, stop: number | n
 interface ScenarioPlayerProps {
   seed: number;
   account: Account;
-  onAccountChange: (account: Account) => void;
+  onSettle: (seed: number, result: OrderResult) => void;
+  onReveal: () => void;
   onNewScenario: () => void;
 }
 
-export function ScenarioPlayer({ seed, account, onAccountChange, onNewScenario }: ScenarioPlayerProps) {
+export function ScenarioPlayer({ seed, account, onSettle, onReveal, onNewScenario }: ScenarioPlayerProps) {
   const scenario = useMemo(() => generateScenario(seed), [seed]);
   const [round, setRound] = useState<Round | null>(null);
   /** null: простая сделка двумя кнопками, без настройки. */
@@ -54,10 +53,8 @@ export function ScenarioPlayer({ seed, account, onAccountChange, onNewScenario }
 
   const place = (order: Order): void => {
     const result = runOrder(scenario, order);
-    const next = result.trade ? applyDeal(account, seed, result.trade.deal.net) : applyMiss(account, seed);
-    // Сохраняем до показа: закрытая на середине вкладка не отменяет убыток.
-    saveAccount(browserStore, next);
-    setRound({ result, account: next, isRepeat: isKnown });
+    onSettle(seed, result);
+    setRound({ result, isRepeat: isKnown });
     panel.current?.focus({ preventScroll: true });
   };
 
@@ -73,8 +70,8 @@ export function ScenarioPlayer({ seed, account, onAccountChange, onNewScenario }
   }, [round]);
 
   useEffect(() => {
-    if (round && isFinished) onAccountChange(round.account);
-  }, [round, isFinished, onAccountChange]);
+    if (round && isFinished) onReveal();
+  }, [round, isFinished, onReveal]);
 
   return (
     <div className="player">

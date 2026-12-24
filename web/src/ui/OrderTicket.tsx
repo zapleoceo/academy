@@ -48,6 +48,11 @@ function TicketField({ id, label, hint, value, error, onChange }: {
 
 const share = (value: number | null): string => (value === null ? '' : ` · ${formatNumber(value * 100, 2)}% счёта`);
 
+const NO_STOP = {
+  buy: 'Без стопа убыток зависит от цены последней свечи. При покупке без плеча он не больше вложенного и издержек.',
+  sell: 'Без стопа убыток продажи заранее не ограничен: цена может вырасти на сколько угодно.',
+};
+
 function Exposure({ scenario, order, balance }: { scenario: Scenario; order: Order; balance: number }) {
   const exposure = exposureOf(scenario, order, balance);
   return (
@@ -60,9 +65,7 @@ function Exposure({ scenario, order, balance }: { scenario: Scenario; order: Ord
         </div>
       </dl>
       <p className="muted">
-        {exposure.loss === null
-          ? 'Без стопа убыток заранее не ограничен: он зависит от цены последней свечи.'
-          : 'Издержки уже внутри. Если цена перескочит стоп, убыток будет больше.'}
+        {exposure.loss === null ? NO_STOP[order.side] : 'Издержки уже внутри. Если цена перескочит стоп, убыток будет больше.'}
       </p>
     </div>
   );

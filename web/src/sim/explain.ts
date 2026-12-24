@@ -58,11 +58,17 @@ function describeLimit(limit: number, { entry }: Trade, price: (value: number) =
 function describeStop(scenario: Scenario, order: Order, stop: number, trade: Trade, price: (value: number) => string): string {
   const { exit, isStopped, deal } = trade;
   if (!isStopped) return `Стоп ${price(stop)} не сработал: после входа цена до него не дошла.`;
-  const plan = `Убыток с издержками по плану ${formatMoney(plannedLoss(scenario, order) ?? 0)}, вышло ${formatMoney(-deal.net)}.`;
+  const planned = plannedLoss(scenario, order) ?? 0;
+  const plan = `Убыток с издержками по плану ${formatMoney(planned)}, вышло ${formatMoney(-deal.net)}.${
+    -deal.net < planned && order.limit !== null ? ' Меньше плана, потому что вход оказался выгоднее лимита.' : ''}`;
   return exit.price === stop
     ? `Стоп сработал ровно по ${price(stop)}. ${plan}`
-    : `Стоп ${price(stop)} сработал, но закрыл сделку хуже, по ${price(exit.price)}. Это разрыв: цена перескочила уровень, сделок между ними не было. ${plan}`;
+    : `Стоп ${price(stop)} сработал, но исполнился хуже своей цены, по ${price(exit.price)}. Это разрыв: цена перескочила уровень, сделок между ними не было. ${plan}`;
 }
+
+/** Скачок сразу через оба уровня: вход уже за стопом, поэтому сделка закрывается по той же цене. */
+const isJumpOverBoth = ({ side, stop }: Order, { entry, isStopped }: Trade): boolean =>
+  isStopped && stop !== null && directionOf(side) * (entry.price - stop) <= 0;
 
 function explainMiss(scenario: Scenario, order: Order, limit: number, price: (value: number) => string): OrderExplanation {
   const isBuy = order.side === 'buy';
@@ -95,7 +101,9 @@ export function explainOrder(scenario: Scenario, { order, trade }: OrderResult):
       : 'Свечи были созданы до твоей заявки и от неё не зависят.';
   return {
     headline: trade.isStopped ? 'Сработал стоп' : describeMove(trade.deal.change),
-    notes: [
+    notes: limit !== null && stop !== null && isJumpOverBoth(order, trade) ? [
+      `Цена одним скачком прошла и лимит ${price(limit)}, и стоп ${price(stop)}. Сделка открылась и сразу закрылась по ${price(trade.exit.price)}, потеряны только издержки ${formatMoney(-trade.deal.net)}.`,
+    ] : [
       ...(limit === null ? [] : [describeLimit(limit, trade, price)]),
       ...(stop === null ? [] : [describeStop(scenario, order, stop, trade, price)]),
     ],

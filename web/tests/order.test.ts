@@ -77,6 +77,23 @@ describe('стоп', () => {
     expect(text.replace(/\s/g, ' ')).toContain('по плану 2 400,00, вышло 4 000,00');
   });
 
+  it('скачок через лимит и стоп не называет худшим: потеряны только издержки', () => {
+    const scenario = generateScenario(1);
+    const placed = order('sell', 39.96, 40.01, 10_000);
+    const result = runOrder(scenario, placed);
+    expect(result.trade).toMatchObject({ entry: { price: 40.06 }, exit: { price: 40.06 }, deal: { net: -25 } });
+    expect(explainOrder(scenario, result).notes).toEqual([
+      'Цена одним скачком прошла и лимит 39,96, и стоп 40,01. Сделка открылась и сразу закрылась по 40,06, потеряны только издержки 25,00.',
+    ]);
+  });
+
+  it('объясняет убыток меньше плана выгодным входом', () => {
+    const scenario = path(100, [96, 94.9]);
+    const text = explainOrder(scenario, runOrder(scenario, order('buy', 98, 95))).notes.join(' ');
+    expect(text).toContain('исполнился хуже своей цены, по 94,90');
+    expect(text).toContain('Меньше плана, потому что вход оказался выгоднее лимита');
+  });
+
   it('до исполнения лимита не работает', () => {
     const trade = played(path(100, [104, 111, 105, 98, 103]), order('buy', 98, 95));
     expect(trade).toMatchObject({ entry: { price: 98 }, isStopped: false, exit: { price: 103 } });
@@ -171,6 +188,14 @@ describe('проверка формы', () => {
     expect(check({ side: 'sell', stop: '99' }).errors.stop).toContain('выше цены входа');
     expect(check({ limit: '98', stop: '99' }).errors.stop).toBeDefined();
     expect(check({ limit: '' }).order).toBeNull();
+  });
+
+  it('у продажи лимит и стоп не дальше двойной цены', () => {
+    expect(check({ side: 'sell', limit: '150', stop: '200' }).order).toMatchObject({ limit: 150, stop: 200 });
+    for (const far of ['200,01', '9'.repeat(30)]) {
+      expect(check({ side: 'sell', stop: far })).toMatchObject({ order: null, stop: null });
+      expect(check({ side: 'sell', limit: far }).errors.limit).toContain('не выше 200,00');
+    }
   });
 });
 
