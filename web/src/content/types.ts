@@ -22,6 +22,20 @@ export interface QuizQuestion {
   explainWrong: string;
 }
 
+export interface ModuleTestContent {
+  quiz: QuizQuestion[];
+}
+
+/** Итоговый тест модуля из content/quiz/module-N.json. */
+export interface ModuleTestEntry {
+  module: string;
+  count: number;
+  /** Сколько верных ответов нужно для зачёта. */
+  passScore: number;
+  /** null, пока закрыт хоть один урок модуля: вопросы в сборку не попадают. */
+  load: (() => Promise<ModuleTestContent>) | null;
+}
+
 export interface LessonContent {
   body: string;
   quiz: QuizQuestion[];

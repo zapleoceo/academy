@@ -4,7 +4,7 @@ import { CalculatorIcon, DemoIcon, HomeIcon, LessonsIcon } from './icons';
 
 const SECTIONS: { title: string; to: string; Icon: () => ReactNode; pages: Route['page'][] }[] = [
   { title: 'Главная', to: href.home, Icon: HomeIcon, pages: ['home'] },
-  { title: 'Уроки', to: href.lessons, Icon: LessonsIcon, pages: ['lessons', 'lesson'] },
+  { title: 'Уроки', to: href.lessons, Icon: LessonsIcon, pages: ['lessons', 'lesson', 'moduleTest'] },
   { title: 'Демо', to: href.demo, Icon: DemoIcon, pages: ['demo'] },
   { title: 'Расчёты', to: href.calculators, Icon: CalculatorIcon, pages: ['calculators', 'calculator'] },
 ];

@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 LESSONS_IN_MODULE = {0: 3, 1: 6, 2: 6, 6: 6, 7: 5}
-PASS_SCORES = {2: 4}
+MODULE_PASS_SCORE = 4
 OPEN_LESSON = "0.1"
 MIN_WORDS, MAX_WORDS = 600, 900
 TEXT_FIELDS = ("id", "title", "goal", "image_brief", "task")
@@ -190,7 +190,7 @@ def main() -> int:
     lessons = [f"{module}.{n}" for module, count in LESSONS_IN_MODULE.items() for n in range(1, count + 1)]
     results = [run(root / "lessons" / f"{i}.md", check_lesson, i) for i in lessons]
     quizzes = [(i, 3, None) for i in lessons]
-    quizzes += [(f"module-{module}", 5, PASS_SCORES.get(module)) for module in LESSONS_IN_MODULE]
+    quizzes += [(f"module-{module}", 5, MODULE_PASS_SCORE) for module in LESSONS_IN_MODULE]
     results += [run(root / "quiz" / f"{name}.json", check_quiz, name, *rest) for name, *rest in quizzes]
     print(f"Итог: {sum(results)} из {len(results)} файлов без ошибок")
     return 0 if all(results) else 1

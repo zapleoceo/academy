@@ -9,6 +9,11 @@ export type Progress = Record<string, LessonResult>;
 
 const KEY = 'progress';
 
+/** Итоги тестов модулей лежат рядом с уроками: «module-1» не пересекается с номерами «1.1». */
+export const moduleTestKey = (module: string): string => `module-${module}`;
+
+export const isPassed = (result: LessonResult, passScore: number): boolean => result.correct >= passScore;
+
 function isResult(value: unknown): value is LessonResult {
   const result = value as LessonResult | null;
   return typeof result === 'object' && result !== null

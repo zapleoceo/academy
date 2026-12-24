@@ -227,6 +227,21 @@
   border-top: 1px solid var(--line);
 }
 
+.module-test {
+  margin-top: 2.5rem;
+  padding: 1.25rem;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.module-test p {
+  margin: 0.5rem 0 1rem;
+}
+
+.module-test .button {
+  background: var(--surface-2);
+}
+
 .lesson-note {
   margin-top: 2rem;
 }

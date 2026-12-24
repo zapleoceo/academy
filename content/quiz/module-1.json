@@ -1,6 +1,7 @@
 {
   "id": "module-1",
   "module": 1,
+  "pass_score": 4,
   "questions": [
     {
       "question": "Что такое «маленькие утечки»?",
