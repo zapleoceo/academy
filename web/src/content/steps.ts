@@ -29,6 +29,8 @@ export interface GuessStep extends StepBase {
 export interface MarkStep extends StepBase {
   kind: 'mark';
   items: { text: string; note: string; thing: ThingName; isRight: boolean }[];
+  /** Пометки в чеке после проверки. По умолчанию про утечки. */
+  stamps?: { right: string; missed: string; extra: string };
   after: string;
 }
 
@@ -56,6 +58,17 @@ export interface SimulateStep extends StepBase {
   top: number;
   line?: { label: string; value: number };
   preset: { label: string; value: number };
+  after: string;
+}
+
+/** Один и тот же доход, разделённый по-разному. */
+export interface PieStep extends StepBase {
+  kind: 'pie';
+  /** Подпись под общей суммой в середине круга. */
+  total: string;
+  parts: string[];
+  /** Суммы по частям; во всех вариантах в сумме выходит одно и то же. */
+  variants: { label: string; values: number[]; reply: string }[];
   after: string;
 }
 
@@ -98,6 +111,8 @@ export interface FormulaStep extends StepBase {
   kind: 'formula';
   result: string;
   fields: { key: string; label: string; sign: 1 | -1 }[];
+  /** На сколько умножить первое поле: например, число месяцев запаса. */
+  factor?: { label: string; options: number[]; initial: number };
   presets: { label: string; values: number[] }[];
   /** Дальше только после всех готовых примеров. */
   isEveryPreset?: boolean;
@@ -120,9 +135,9 @@ export interface FinishStep extends StepBase {
 }
 
 export type Step =
-  | GuessStep | MarkStep | SortStep | SimulateStep | ChoiceStep | OrderStep
+  | GuessStep | MarkStep | SortStep | SimulateStep | PieStep | ChoiceStep | OrderStep
   | JournalStep | GoalStep | FormulaStep | CheckStep | FinishStep;
 
 export const STEP_KINDS: readonly Step['kind'][] = [
-  'guess', 'mark', 'sort', 'simulate', 'choice', 'order', 'journal', 'goal', 'formula', 'check', 'finish',
+  'guess', 'mark', 'sort', 'simulate', 'pie', 'choice', 'order', 'journal', 'goal', 'formula', 'check', 'finish',
 ];

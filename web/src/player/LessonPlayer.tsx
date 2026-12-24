@@ -24,6 +24,7 @@ import { GuessScene } from './scenes/GuessScene';
 import { JournalScene } from './scenes/JournalScene';
 import { MarkScene } from './scenes/MarkScene';
 import { OrderScene } from './scenes/OrderScene';
+import { PieScene } from './scenes/PieScene';
 import { SimulateScene } from './scenes/SimulateScene';
 import { SortScene } from './scenes/SortScene';
 import { isSoundOn, play, setSound } from './sound';
@@ -120,6 +121,7 @@ function Lesson({ id, course, next, content: { steps, quiz } }: PlayerProps & { 
       case 'mark': return <MarkScene step={step} {...common} />;
       case 'sort': return <SortScene step={step} {...common} />;
       case 'simulate': return <SimulateScene step={step} {...common} />;
+      case 'pie': return <PieScene step={step} {...common} />;
       case 'choice': return <ChoiceScene step={step} {...common} />;
       case 'order': return <OrderScene step={step} {...common} />;
       case 'formula': return <FormulaScene step={step} {...common} />;

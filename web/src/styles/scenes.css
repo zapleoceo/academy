@@ -164,6 +164,28 @@
   margin: 0 auto 0.75rem;
 }
 
+/* Семизначная сумма на узком экране */
+@media (max-width: 30rem) {
+  .guess-side .big-number {
+    font-size: clamp(1rem, 5.6vw, 1.5rem);
+  }
+
+  .sort[data-size='few'] .bins {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .sort[data-size='few'] .bin-front {
+    padding-inline: 0.25rem;
+    font-size: clamp(0.75rem, 3.6vw, 0.9375rem);
+  }
+
+  .sort[data-size='few'] .bin-content .thing {
+    width: 36px;
+    height: 36px;
+  }
+}
+
 /* Чек с маркером */
 .mark {
   position: relative;
@@ -489,7 +511,7 @@
 .plots {
   overflow: hidden;
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--count), minmax(0, 1fr));
   align-items: end;
   gap: 0.25rem;
   height: 10rem;
@@ -701,7 +723,7 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
-  width: min(100%, 34rem);
+  width: min(88%, 34rem);
   height: clamp(8rem, 24vh, 14rem);
   margin: 0 auto;
   border-bottom: 10px solid var(--ink);
@@ -793,6 +815,151 @@
 .formula-field b[data-index='0'] { background: var(--sky); }
 .formula-field b[data-index='1'] { background: #ff9a7a; }
 .formula-field b[data-index='2'] { background: #9fe0c1; }
+
+/* Круг дохода */
+.pie-scene {
+  display: grid;
+  gap: 1rem;
+}
+
+.pie {
+  position: relative;
+  width: min(62vw, 15rem);
+  margin: 0 auto;
+}
+
+.pie svg {
+  display: block;
+  transform: rotate(-90deg);
+}
+
+.pie-edge {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+
+.pie-part {
+  fill: none;
+  stroke-width: 23;
+  transition: stroke-dasharray 620ms var(--bounce), stroke-dashoffset 620ms var(--bounce);
+}
+
+.pie-part[data-part='0'] { stroke: var(--blue); }
+.pie-part[data-part='1'] { stroke: #f4b93a; }
+.pie-part[data-part='2'] { stroke: #1f9468; }
+
+.pie p {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  color: var(--ink);
+  text-align: center;
+  line-height: 1.2;
+}
+
+.pie p strong {
+  font: 400 clamp(0.9375rem, 0.7rem + 0.7vw, 1.375rem)/1.2 var(--display);
+}
+
+.pie p span {
+  font-size: 0.875rem;
+}
+
+.pie-side {
+  display: grid;
+  align-content: center;
+  gap: 1rem;
+}
+
+.pie-side .button[data-seen='true']::after {
+  content: '✓';
+  margin-left: 0.375rem;
+}
+
+.pie-side .button[aria-pressed='true'],
+.factor .button[aria-pressed='true'] {
+  background: var(--yellow);
+}
+
+.pie-legend {
+  margin: 0;
+}
+
+.pie-legend div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 1rem;
+  padding: 0.375rem 0;
+  border-bottom: 2px solid currentcolor;
+}
+
+.pie-legend dt {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  font-weight: 600;
+}
+
+.pie-legend i {
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+}
+
+.pie-legend i[data-part='0'] { background: var(--blue); }
+.pie-legend i[data-part='1'] { background: #f4b93a; }
+.pie-legend i[data-part='2'] { background: #1f9468; }
+
+.pie-legend dd {
+  margin: 0;
+  font: 400 clamp(1.125rem, 0.9rem + 0.8vw, 1.625rem)/1.2 var(--display);
+  white-space: nowrap;
+}
+
+.pie-legend small {
+  display: inline-block;
+  min-width: 3rem;
+  font: 600 1rem/1.2 var(--sans);
+  text-align: right;
+}
+
+.factor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+}
+
+.factor span {
+  flex: 1 0 100%;
+}
+
+.factor .button {
+  min-width: 48px;
+  padding-inline: 0.75rem;
+}
+
+@media (min-width: 64rem) {
+  .pie-scene {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(2rem, 4vw, 4rem);
+  }
+
+  .pie {
+    width: min(27vw, 50vh, 27rem);
+  }
+
+  .pie-side {
+    max-width: 34rem;
+  }
+}
 
 /* Проверка */
 .lamps {
@@ -1027,7 +1194,7 @@
   }
 
   .chips {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(var(--count), minmax(0, 1fr));
   }
 
   .journal {

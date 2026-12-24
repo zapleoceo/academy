@@ -4,7 +4,9 @@ import { Thing } from '../../art/Thing';
 import type { MarkStep } from '../../content/steps';
 import type { SceneProps } from '../scene';
 
-export function MarkScene({ step: { items, after }, onReact }: SceneProps<MarkStep>) {
+const LEAKS = { right: 'утечка', missed: 'пропущена', extra: 'не утечка' };
+
+export function MarkScene({ step: { items, after, stamps = LEAKS }, onReact }: SceneProps<MarkStep>) {
   const [marked, setMarked] = useState<readonly number[]>([]);
   const [isChecked, setChecked] = useState(false);
   const missed = items.filter((item, index) => item.isRight && !marked.includes(index)).length;
@@ -26,8 +28,8 @@ export function MarkScene({ step: { items, after }, onReact }: SceneProps<MarkSt
 
   const stamp = (index: number, isRight: boolean): string | null => {
     if (!isChecked) return null;
-    if (isRight) return marked.includes(index) ? 'утечка' : 'пропущена';
-    return marked.includes(index) ? 'не утечка' : null;
+    if (isRight) return marked.includes(index) ? stamps.right : stamps.missed;
+    return marked.includes(index) ? stamps.extra : null;
   };
 
   return (
