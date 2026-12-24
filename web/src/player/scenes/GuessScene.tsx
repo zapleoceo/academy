@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Thing } from '../../art/Thing';
 import type { GuessStep } from '../../content/steps';
 import { Amount, CoinPile, CoinSlider, tenge } from '../money';
@@ -20,6 +20,10 @@ export function GuessScene({ step, onReact }: SceneProps<GuessStep>) {
     });
   };
 
+  useEffect(() => {
+    if (!isChecked) onReact({ text: '', tone: 'note', action: { label: 'Проверить', run: check } });
+  }, [guess, isChecked, onReact]);
+
   return (
     <div className="guess" data-checked={isChecked}>
       <div className="guess-piles">
@@ -37,7 +41,6 @@ export function GuessScene({ step, onReact }: SceneProps<GuessStep>) {
       {!isChecked && (
         <div className="controls">
           <CoinSlider label={step.label} text={tenge(guess)} value={guess} max={step.max} step={step.step} onChange={setGuess} />
-          <button type="button" className="button primary" onClick={check}>Проверить догадку</button>
         </div>
       )}
       <p className="scale-note">1 монета = {tenge(step.coin)}</p>

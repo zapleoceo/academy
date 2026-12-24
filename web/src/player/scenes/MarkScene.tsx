@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Artem } from '../../art/Artem';
 import { Thing } from '../../art/Thing';
 import type { MarkStep } from '../../content/steps';
@@ -19,6 +19,10 @@ export function MarkScene({ step: { items, after }, onReact }: SceneProps<MarkSt
     const verdict = isPerfect ? 'Ты нашёл все строки.' : 'Посмотри на чек: верные строки теперь подписаны.';
     onReact({ text: `${verdict} ${after}`, tone: isPerfect ? 'right' : 'note', mood: isPerfect ? 'happy' : 'think', isDone: true });
   };
+
+  useEffect(() => {
+    if (!isChecked) onReact(marked.length === 0 ? null : { text: '', tone: 'note', action: { label: 'Проверить', run: check } });
+  }, [marked, isChecked, onReact]);
 
   const stamp = (index: number, isRight: boolean): string | null => {
     if (!isChecked) return null;
@@ -42,11 +46,6 @@ export function MarkScene({ step: { items, after }, onReact }: SceneProps<MarkSt
             </li>
           ))}
         </ul>
-        {!isChecked && (
-          <button type="button" className="button primary" disabled={marked.length === 0} onClick={check}>
-            {marked.length === 0 ? 'Отметь строки маркером' : `Проверить: отмечено ${marked.length}`}
-          </button>
-        )}
       </div>
       <Artem mood={isChecked ? (isPerfect ? 'happy' : 'think') : marked.length > 1 ? 'wow' : 'calm'} className="mark-artem" />
     </div>
