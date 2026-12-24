@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 420" stroke-linecap="round" stroke-linejoin="round">
+  <title>Пирог на тарелке подписан «счёт 100 000 ₸». От него отрезан тонкий кусочек: 1 000 ₸, риск одной сделки. Ниже три коробки разного размера: 100, 50 и 20 штук. Под ними подписи: стоп 10, стоп 20 и стоп 50.</title>
+  <rect width="480" height="420" fill="#e3e7f5"/>
+  <!-- пирог, кусочек ровно 1 % круга -->
+  <circle cx="129" cy="127" r="112" fill="#c3cae0"/>
+  <g stroke="#1d2440" stroke-width="2.8">
+    <circle cx="126" cy="122" r="110" fill="#fff"/>
+    <circle cx="126" cy="122" r="101" fill="none" stroke="#c9d2ee" stroke-width="3"/>
+    <circle cx="126" cy="122" r="92" fill="#f0a35a"/>
+    <circle cx="126" cy="122" r="80" fill="#f8dca6" stroke="#c9692f" stroke-width="2.2"/>
+    <path d="M126 122L220.0 118.7V125.3Z" fill="#fff" stroke-width="2"/>
+    <path d="M262 90L354.0 87.1V92.9Z" fill="#f0a35a" stroke-width="2"/>
+  </g>
+  <path d="M244 112C238 100 242 92 252 90" fill="none" stroke="#6d7488" stroke-width="2.4" stroke-dasharray="3 6"/>
+  <g font-family="Onest,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif">
+    <text x="124" y="100" text-anchor="middle" font-size="21" font-weight="600" fill="#1d2440">счёт</text><text x="124" y="160" text-anchor="middle" font-size="25" font-weight="700" fill="#1d2440">100 000 ₸</text>
+    <text x="262" y="134" text-anchor="start" font-size="34" font-weight="800" fill="#2336bd">1 000 ₸</text><text x="262" y="160" text-anchor="start" font-size="19" font-weight="600" fill="#1d2440">риск одной сделки</text>
+  </g>
+  <!-- коробки -->
+  <path d="M-4 350H484V364H-4Z" fill="#e6c8a4" stroke="#1d2440" stroke-width="2.8"/>
+  <path d="M0 365.4H480V420H0Z" fill="#fffdf6"/>
+  <g stroke="#1d2440" stroke-width="2.8">
+    <path d="M32 266H152V350H32Z" fill="#f0cfae"/>
+    <path d="M32 266L42 252H142L152 266Z" fill="#f3dcc3"/>
+    <path d="M84 252H100L101 266H83Z" fill="#c9692f" stroke-width="2"/>
+  </g>
+  <g font-family="Onest,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif"><text x="92" y="309" text-anchor="middle" font-size="24" font-weight="800" fill="#1d2440">100</text><text x="92" y="326.5" text-anchor="middle" font-size="17.5" font-weight="600" fill="#1d2440">штук</text><text x="92" y="392" text-anchor="middle" font-size="20" font-weight="700" fill="#2336bd">стоп 10</text></g>
+  <g stroke="#1d2440" stroke-width="2.8">
+    <path d="M204 284H296V350H204Z" fill="#f0cfae"/>
+    <path d="M204 284L214 270H286L296 284Z" fill="#f3dcc3"/>
+    <path d="M242 270H258L259 284H241Z" fill="#c9692f" stroke-width="2"/>
+  </g>
+  <g font-family="Onest,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif"><text x="250" y="318" text-anchor="middle" font-size="24" font-weight="800" fill="#1d2440">50</text><text x="250" y="335.5" text-anchor="middle" font-size="17.5" font-weight="600" fill="#1d2440">штук</text><text x="250" y="392" text-anchor="middle" font-size="20" font-weight="700" fill="#2336bd">стоп 20</text></g>
+  <g stroke="#1d2440" stroke-width="2.8">
+    <path d="M354 292H426V350H354Z" fill="#f0cfae"/>
+    <path d="M354 292L364 278H416L426 292Z" fill="#f3dcc3"/>
+    <path d="M382 278H398L399 292H381Z" fill="#c9692f" stroke-width="2"/>
+  </g>
+  <g font-family="Onest,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif"><text x="390" y="322" text-anchor="middle" font-size="24" font-weight="800" fill="#1d2440">20</text><text x="390" y="339.5" text-anchor="middle" font-size="17.5" font-weight="600" fill="#1d2440">штук</text><text x="390" y="392" text-anchor="middle" font-size="20" font-weight="700" fill="#2336bd">стоп 50</text></g>
+</svg>

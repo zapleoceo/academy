@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 420" stroke-linecap="round" stroke-linejoin="round">
+  <title>Два графика счёта начинаются с одной суммы, 100 000 ₸. Синий снижается полого, до 93 207 ₸, подпись: 7 убытков подряд, риск 1%. Красный падает круто, до 69 834 ₸, подпись: 7 убытков подряд, риск 5%. Ниже Артём держит табличку «пауза».</title>
+  <rect width="480" height="420" fill="#e3e7f5"/>
+  <g stroke="#1d2440" stroke-width="2.8"><rect x="16" y="14" width="216" height="202" rx="10" fill="#fffdf6"/></g>
+  <path d="M30 56H218" stroke="#9aa3bd" stroke-width="2" stroke-dasharray="3 7"/>
+  <path d="M42 56.0 65 60.6 88 65.1 111 69.6 134 74.0 157 78.4 180 82.8 203 87.1" fill="none" stroke="#2e46e6" stroke-width="4"/>
+  <g fill="#2e46e6"><circle cx="42" cy="56.0" r="5.5"/><circle cx="65" cy="60.6" r="3.6"/><circle cx="88" cy="65.1" r="3.6"/><circle cx="111" cy="69.6" r="3.6"/><circle cx="134" cy="74.0" r="3.6"/><circle cx="157" cy="78.4" r="3.6"/><circle cx="180" cy="82.8" r="3.6"/><circle cx="203" cy="87.1" r="5.5"/></g>
+  <g font-family="Onest,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif"><text x="34" y="43" text-anchor="start" font-size="19" font-weight="700" fill="#1d2440">100 000 ₸</text><text x="211" y="117.078" text-anchor="end" font-size="21" font-weight="700" fill="#2e46e6">93 207 ₸</text>
+    <text x="124" y="241" text-anchor="middle" font-size="19" font-weight="600" fill="#1d2440">7 убытков подряд</text><text x="124" y="267" text-anchor="middle" font-size="22" font-weight="800" fill="#2e46e6">риск 1%</text></g>
+  <g stroke="#1d2440" stroke-width="2.8"><rect x="248" y="14" width="216" height="202" rx="10" fill="#fffdf6"/></g>
+  <path d="M262 56H450" stroke="#9aa3bd" stroke-width="2" stroke-dasharray="3 7"/>
+  <path d="M274 56.0 297 78.9 320 100.6 343 121.2 366 140.9 389 159.5 412 177.2 435 194.0" fill="none" stroke="#b8372b" stroke-width="4"/>
+  <g fill="#b8372b"><circle cx="274" cy="56.0" r="5.5"/><circle cx="297" cy="78.9" r="3.6"/><circle cx="320" cy="100.6" r="3.6"/><circle cx="343" cy="121.2" r="3.6"/><circle cx="366" cy="140.9" r="3.6"/><circle cx="389" cy="159.5" r="3.6"/><circle cx="412" cy="177.2" r="3.6"/><circle cx="435" cy="194.0" r="5.5"/></g>
+  <g font-family="Onest,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif"><text x="266" y="43" text-anchor="start" font-size="19" font-weight="700" fill="#1d2440">100 000 ₸</text><text x="421" y="203.001" text-anchor="end" font-size="21" font-weight="700" fill="#b8372b">69 834 ₸</text>
+    <text x="356" y="241" text-anchor="middle" font-size="19" font-weight="600" fill="#1d2440">7 убытков подряд</text><text x="356" y="267" text-anchor="middle" font-size="22" font-weight="800" fill="#b8372b">риск 5%</text></g>
+  <!-- Артём с табличкой -->
+  <g stroke="#1d2440" stroke-width="2.6">
+    <path d="M319 344V372H343V344Z" fill="#d99c76"/>
+    <path d="M316 364C292 368 280 378 278 396L276 426H388L384 396C382 378 370 368 346 364 340 376 322 376 316 364Z" fill="#2e46e6"/>
+  </g>
+  <g transform="translate(331 324) scale(0.95)" stroke="#1d2440" stroke-width="2.6">
+    <path d="M-21-2C-27-4-28 9-20 10M21-2C27-4 28 9 20 10" fill="#e8b591"/>
+    <path d="M-21-12C-20-32 20-32 21-12L20 8C18 21 9 28 0 28-9 28-18 21-20 8Z" fill="#e8b591"/>
+    <path d="M-20 8C-18 21-9 28 0 28 9 28 18 21 20 8 15 14 10 11 0 11-10 11-15 14-20 8Z" fill="#d39f7e" stroke="none"/>
+    <path d="M-20 8C-18 21-9 28 0 28 9 28 18 21 20 8" fill="none"/>
+    <path d="M-22-2C-28-28-14-40 2-38 6-42 28-36 22-2 20-8 20-14 16-18 4-13-8-14-14-20-19-15-20-8-22-2Z" fill="#3a2a24"/>
+    <path d="M-14-7C-11-9-8-9-6-7M4-7C6-9 9-9 12-7M-2 2C-5 6-4 8 0 8M-6 17C-2 18 2 18 5 16" fill="none"/>
+    <g fill="#1d2440" stroke="none"><circle cx="-10.5" cy="0" r="2.4"/><circle cx="6.5" cy="0" r="2.4"/></g>
+  </g>
+
+  <path d="M112 314H270V384H112Z" fill="#ffdf57" stroke="#1d2440" stroke-width="2.8"/>
+  <path d="M134 334V364M149 334V364" stroke="#1d2440" stroke-width="8"/>
+  <g font-family="Onest,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif"><text x="212" y="358" text-anchor="middle" font-size="28" font-weight="800" fill="#1d2440">пауза</text></g>
+  <g fill="none">
+    <path d="M296 390 292 412 280 404" stroke="#1d2440" stroke-width="25.2"/><path d="M296 390 292 412 280 404" stroke="#2e46e6" stroke-width="20"/>
+    <circle cx="297" cy="388" r="12" fill="#2e46e6"/>
+  </g>
+  <path d="M284 398C284 386 276 378 266 377 260 377 259 383 264 385 258 385 257 392 263 393 259 395 260 401 266 402 272 406 280 406 284 398Z" fill="#e8b591" stroke="#1d2440" stroke-width="2.4"/>
+</svg>

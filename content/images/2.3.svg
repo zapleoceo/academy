@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 420" stroke-linecap="round" stroke-linejoin="round">
+  <title>Лупа над страницей реестра. В фокусе пять отметок о компании: название, номер, вид деятельности, статус, сайт. Ниже два почти одинаковых вымышленных адреса сайта: stepnoy-broker.example отмечен галочкой, а stepnoy-brokker.example крестиком, лишняя буква k подсвечена.</title>
+  <rect width="480" height="420" fill="#e3e7f5"/>
+  <path d="M480 60C420 40 380 120 300 100 200 80 120 40 0 90V420H480Z" fill="#d3daf0"/>
+  <!-- страница реестра -->
+  <path d="M30 12H464V300H30Z" fill="#c3cae0"/>
+  <path d="M20 4H454V292H20Z" fill="#fffdf6" stroke="#1d2440" stroke-width="2.8"/>
+  <path d="M21.500 5.500H452.500V48H21.500Z" fill="#dfe5fb"/>
+  <path d="M20 48H454M20 94H454M20 130H454M20 166H454M20 202H454M20 238H454" stroke="#9aa3bd" stroke-width="1.8"/>
+  <g stroke="#b3bace" stroke-width="7"><path d="M38 76h28M350 76h24M386 76h48"/><path d="M38 112h28M350 112h24M386 112h48"/><path d="M38 148h28M350 148h24M386 148h48"/><path d="M38 184h28M350 184h24M386 184h48"/><path d="M38 220h28M350 220h24M386 220h48"/><path d="M38 256h28M350 256h24M386 256h48"/></g>
+  <text x="443" y="36" font-family="Onest,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="26" font-weight="700" fill="#1d2440" text-anchor="end">Реестр</text>
+  <!-- лупа -->
+  <path d="M289 243 352 299" stroke="#1d2440" stroke-width="27"/><path d="M289 243 352 299" stroke="#f0a35a" stroke-width="21"/>
+  <circle cx="194" cy="152" r="137" fill="#1d2440"/><circle cx="194" cy="152" r="134" fill="#8b93a8"/>
+  <circle cx="194" cy="152" r="124" fill="#fff" stroke="#1d2440" stroke-width="2.8"/>
+  <path d="M98 97H290M80 130H308M76 163H312M94 196H294" stroke="#dfe2ea" stroke-width="2"/>
+  <g fill="none" stroke="#0a7a52" stroke-width="4.500"><path d="M99 79l7 8 12-16M99 112l7 8 12-16M99 145l7 8 12-16M99 178l7 8 12-16M99 211l7 8 12-16"/></g>
+  <g font-family="Onest,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="20" font-weight="700" fill="#1d2440"><text x="128" y="86">название</text><text x="128" y="119">номер</text><text x="128" y="152">вид деятельности</text><text x="128" y="185">статус</text><text x="128" y="218">сайт</text></g>
+  <path d="M287 96C281 82 272 70 261 61" fill="none" stroke="#c9d2ee" stroke-width="6"/>
+  <!-- рука на ручке лупы -->
+  <g fill="none"><path d="M500 236 402 266" stroke="#1d2440" stroke-width="50"/><path d="M500 236 402 266" stroke="#2e46e6" stroke-width="44.4"/></g>
+  <g stroke="#1d2440" stroke-width="2.800">
+    <path d="M392 240C374 234 352 236 342 246L322 262C314 270 320 281 330 278 326 288 334 296 343 292 344 301 354 304 361 298 368 304 380 300 388 293L404 290Z" fill="#e8b591"/>
+    <path d="M330 278 346 266M343 292 359 279M361 298 372 288" fill="none"/>
+    <path d="M388 234C386 254 392 278 402 298L416 292C406 274 401 252 402 231Z" fill="#2336bd"/>
+  </g>
+  <!-- два адреса -->
+  <rect x="14" y="318" width="452" height="44" rx="22" fill="#fff" stroke="#1d2440" stroke-width="2.8"/>
+  <path d="M31 338h16v13h-16zM34 338v-4a5 5 0 0 1 10 0v4" fill="none" stroke="#6d7488" stroke-width="2.4"/>
+  <text x="66" y="347" textLength="319" font-family="Consolas,'Roboto Mono',Menlo,'Courier New',monospace" font-size="25" font-weight="700" fill="#1d2440">stepnoy-broker.example</text>
+  <circle cx="441" cy="340" r="16" fill="#0a7a52"/><g fill="none" stroke="#fff" stroke-width="3.600"><path d="M431 340 l7 8 13-17"/></g>
+  <rect x="14" y="368" width="452" height="44" rx="22" fill="#fff" stroke="#1d2440" stroke-width="2.8"/>
+  <path d="M31 388h16v13h-16zM34 388v-4a5 5 0 0 1 10 0v4" fill="none" stroke="#6d7488" stroke-width="2.4"/>
+  <rect x="239.0" y="375" width="16.5" height="30" rx="4" fill="#ffdf57"/><text x="66" y="397" textLength="333.5" font-family="Consolas,'Roboto Mono',Menlo,'Courier New',monospace" font-size="25" font-weight="700" fill="#1d2440">stepnoy-brok<tspan fill="#b8372b">k</tspan>er.example</text>
+  <circle cx="441" cy="390" r="16" fill="#b8372b"/><g fill="none" stroke="#fff" stroke-width="3.600"><path d="M433 382 l16 16m0-16l-16 16"/></g>
+</svg>

@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 420" stroke-linecap="round" stroke-linejoin="round">
+  <title>Весы. На левой чаше шесть маленьких серых гирь с надписью «−1 000», на правой четыре гири побольше с надписью «+2 000». Чаши почти на одном уровне. Сверху на левую чашу ложится монетка «комиссия», и эта чаша опускается ниже правой.</title>
+  <rect width="480" height="420" fill="#e3e7f5"/>
+  <path d="M0 386H480V420H0Z" fill="#e6c8a4"/><path d="M0 386H480" stroke="#1d2440" stroke-width="2.8"/>
+  <!-- весы: левая чаша ниже -->
+  <g stroke="#1d2440" stroke-width="2.8">
+    <path d="M112 280H128V316H112ZM352 264H368V300H352Z" fill="#8b93a8"/>
+    <path d="M226 308H254L276 386H204Z" fill="#39435f"/>
+    <path d="M100 317.3 380 298.7" stroke-width="17"/><path d="M100 317.3 380 298.7" stroke="#8b93a8" stroke-width="11.4"/>
+    <circle cx="240" cy="308" r="12" fill="#f4c95a"/>
+    <path d="M12 272H228C224 286 214 290 204 290H36C26 290 16 286 12 272ZM252 256H468C464 270 454 274 444 274H276C266 274 256 270 252 256Z" fill="#c9d2ee"/>
+  </g>
+  <g stroke="#1d2440" stroke-width="2.4">
+    <path d="M39.06 236.12V230.048Q39.06 226 49 226Q58.94 226 58.94 230.048V236.12Z" fill="#c5cad6"/><path d="M17.05 236.12H80.95L84.5 272H13.5Z" fill="#c5cad6"/>
+    <path d="M110.06 236.12V230.048Q110.06 226 120 226Q129.94 226 129.94 230.048V236.12Z" fill="#c5cad6"/><path d="M88.05 236.12H151.95L155.5 272H84.5Z" fill="#c5cad6"/>
+    <path d="M181.06 236.12V230.048Q181.06 226 191 226Q200.94 226 200.94 230.048V236.12Z" fill="#c5cad6"/><path d="M159.05 236.12H222.95L226.5 272H155.5Z" fill="#c5cad6"/>
+    <path d="M39.06 190.12V184.048Q39.06 180 49 180Q58.94 180 58.94 184.048V190.12Z" fill="#c5cad6"/><path d="M17.05 190.12H80.95L84.5 226H13.5Z" fill="#c5cad6"/>
+    <path d="M110.06 190.12V184.048Q110.06 180 120 180Q129.94 180 129.94 184.048V190.12Z" fill="#c5cad6"/><path d="M88.05 190.12H151.95L155.5 226H84.5Z" fill="#c5cad6"/>
+    <path d="M181.06 190.12V184.048Q181.06 180 191 180Q200.94 180 200.94 184.048V190.12Z" fill="#c5cad6"/><path d="M159.05 190.12H222.95L226.5 226H155.5Z" fill="#c5cad6"/>
+    <path d="M301.4 204.52V195.808Q301.4 190 314 190Q326.6 190 326.6 195.808V204.52Z" fill="#2e46e6"/><path d="M273.5 204.52H354.5L359 256H269Z" fill="#2e46e6"/>
+    <path d="M393.4 204.52V195.808Q393.4 190 406 190Q418.6 190 418.6 195.808V204.52Z" fill="#2e46e6"/><path d="M365.5 204.52H446.5L451 256H361Z" fill="#2e46e6"/>
+    <path d="M301.4 138.52V129.808Q301.4 124 314 124Q326.6 124 326.6 129.808V138.52Z" fill="#2e46e6"/><path d="M273.5 138.52H354.5L359 190H269Z" fill="#2e46e6"/>
+    <path d="M393.4 138.52V129.808Q393.4 124 406 124Q418.6 124 418.6 129.808V138.52Z" fill="#2e46e6"/><path d="M365.5 138.52H446.5L451 190H361Z" fill="#2e46e6"/>
+  </g>
+  <!-- монетка -->
+  <path d="M88 54V36M120 46V24M152 54V36" stroke="#8b93a8" stroke-width="3.4"/>
+  <circle cx="122" cy="121" r="54" fill="#c99a2e"/>
+  <circle cx="120" cy="117" r="54" fill="#f4c95a" stroke="#1d2440" stroke-width="2.8"/>
+  <circle cx="120" cy="117" r="48.5" fill="none" stroke="#b98a22" stroke-width="2.4"/>
+  <g font-family="Onest,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif">
+    <text x="120" y="123" text-anchor="middle" font-size="17.5" font-weight="600" fill="#1d2440">комиссия</text>
+    <text x="49" y="260.36" text-anchor="middle" font-size="17.5" font-weight="700" fill="#1d2440">−1 000</text>
+    <text x="120" y="260.36" text-anchor="middle" font-size="17.5" font-weight="700" fill="#1d2440">−1 000</text>
+    <text x="191" y="260.36" text-anchor="middle" font-size="17.5" font-weight="700" fill="#1d2440">−1 000</text>
+    <text x="49" y="214.36" text-anchor="middle" font-size="17.5" font-weight="700" fill="#1d2440">−1 000</text>
+    <text x="120" y="214.36" text-anchor="middle" font-size="17.5" font-weight="700" fill="#1d2440">−1 000</text>
+    <text x="191" y="214.36" text-anchor="middle" font-size="17.5" font-weight="700" fill="#1d2440">−1 000</text>
+    <text x="314" y="237.82" text-anchor="middle" font-size="21" font-weight="700" fill="#fff">+2 000</text>
+    <text x="406" y="237.82" text-anchor="middle" font-size="21" font-weight="700" fill="#fff">+2 000</text>
+    <text x="314" y="171.82" text-anchor="middle" font-size="21" font-weight="700" fill="#fff">+2 000</text>
+    <text x="406" y="171.82" text-anchor="middle" font-size="21" font-weight="700" fill="#fff">+2 000</text>
+  </g>
+</svg>

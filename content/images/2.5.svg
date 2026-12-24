@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 420" stroke-linecap="round" stroke-linejoin="round">
+  <title>Телефон со звонком держит перед собой улыбающуюся маску с подписью «служба безопасности», а за маской прячется тёмная фигура со знаком вопроса. Рука Артёма нажимает красную кнопку и заканчивает звонок. Рядом банковская карта обратной стороной, на ней подсвечено место с номером банка.</title>
+  <rect width="480" height="420" fill="#e3e7f5"/>
+  <path d="M480 30C400 10 300 60 290 170 282 280 350 330 330 420H480Z" fill="#d3daf0"/>
+  <!-- телефон -->
+  <g stroke="#1d2440" stroke-width="2.8">
+    <rect x="42" y="8" width="226" height="404" rx="30" fill="#2b3350"/>
+    <rect x="53" y="20" width="204" height="380" rx="20" fill="#eaf0ff"/>
+  </g>
+  <!-- кто за маской -->
+  <path d="M130 236C104 190 112 150 128 138 112 70 138 34 176 34 216 34 240 72 224 138 244 152 249 190 240 224 234 242 220 250 200 250Z" fill="#4a5478" stroke="#1d2440" stroke-width="2.8"/>
+  <text x="180" y="119" text-anchor="middle" font-family="Onest,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="92" font-weight="800" fill="#ffdf57">?</text>
+  <!-- маска -->
+  <g stroke="#1d2440" stroke-width="2.8">
+    <path d="M84 148C116 134 166 134 198 148 204 206 182 252 141 252 100 252 78 206 84 148Z" fill="#fbe0cc"/>
+    <path d="M98 176C105 166 119 166 126 176 119 184 105 184 98 176ZM156 176C163 166 177 166 184 176 177 184 163 184 156 176Z" fill="#1d2440"/>
+    <path d="M97 160C105 153 117 153 125 159M157 159C165 153 177 153 185 160M141 180C136 194 136 198 143 198" fill="none"/>
+    <path d="M106 206C124 217 158 217 176 206 172 233 156 242 141 242 126 242 110 233 106 206Z" fill="#fff"/>
+    <path d="M108 218C126 226 156 226 174 218" fill="none" stroke-width="2"/>
+  </g>
+  <!-- руки телефона -->
+  <g fill="none">
+    <path d="M42 262C10 252 12 210 72 204M268 250C296 236 276 196 212 200" stroke="#1d2440" stroke-width="17"/>
+    <path d="M42 262C10 252 12 210 72 204M268 250C296 236 276 196 212 200" stroke="#8b93a8" stroke-width="11.4"/>
+  </g>
+  <g stroke="#1d2440" stroke-width="2.6" fill="#fff">
+    <path d="M70 192C78 188 90 190 98 194 104 198 100 204 94 203 100 206 97 213 90 211 93 216 88 220 82 218 76 219 70 216 68 214Z"/>
+    <path d="M214 188C206 184 194 186 186 190 180 194 184 200 190 199 184 202 187 209 194 207 191 212 196 216 202 214 208 215 214 212 216 210Z"/>
+  </g>
+  <g font-family="Onest,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="22" font-weight="700" fill="#1d2440" text-anchor="middle"><text x="155" y="285">служба</text><text x="155" y="310">безопасности</text></g>
+  <!-- красная кнопка -->
+  <circle cx="155" cy="358" r="33" fill="#d9483a" stroke="#1d2440" stroke-width="2.8"/>
+  <path d="M135 364C134 346 176 346 175 364L164 366 162 358H148L146 366Z" fill="#fff"/>
+  <!-- карта -->
+  <g transform="rotate(5 382 118)">
+    <rect x="298" y="50" width="172" height="124" rx="13" fill="#aab4d6"/>
+    <rect x="293" y="44" width="172" height="124" rx="13" fill="#fff" stroke="#1d2440" stroke-width="2.8"/>
+    <path d="M294.500 62H463.500V86H294.500Z" fill="#39435f"/>
+    <path d="M306 96H390V108H306Z" fill="#dfe2ea"/>
+    <rect x="300" y="116" width="158" height="42" rx="8" fill="#ffdf57" stroke="#1d2440" stroke-width="2.4"/>
+    <path d="M311 128C311 142 319 150 332 150L334 142 326 139 323 142C320 140 319 138 318 135L322 132 319 124Z" fill="#1d2440"/>
+    <text x="337" y="143" font-family="Onest,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="17.500" font-weight="700" fill="#1d2440">номер банка</text>
+  </g>
+  <!-- рука Артёма -->
+  <g transform="translate(7 2)">
+  <g fill="none"><path d="M500 330 338 372" stroke="#1d2440" stroke-width="66"/><path d="M500 330 338 372" stroke="#2e46e6" stroke-width="60.4"/></g>
+  <g stroke="#1d2440" stroke-width="2.8">
+    <path d="M330 334C304 326 276 328 256 336L178 348C166 350 166 366 178 368L236 368C230 376 234 386 243 387 240 396 248 404 258 402 266 410 304 412 340 404Z" fill="#e8b591"/>
+    <path d="M236 368 262 364M243 387 266 382M258 402 274 396" fill="none"/>
+    <path d="M178 351C172 352 170 362 176 365L186 364C189 360 189 355 186 351Z" fill="#fbe0cc" stroke-width="2"/>
+    <path d="M326 328C322 354 326 384 334 412L356 406C348 380 345 352 348 324Z" fill="#2336bd"/>
+  </g>
+  </g>
+</svg>

@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 420" stroke-linecap="round" stroke-linejoin="round">
+  <title>Вверху связка одинаковых ключей и три открытые двери: форум, почта, магазин. Один пароль открыл всё. Внизу закрытый замок и три разных ключа к нему: уникальный пароль, второй шаг, отдельная почта.</title>
+  <rect width="480" height="420" fill="#e3e7f5"/>
+  <path d="M0 0H480V210H0Z" fill="#f6ddd6"/>
+  <path d="M0 208H480V424H0Z" fill="#dcebe2"/>
+  <!-- три открытые двери -->
+  <g font-family="Onest,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="21" font-weight="700" fill="#1d2440" text-anchor="middle">
+  <g stroke="#1d2440" stroke-width="2.8"><path d="M127 52H205V196H127Z" fill="#f3dcc3"/><path d="M136 61H196V196H136Z" fill="#2b3350"/><path d="M196 61 225 48V208L196 196Z" fill="#c9692f"/><path d="M203 74 218 68V116L203 118ZM203 142 218 142V190L203 184Z" fill="none" stroke-width="2"/></g><circle cx="204" cy="130" r="3.500" fill="#f4c95a"/>
+  <path d="M139 194 151 172H181L193 194Z" fill="#ffdf57" opacity=".35"/><text x="170" y="36">форум</text>
+  <g stroke="#1d2440" stroke-width="2.8"><path d="M244 52H322V196H244Z" fill="#f3dcc3"/><path d="M253 61H313V196H253Z" fill="#2b3350"/><path d="M313 61 342 48V208L313 196Z" fill="#c9692f"/><path d="M320 74 335 68V116L320 118ZM320 142 335 142V190L320 184Z" fill="none" stroke-width="2"/></g><circle cx="321" cy="130" r="3.500" fill="#f4c95a"/>
+  <path d="M256 194 268 172H298L310 194Z" fill="#ffdf57" opacity=".35"/><text x="287" y="36">почта</text>
+  <g stroke="#1d2440" stroke-width="2.8"><path d="M361 52H439V196H361Z" fill="#f3dcc3"/><path d="M370 61H430V196H370Z" fill="#2b3350"/><path d="M430 61 459 48V208L430 196Z" fill="#c9692f"/><path d="M437 74 452 68V116L437 118ZM437 142 452 142V190L437 184Z" fill="none" stroke-width="2"/></g><circle cx="438" cy="130" r="3.500" fill="#f4c95a"/>
+  <path d="M373 194 385 172H415L427 194Z" fill="#ffdf57" opacity=".35"/><text x="404" y="36">магазин</text>
+  </g>
+  <g stroke="#fff" stroke-width="2.6" fill="none">
+  <path d="M147 94h38v24h-22l-8 9v-9h-8zM155 106h22"/>
+  <path d="M263 95h40v28h-40zM263 97l20 15 20-15"/>
+  <path d="M381 100h34l-4 26h-26zM389 100c0-13 18-13 18 0"/></g>
+  <path d="M-4 209H484" stroke="#1d2440" stroke-width="2.8"/>
+  <!-- связка одинаковых ключей -->
+  <circle cx="58" cy="52" r="27" fill="none" stroke="#1d2440" stroke-width="9"/><circle cx="58" cy="52" r="27" fill="none" stroke="#8b93a8" stroke-width="4"/>
+  <g transform="translate(38 85) rotate(98) scale(0.85)" stroke="#1d2440" stroke-width="3.29"><path d="M16-6H98V6H92V18H82V6H76V14H66V6H16Z" fill="#f4c95a"/><path d="M0 0m-22 0a22 22 0 1 0 44 0a22 22 0 1 0 -44 0Z" fill="#f4c95a"/><circle r="8" fill="#f6ddd6"/></g>
+  <g transform="translate(80 85) rotate(82) scale(0.85)" stroke="#1d2440" stroke-width="3.29"><path d="M16-6H98V6H92V18H82V6H76V14H66V6H16Z" fill="#f4c95a"/><path d="M0 0m-22 0a22 22 0 1 0 44 0a22 22 0 1 0 -44 0Z" fill="#f4c95a"/><circle r="8" fill="#f6ddd6"/></g>
+  <g transform="translate(59 92) rotate(90) scale(0.85)" stroke="#1d2440" stroke-width="3.29"><path d="M16-6H98V6H92V18H82V6H76V14H66V6H16Z" fill="#f4c95a"/><path d="M0 0m-22 0a22 22 0 1 0 44 0a22 22 0 1 0 -44 0Z" fill="#f4c95a"/><circle r="8" fill="#f6ddd6"/></g>
+  <!-- замок -->
+  <g stroke="#1d2440" stroke-width="2.8">
+    <path d="M48 312V280C48 218 152 218 152 280V312H130V282C130 246 70 246 70 282V312Z" fill="#8b93a8"/>
+    <rect x="22" y="300" width="156" height="106" rx="16" fill="#2e46e6"/>
+    <path d="M22 384V390Q22 406 38 406H162Q178 406 178 390V384Z" fill="#2336bd"/>
+    <circle cx="100" cy="342" r="15" fill="#fff"/>
+    <path d="M94 352H106L111 380H89Z" fill="#fff"/><path d="M95 349H105V356H95Z" fill="#fff" stroke="none"/>
+  </g>
+  <!-- три разных ключа -->
+  <g transform="translate(212 245) rotate(0) scale(1)" stroke="#1d2440" stroke-width="2.80"><path d="M16-6H98V6H94V14H88V6H82V20H74V6H68V12H62V6H16Z" fill="#f4c95a"/><path d="M0 0m-22 0a22 22 0 1 0 44 0a22 22 0 1 0 -44 0Z" fill="#f4c95a"/><circle r="8" fill="#dcebe2"/></g>
+  <g transform="translate(212 312) rotate(0) scale(1)" stroke="#1d2440" stroke-width="2.80"><path d="M16-6H98V6H90V20H70V6H16Z" fill="#7fb8e8"/><path d="M-20-20H20V20H-20Z" fill="#7fb8e8"/><circle r="8" fill="#dcebe2"/></g>
+  <g transform="translate(212 378) rotate(0) scale(1)" stroke="#1d2440" stroke-width="2.80"><path d="M16-6H98V6H92V18H82V6H76V14H66V6H16Z" fill="#f0a35a"/><path d="M0-25 25 0 0 25-25 0Z" fill="#f0a35a"/><circle r="8" fill="#dcebe2"/></g>
+  <g font-family="Onest,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="21" font-weight="700" fill="#1d2440">
+    <text x="323" y="241">уникальный</text><text x="323" y="265">пароль</text>
+    <text x="323" y="308">второй</text><text x="323" y="332">шаг</text>
+    <text x="323" y="374">отдельная</text><text x="323" y="398">почта</text>
+  </g>
+</svg>

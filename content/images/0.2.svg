@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 420" stroke-linecap="round" stroke-linejoin="round">
+  <title>Весы в равновесии. На левой чаше один большой блок «доход 450 000 ₸», на правой три блока: «обязательное 280 000», «желаемое 110 000» и «остаток 60 000». Отдельно под весами стоит гиря с подписью «кредитка 38%».</title>
+  <rect width="480" height="420" fill="#e3e7f5"/>
+  <path d="M0 318H480V420H0Z" fill="#d3daf0"/>
+  <!-- весы -->
+  <g stroke="#1d2440" stroke-width="2.8">
+    <path d="M112 226H128V262H112ZM352 226H368V262H352Z" fill="#8b93a8"/>
+    <path d="M228 262H252L268 306H212Z" fill="#39435f"/>
+    <rect x="96" y="250" width="288" height="14" rx="7" fill="#8b93a8"/>
+    <circle cx="240" cy="257" r="12" fill="#f4c95a"/>
+    <path d="M18 218H222C218 232 208 236 198 236H42C32 236 22 232 18 218ZM258 218H462C458 232 448 236 438 236H282C272 236 262 232 258 218Z" fill="#c9d2ee"/>
+    <path d="M-6 306H486V320H-6Z" fill="#e6c8a4"/>
+  </g>
+  <!-- блоки: высота пропорциональна сумме -->
+  <g stroke="#1d2440" stroke-width="2.8">
+    <path d="M30 38H210V218H30Z" fill="#2e46e6"/>
+    <path d="M270 106H450V218H270Z" fill="#f0cfae"/>
+    <path d="M270 62H450V106H270Z" fill="#fffdf6"/>
+    <path d="M270 38H450V62H270Z" fill="#b9d3b4"/>
+  </g>
+  <g font-family="Onest,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif">
+    <text x="120" y="120" text-anchor="middle" font-size="24" font-weight="600" fill="#fff">доход</text><text x="120" y="154" text-anchor="middle" font-size="30" font-weight="800" fill="#fff">450 000 ₸</text>
+    <text x="360" y="156" text-anchor="middle" font-size="20" font-weight="600" fill="#1d2440">обязательное</text><text x="360" y="184" text-anchor="middle" font-size="26" font-weight="700" fill="#1d2440">280 000</text>
+    <text x="360" y="90.5" text-anchor="middle" font-size="17.5" font-weight="600" fill="#1d2440">желаемое 110 000</text>
+    <text x="360" y="56.5" text-anchor="middle" font-size="17.5" font-weight="600" fill="#1d2440">остаток 60 000</text>
+  </g>
+  <!-- гиря -->
+  <ellipse cx="240" cy="408" rx="92" ry="5" fill="#b3bcd9"/>
+  <g stroke="#1d2440" stroke-width="2.8">
+    <path d="M224 362V350C224 332 256 332 256 350V362" fill="none" stroke-width="13"/>
+    <path d="M224 362V350C224 332 256 332 256 350V362" fill="none" stroke="#5b6480" stroke-width="7.5"/>
+    <path d="M164 360H316L330 406H150Z" fill="#39435f"/>
+  </g>
+  <g font-family="Onest,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif"><text x="240" y="390" text-anchor="middle" font-size="19.5" font-weight="700" fill="#fff">кредитка 38%</text></g>
+</svg>

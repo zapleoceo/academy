@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 420" stroke-linecap="round" stroke-linejoin="round">
+  <title>Лестница целей из четырёх ступеней. На нижней, самой широкой, лежит подушка, выше ноутбук с флажком «8 месяцев», ещё выше машина, на самой верхней дом. На каждой ступени табличка «сумма и срок». Артём стоит на первой ступени и смотрит вверх.</title>
+  <rect width="480" height="420" fill="#e3e7f5"/>
+  <path d="M0 0H300C290 50 220 40 180 84 140 126 60 90 0 130Z" fill="#d3daf0"/>
+  <!-- лестница -->
+  <g stroke="#1d2440" stroke-width="2.800">
+    <path d="M384 108H484V424H384Z" fill="#c9d2ee"/>
+    <path d="M290 186H384V424H290Z" fill="#dfe5fb"/>
+    <path d="M192 264H290V424H192Z" fill="#c9d2ee"/>
+    <path d="M-4 342H192V424H-4Z" fill="#dfe5fb"/>
+    <g fill="#f3dcc3"><path d="M380 100H484V112H380ZM286 178H384V190H286ZM188 256H290V268H188ZM-4 334H192V346H-4Z"/></g>
+    <g stroke-width="2.400"><path d="M55 357 137 355 136 406 56 405Z" fill="#fffdf6"/><path d="M199 279 281 277 280 328 200 327Z" fill="#fffdf6"/><path d="M297 201 379 199 378 250 298 249Z" fill="#fffdf6"/><path d="M391 123 473 121 472 172 392 171Z" fill="#fffdf6"/></g>
+  </g>
+  <g font-family="Onest,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif">
+    <text x="96" y="378" text-anchor="middle" font-size="19" font-weight="600" fill="#1d2440">сумма</text><text x="96" y="398" text-anchor="middle" font-size="19" font-weight="600" fill="#1d2440">и срок</text><text x="240" y="300" text-anchor="middle" font-size="19" font-weight="600" fill="#1d2440">сумма</text><text x="240" y="320" text-anchor="middle" font-size="19" font-weight="600" fill="#1d2440">и срок</text><text x="338" y="222" text-anchor="middle" font-size="19" font-weight="600" fill="#1d2440">сумма</text><text x="338" y="242" text-anchor="middle" font-size="19" font-weight="600" fill="#1d2440">и срок</text><text x="432" y="144" text-anchor="middle" font-size="19" font-weight="600" fill="#1d2440">сумма</text><text x="432" y="164" text-anchor="middle" font-size="19" font-weight="600" fill="#1d2440">и срок</text>
+  </g>
+  <!-- подушка -->
+  <g stroke="#1d2440" stroke-width="2.600">
+    <path d="M106 298C122 303 130 296 146 296S170 303 186 298C181 306 183 311 183 316S181 327 186 334C170 331 162 334 146 334S122 331 106 334C111 327 109 321 109 316S111 306 106 298Z" fill="#fbe3c0"/>
+    <path d="M118 306C122 310 126 311 131 311M174 306C170 310 166 311 161 311" fill="none" stroke="#d99a5b"/>
+    <!-- ноутбук с флажком -->
+    <path d="M281 256V166" fill="none" stroke-width="4"/>
+    <path d="M281 168C256 160 220 176 160 168L170 184 160 201C220 208 256 193 281 201Z" fill="#ffdf57"/>
+    <path d="M206 212H262L264 248H204Z" fill="#2b3350"/>
+    <path d="M211 217H257L259 243H209Z" fill="#eaf0ff" stroke-width="1.600"/>
+    <path d="M198 248H270L272 256H196Z" fill="#8b93a8"/>
+    <!-- машина -->
+    <path d="M296 168V152C297 146 302 144 308 143L317 128C319 125 321 124 325 124H347C351 124 353 125 355 128L363 142C371 143 376 146 377 152V168Z" fill="#c9692f"/>
+    <path d="M316 143 323 131H334V143ZM340 143V131H348L355 143Z" fill="#fff" stroke-width="2"/>
+    <circle cx="315" cy="168" r="9.500" fill="#2b3350"/><circle cx="359" cy="168" r="9.500" fill="#2b3350"/>
+    <!-- дом -->
+    <g transform="translate(-6)">
+    <path d="M400 100V52H466V100Z" fill="#f3dcc3"/>
+    <path d="M391 56 433 18 475 56Z" fill="#2e46e6"/>
+    <path d="M439 100V72H455V100Z" fill="#c9692f"/><path d="M409 66H427V84H409Z" fill="#fff"/></g>
+  </g>
+  <g fill="#fff"><circle cx="315" cy="168" r="3"/><circle cx="359" cy="168" r="3"/></g>
+  <g font-family="Onest,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif"><text x="224" y="191" text-anchor="middle" font-size="19" font-weight="700" fill="#1d2440">8 месяцев</text></g>
+  <!-- Артём -->
+  <g transform="translate(-14 -72)" stroke="#1d2440" stroke-width="2.400">
+    <path d="M50 340 48 400H64L68 356 72 400H88L86 340Z" fill="#39435f"/>
+    <path d="M48 397C44 400 42 403 42 407H67C67 403 66 400 64 397ZM72 397V407H97C98 403 94 400 88 397Z" fill="#fff"/>
+    <path d="M60 272V288H76V272Z" fill="#d99c76"/>
+    <path d="M59 284C48 286 44 292 45 302L47 346H89L91 302C92 292 88 286 77 284 73 291 63 291 59 284Z" fill="#2e46e6"/>
+    <path d="M46 293C36 300 32 322 34 344L43 344C43 330 46 318 49 310Z" fill="#2e46e6"/>
+    <path d="M34 343C32 352 35 358 39 358 44 358 45 351 43 343Z" fill="#e8b591"/>
+    <path d="M90 293C100 300 104 322 102 344L93 344C93 330 90 318 87 310Z" fill="#2e46e6"/>
+    <path d="M102 343C104 352 101 358 97 358 92 358 91 351 93 343Z" fill="#e8b591"/>
+  </g>
+  <g transform="translate(55 181) rotate(-9) scale(.95)" stroke="#1d2440" stroke-width="2.5">
+    <path d="M-21-2C-27-4-28 9-20 10M21-2C27-4 28 9 20 10" fill="#e8b591"/>
+    <path d="M-21-12C-20-32 20-32 21-12L20 8C18 21 9 28 0 28-9 28-18 21-20 8Z" fill="#e8b591"/>
+    <path d="M-20 8C-18 21-9 28 0 28 9 28 18 21 20 8 15 14 10 11 0 11-10 11-15 14-20 8Z" fill="#d39f7e" stroke="none"/>
+    <path d="M-20 8C-18 21-9 28 0 28 9 28 18 21 20 8" fill="none"/>
+    <path d="M-22-2C-28-28-14-40 2-38 6-42 28-36 22-2 20-8 20-14 16-18 4-13-8-14-14-20-19-15-20-8-22-2Z" fill="#3a2a24"/>
+    <path d="M-9-10C-6-13-2-13 0-11M9-11C11-13 14-13 17-11M7 1C10 4 9 6 5 6" fill="none" stroke-width="2"/>
+    <path d="M-3 15C1 19 8 19 12 14" fill="none" stroke-width="2.400"/>
+    <g fill="#fff" stroke-width="1.500"><circle cx="-4" cy="-2" r="4.600"/><circle cx="12" cy="-2" r="4.600"/></g>
+    <g fill="#1d2440" stroke="none"><circle cx="-2.300" cy="-3.800" r="2.400"/><circle cx="13.700" cy="-3.800" r="2.400"/></g>
+  </g>
+</svg>
