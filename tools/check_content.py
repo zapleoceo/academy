@@ -6,6 +6,7 @@ import json
 import operator
 import re
 import sys
+import xml.etree.ElementTree as ET
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -176,6 +177,19 @@ def check_quiz(path: Path, quiz_id: str, count: int, pass_score: int | None) -> 
     return errors + check_text("\n".join(texts), data["checks"], data.get("scam_examples", []))
 
 
+def check_image(path: Path, lessons_dir: Path) -> list[str]:
+    if path.suffix != ".svg" or not (lessons_dir / f"{path.stem}.md").is_file():
+        return ["картинка без урока: имя должно быть <номер урока>.svg"]
+    try:
+        svg = ET.parse(path).getroot()
+    except ET.ParseError as error:
+        return [f"SVG не читается: {error}"]
+    errors = [] if (svg.findtext("{*}title") or "").strip() else ["нет описания картинки в <title>"]
+    if not re.fullmatch(r"0 0 \d+ \d+", svg.get("viewBox", "")):
+        errors.append('нужен viewBox="0 0 ширина высота" в целых числах')
+    return errors + check_text("\n".join(svg.itertext()), [], [])
+
+
 def run(path: Path, check: Callable[..., list[str]], *args: Any) -> bool:
     try:
         errors = check(path, *args)
@@ -192,6 +206,8 @@ def main() -> int:
     quizzes = [(i, 3, None) for i in lessons]
     quizzes += [(f"module-{module}", 5, PASS_SCORES.get(module)) for module in LESSONS_IN_MODULE]
     results += [run(root / "quiz" / f"{name}.json", check_quiz, name, *rest) for name, *rest in quizzes]
+    images = sorted((root / "images").iterdir()) if (root / "images").is_dir() else []
+    results += [run(path, check_image, root / "lessons") for path in images]
     print(f"Итог: {sum(results)} из {len(results)} файлов без ошибок")
     return 0 if all(results) else 1
 

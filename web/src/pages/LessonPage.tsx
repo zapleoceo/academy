@@ -86,6 +86,7 @@ function ReadyLesson({ entry: { meta }, entry, result, onComplete }: ReadyLesson
       )}
       {loading.state === 'ready' && (
         <>
+          {loading.content.image && <img className="lesson-image" {...loading.content.image} />}
           <article className="prose"><Markdown source={loading.content.body} /></article>
           {meta.task && !hasTaskSection(loading.content.body) && (
             <section className="task">

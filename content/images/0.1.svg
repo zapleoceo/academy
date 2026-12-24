@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 420" stroke-linecap="round" stroke-linejoin="round">
+  <title>Карта курса: дорога от городской улицы к зданию с вывеской «Рынок», на ней 13 остановок с номерами от 0 до 12. Остановки 0, 1, 2, 6 и 7 синие, остальные светлые. В начале дороги стоит Артём с рюкзаком, рядом с ним экран с подписью «ИИ».</title>
+  <rect width="480" height="420" fill="#e4ebe1"/>
+  <g fill="#d3dfce">
+    <path d="M180 0C200 34 150 62 96 56 50 52 30 84 0 82V0Z"/>
+    <path d="M480 178C440 172 420 196 392 190 340 180 300 206 250 196 214 188 190 160 226 152 290 140 400 156 480 128Z"/>
+    <path d="M196 420C226 392 292 410 340 400 400 388 440 408 480 392V420Z"/>
+  </g>
+  <!-- деревья -->
+  <g stroke="#1d2440" stroke-width="2">
+    <g fill="#9fbd9b">
+      <path d="M40 62V46"/><path d="M40 50C28 50 27 38 33 34 33 22 48 22 48 34 54 39 51 50 40 50Z"/>
+      <path d="M64 70V56"/><path d="M64 60C54 60 53 50 58 47 58 37 71 37 71 47 76 51 73 60 64 60Z"/>
+      <path d="M276 212V196"/><path d="M276 200C264 200 263 188 269 184 269 172 284 172 284 184 290 189 287 200 276 200Z"/>
+      <path d="M300 217V204"/><path d="M300 208C290 208 289 198 294 195 294 185 307 185 307 195 312 199 309 208 300 208Z"/>
+      <path d="M356 330V314"/><path d="M356 318C344 318 343 306 349 302 349 290 364 290 364 302 370 307 367 318 356 318Z"/>
+    </g>
+  </g>
+  <!-- городская улица -->
+  <g stroke="#1d2440" stroke-width="2.2">
+    <path d="M6 392V262L34 260V392Z" fill="#f0cfae"/>
+    <path d="M104 392V276L128 262 152 276V392Z" fill="#f3dcc3"/>
+    <path d="M152 392V292H198V392Z" fill="#c9d2ee"/>
+    <g fill="#fff" stroke-width="1.8">
+      <path d="M13 274h13v14H13zM13 300h13v14H13zM13 326h13v14H13zM121 284h14v15h-14zM160 302h11v12h-11zM179 302h11v12h-11z"/>
+    </g>
+  </g>
+  <path d="M0 390H212C216 398 214 412 206 420H0Z" fill="#cfd3d6"/>
+  <!-- дорога -->
+  <g fill="none">
+    <path d="M188 391C206 384 214 376 236 374 290 370 350 384 400 366 446 348 462 300 424 276 380 250 330 286 284 270 244 254 220 226 172 220 116 212 66 206 66 164 66 116 130 116 176 124 230 134 260 130 300 108 336 92 348 136 384 138 414 139 424 126 424 92" stroke="#1d2440" stroke-width="21"/>
+    <path d="M188 391C206 384 214 376 236 374 290 370 350 384 400 366 446 348 462 300 424 276 380 250 330 286 284 270 244 254 220 226 172 220 116 212 66 206 66 164 66 116 130 116 176 124 230 134 260 130 300 108 336 92 348 136 384 138 414 139 424 126 424 92" stroke="#fbf7ec" stroke-width="17"/>
+    <path d="M188 391C206 384 214 376 236 374 290 370 350 384 400 366 446 348 462 300 424 276 380 250 330 286 284 270 244 254 220 226 172 220 116 212 66 206 66 164 66 116 130 116 176 124 230 134 260 130 300 108 336 92 348 136 384 138 414 139 424 126 424 92" stroke="#c9b893" stroke-width="2.5" stroke-dasharray="7 9"/>
+  </g>
+  <!-- рынок -->
+  <g stroke="#1d2440" stroke-width="2.2">
+    <path d="M378 96H470V88H378Z" fill="#dfe2ea"/>
+    <path d="M386 88V52H462V88Z" fill="#f3dcc3"/>
+    <path d="M392 88V54h9v34zM410 88V54h9v34zM429 88V54h9v34zM447 88V54h9v34z" fill="#fff"/>
+    <path d="M374 30H474V54H374Z" fill="#2e46e6"/>
+    <path d="M380 30 424 8 468 30Z" fill="#fff"/>
+  </g>
+  <text x="424" y="48.5" text-anchor="middle" font-family="Onest,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="19" font-weight="700" fill="#fff">Рынок</text>
+  <!-- остановки -->
+  <g stroke="#1d2440" stroke-width="2.4">
+    <g fill="#fff">
+      <circle cx="438" cy="302" r="17"/><circle cx="376" cy="266" r="17"/><circle cx="312" cy="274" r="17"/>
+      <circle cx="67" cy="160" r="17"/><circle cx="122" cy="118" r="17"/><circle cx="184" cy="126" r="17"/><circle cx="248" cy="127" r="17"/><circle cx="312" cy="102" r="17"/>
+    </g>
+    <g fill="#2e46e6">
+      <circle cx="240" cy="374" r="19"/><circle cx="314" cy="376" r="19"/><circle cx="388" cy="370" r="19"/><circle cx="244" cy="246" r="19"/><circle cx="172" cy="220" r="19"/>
+    </g>
+  </g>
+  <g font-family="Onest,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle">
+    <g fill="#4a5160">
+      <text x="438" y="308.5">3</text><text x="376" y="272.5">4</text><text x="312" y="280.5">5</text><text x="67" y="166.5">8</text><text x="122" y="124.5">9</text><text x="184" y="132.5">10</text><text x="248" y="133.5">11</text><text x="312" y="108.5">12</text>
+    </g>
+    <g fill="#fff" font-size="21">
+      <text x="240" y="381.5">0</text><text x="314" y="383.5">1</text><text x="388" y="377.5">2</text><text x="244" y="253.5">6</text><text x="172" y="227.5">7</text>
+    </g>
+  </g>
+  <!-- ИИ-наставник: экран на стойке -->
+  <g stroke="#1d2440" stroke-width="2.4">
+    <path d="M153 366V398M136 402C140 394 166 394 170 402Z" fill="#8b93a8"/>
+    <rect x="116" y="312" width="74" height="56" rx="9" fill="#2b3350"/>
+    <rect x="122" y="318" width="62" height="44" rx="5" fill="#eaf0ff"/>
+  </g>
+  <text x="153" y="349" text-anchor="middle" font-family="Onest,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" font-size="25" font-weight="700" fill="#2336bd">ИИ</text>
+  <!-- Артём -->
+  <ellipse cx="68" cy="408" rx="40" ry="5" fill="#aab0b8"/>
+  <g stroke="#1d2440" stroke-width="2.4">
+    <path d="M38 292C30 296 29 338 36 346H100C107 338 106 296 98 292Z" fill="#c9692f"/>
+    <path d="M50 340 48 400H64L68 356 72 400H88L86 340Z" fill="#39435f"/>
+    <path d="M48 397C42 400 38 404 39 408H64V397ZM72 397V408H97C98 404 94 400 88 397Z" fill="#fff"/>
+    <path d="M60 272V288H76V272Z" fill="#d99c76"/>
+    <path d="M59 284C48 286 44 292 45 302L47 346H89L91 302C92 292 88 286 77 284 73 291 63 291 59 284Z" fill="#2e46e6"/>
+    <path d="M52 287C54 300 54 316 51 330M84 287C82 300 82 316 85 330" stroke="#1d2440" stroke-width="8" fill="none"/>
+    <path d="M52 287C54 300 54 316 51 330M84 287C82 300 82 316 85 330" stroke="#c9692f" stroke-width="4" fill="none"/>
+    <path d="M46 293C36 300 32 322 34 344L43 344C43 330 46 318 49 310Z" fill="#2e46e6"/>
+    <path d="M34 343C32 352 35 358 39 358 44 358 45 351 43 343Z" fill="#e8b591"/>
+    <path d="M90 293C100 300 107 314 105 322 103 329 94 325 88 318L93 311 89 304Z" fill="#2e46e6"/>
+    <path d="M94 312C90 307 83 306 80 309 78 312 79 317 83 319 86 321 90 321 92 319Z" fill="#e8b591"/>
+  </g>
+  <g transform="translate(68 254) scale(.92)" stroke="#1d2440" stroke-width="2.5">
+    <path d="M-21-2C-27-4-28 9-20 10M21-2C27-4 28 9 20 10" fill="#e8b591"/>
+    <path d="M-21-12C-20-32 20-32 21-12L20 8C18 21 9 28 0 28-9 28-18 21-20 8Z" fill="#e8b591"/>
+    <path d="M-20 8C-18 21-9 28 0 28 9 28 18 21 20 8 15 14 10 11 0 11-10 11-15 14-20 8Z" fill="#d39f7e" stroke="none"/>
+    <path d="M-20 8C-18 21-9 28 0 28 9 28 18 21 20 8" fill="none"/>
+    <path d="M-22-2C-28-28-14-40 2-38 6-42 28-36 22-2 20-8 20-14 16-18 4-13-8-14-14-20-19-15-20-8-22-2Z" fill="#3a2a24"/>
+    <path d="M-13-7C-10-9-7-9-5-7M5-7C7-9 10-9 13-7M1 1C4 5 3 7-1 7" fill="none" stroke-width="2.200"/>
+    <path d="M-7 15C-3 19 4 19 8 15" fill="none" stroke-width="2.400"/>
+    <g fill="#1d2440" stroke="none"><circle cx="-8.5" cy="-.5" r="2.5"/><circle cx="8.5" cy="-.5" r="2.5"/></g>
+  </g>
+</svg>

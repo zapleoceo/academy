@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it } from 'vitest';
 import { lessonIdFromName, parseLesson, parseQuiz } from '../content-plugin/parse';
+import { parseImage } from '../content-plugin/image';
 import { academyContent, readLessons, readQuiz } from '../content-plugin/plugin';
 import { buildCatalog, findLesson } from '../src/content/catalog';
 import { withResult } from '../src/content/progress';
@@ -29,6 +30,7 @@ checks: []
 # Первый урок
 
 Текст.`;
+const SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 420"><title>Карта</title></svg>';
 const question = { question: 'В?', options: ['а', 'б'], correct: 1, explain_correct: 'да', explain_wrong: 'нет' };
 const html = (source: string): string => renderToStaticMarkup(<Markdown source={source} />);
 
@@ -85,6 +87,31 @@ describe('каталог content/', () => {
     const index = load('\0virtual:academy-content');
     expect(index).toContain('import("virtual:academy-lesson/0.1")');
     expect(index).not.toContain('academy-lesson/0.2');
+  });
+
+  it('картинку получает только свой урок, картинка закрытого в сборку не попадает', () => {
+    dir = mkdtempSync(join(tmpdir(), 'academy-'));
+    mkdirSync(join(dir, 'lessons'));
+    mkdirSync(join(dir, 'images'));
+    writeFileSync(join(dir, 'lessons/0.1.md'), LESSON);
+    writeFileSync(join(dir, 'lessons/0.2.md'), LESSON);
+    writeFileSync(join(dir, 'lessons/1.1.md'), LESSON.replace('open: true', 'open: false'));
+    writeFileSync(join(dir, 'images/0.1.svg'), SVG);
+    writeFileSync(join(dir, 'images/1.1.svg'), SVG.replace('Карта', 'Секрет'));
+
+    const load = academyContent(dir).load as (id: string) => string;
+    expect(load('\0virtual:academy-lesson/0.1')).toContain('"alt":"Карта"');
+    expect(load('\0virtual:academy-lesson/0.2')).toContain('image = null');
+    expect(load('\0virtual:academy-content')).not.toMatch(/Секрет|academy-lesson\/1\.1/);
+    expect(() => load('\0virtual:academy-lesson/1.1')).toThrow('закрыт');
+  });
+
+  it('берёт из SVG описание и размеры, без них останавливает сборку', () => {
+    expect(parseImage(SVG, '0.1.svg')).toEqual({
+      src: `data:image/svg+xml,${encodeURIComponent(SVG)}`, alt: 'Карта', width: 480, height: 420,
+    });
+    expect(() => parseImage(SVG.replace('Карта', ''), '0.1.svg')).toThrow('0.1.svg');
+    expect(() => parseImage(SVG.replace('viewBox', 'box'), '0.1.svg')).toThrow('viewBox');
   });
 
   it('пустой каталог означает «Урок готовится»', () => {
