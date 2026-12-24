@@ -281,6 +281,26 @@ def test_merge_keeps_best_of_both(academy):
     assert state["courses"]["finance"]["qualification"]["startLesson"] == "0.3"
 
 
+@pytest.mark.parametrize("is_kept_level_newer", [True, False])
+@pytest.mark.parametrize("is_kept_level_mine", [True, False])
+def test_merge_keeps_later_start_lesson(academy, is_kept_level_mine, is_kept_level_newer):
+    """Открытые уроки не закрываются, какая бы запись ни была новее и в какую бы ни объединяли."""
+    google, telegram = academy.member("1", "google"), academy.member("9", "telegram")
+    high, low = (google, telegram) if is_kept_level_mine else (telegram, google)
+    qualify(academy, high, "0.3")
+    qualify(academy, low, "0.1")
+    was_open = me(high)["courses"]["finance"]["open"]
+    with academy.database.transaction() as db:
+        db.execute(
+            "UPDATE qualifications SET taken_at = ? WHERE start_lesson = '0.3'", (2**40 if is_kept_level_newer else 1,)
+        )
+    academy.login(google, "9", "telegram", link=True)
+    assert google.post("/api/account/merge").status_code == 204
+    state = me(google)["courses"]["finance"]
+    assert state["qualification"]["startLesson"] == "0.3"
+    assert state["open"] == was_open
+
+
 def test_personal_answers_are_not_cached(academy):
     assert academy.member().get("/api/me").headers["cache-control"] == "no-store"
 

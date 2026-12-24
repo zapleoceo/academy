@@ -5,15 +5,15 @@ import { loadAccount, newAccount, saveAccount } from '../sim/account';
 import type { api } from './api';
 
 /**
- * Переносит прогресс и подобранный уровень гостя в учётную запись. Из браузера данные убираются только после ответа сервера,
- * поэтому обрыв связи ничего не теряет, а следующий ученик за этим компьютером чужого не получит.
+ * Отправляет на сервер то, что ученик накопил до входа. Из браузера данные убираются только после ответа сервера,
+ * поэтому обрыв связи ничего не теряет. store: личная полка ученика, см. memberData.
  */
 export async function transferBrowserData(
   store: Store, send: typeof api.importBrowserData, hasServerDemo: boolean,
 ): Promise<boolean> {
   const results = loadProgress(store);
   const account = loadAccount(store);
-  // Второй счёт складывать не с чем: он остаётся в браузере и виден после выхода.
+  // Два счёта не складываются: на сервере остаётся прежний, о втором ученик узнает перед выходом.
   const demo = account.playedSeeds.length > 0 && !hasServerDemo ? account : null;
   const placement = placementAnswers(loadDevice(store));
   if (Object.keys(results).length === 0 && !demo && !placement) return false;

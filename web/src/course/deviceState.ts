@@ -27,12 +27,12 @@ export interface DeviceState {
   notes: Notes;
 }
 
-const KEY = 'course';
+export const DEVICE_KEY = 'course';
 const asRecord = (value: unknown): Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 
 export function loadDevice(store: Store): DeviceState {
-  const saved = asRecord(store.read(KEY));
+  const saved = asRecord(store.read(DEVICE_KEY));
   const steps = Object.entries(asRecord(saved.steps)).filter((pair): pair is [string, number] => Number.isInteger(pair[1]));
   return {
     start: LESSON_IDS.find((id) => id === saved.start) ?? null,
@@ -65,4 +65,4 @@ export function withPlacement(state: DeviceState, topics: TopicResults): DeviceS
   return { ...state, topics, start, placed: start === found ? topics : state.placed };
 }
 
-export const saveDevice = (store: Store, state: DeviceState): void => store.write(KEY, state);
+export const saveDevice = (store: Store, state: DeviceState): void => store.write(DEVICE_KEY, state);

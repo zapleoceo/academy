@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useState } from 'react';
+import { memberStore } from '../account/memberData';
 import type { AccountActions, AccountState } from '../account/useAccount';
 import { loadProgress, saveProgress, withResult, type LessonResult, type Progress } from '../content/progress';
 import { browserStore } from '../lib/storage';
@@ -27,21 +28,23 @@ export interface Course extends DeviceState {
 export function useCourse(account: AccountState, submit: AccountActions['submit']): Course {
   const member = account.status === 'member' ? account : null;
   const userId = member?.user.id ?? null;
+  // У каждого вошедшего свои записи, у гостя свои: чужих никто не видит.
+  const store = useMemo(() => (userId ? memberStore(browserStore, userId) : browserStore), [userId]);
   const [guestProgress, setGuestProgress] = useState(() => loadProgress(browserStore));
   const [device, setDevice] = useState(() => loadDevice(browserStore));
 
-  // После входа прогресс и уровень гостя уже перенесены и убраны из браузера.
-  useEffect(() => {
+  // До отрисовки: записи прежнего ученика не должны мелькнуть.
+  useLayoutEffect(() => {
     setGuestProgress(loadProgress(browserStore));
-    setDevice(loadDevice(browserStore));
-  }, [userId]);
+    setDevice(loadDevice(store));
+  }, [store]);
 
   const change = useCallback((update: (state: DeviceState) => DeviceState): void => {
     // Читаем сохранённое заново: урок могли пройти в другой вкладке.
-    const next = update(loadDevice(browserStore));
-    saveDevice(browserStore, next);
+    const next = update(loadDevice(store));
+    saveDevice(store, next);
     setDevice(next);
-  }, []);
+  }, [store]);
 
   return useMemo(() => {
     const progress = member ? member.course.results : guestProgress;

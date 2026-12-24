@@ -5,9 +5,11 @@ import hashlib
 import secrets
 import sqlite3
 import time
+from collections.abc import Mapping
 from dataclasses import dataclass
 
 from . import progress
+from .courses import Course
 from .oidc import Person, Secrets
 
 SESSION_LIFETIME = 30 * 24 * 3600
@@ -139,13 +141,13 @@ def cancel_merge(db: sqlite3.Connection, session: Session) -> None:
     db.execute("DELETE FROM merge_offers WHERE session_hash = ?", (session.key_hash,))
 
 
-def merge(db: sqlite3.Connection, session: Session) -> bool:
+def merge(db: sqlite3.Connection, session: Session, courses: Mapping[str, Course]) -> bool:
     """Переносит всё из второй учётной записи в текущую. Вторая исчезает вместе со своими сеансами."""
     offer = _merge_offer(db, session)
     if offer is None:
         return False
     other = offer["user_id"]
-    progress.merge(db, source=other, target=session.user_id)
+    progress.merge(db, courses, source=other, target=session.user_id)
     db.execute("UPDATE identities SET user_id = ? WHERE user_id = ?", (session.user_id, other))
     delete_user(db, other)
     cancel_merge(db, session)

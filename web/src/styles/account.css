@@ -80,3 +80,38 @@
     max-width: 22rem;
   }
 }
+
+.transfer-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+}
+
+.transfer-notice p {
+  flex: 1 1 20rem;
+}
+
+.leave {
+  width: min(30rem, calc(100vw - 2rem));
+  margin: auto;
+  padding: 1.5rem;
+  border: var(--stroke);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.leave::backdrop {
+  background: rgb(29 36 64 / 0.6);
+}
+
+.leave > * + * {
+  margin-top: 0.75rem;
+}
+
+.leave ul {
+  padding-left: 1.25rem;
+  list-style: disc;
+}

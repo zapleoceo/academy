@@ -174,18 +174,29 @@ def import_browser_data(db: sqlite3.Connection, user_id: str, course: Course, da
     return data.demo is None or save_demo(db, user_id, DemoUpdate(version=0, account=data.demo))
 
 
-def merge(db: sqlite3.Connection, *, source: str, target: str) -> None:
+def _lesson_place(course: Course | None, qualification: sqlite3.Row) -> tuple[int, int]:
+    lesson = qualification["start_lesson"]
+    place = course.lessons.index(lesson) if course and lesson in course.lessons else -1
+    return place, qualification["taken_at"]
+
+
+def merge(db: sqlite3.Connection, courses: Mapping[str, Course], *, source: str, target: str) -> None:
     for row in db.execute("SELECT * FROM results WHERE user_id = ?", (source,)).fetchall():
         _combine(db, target, row["course"], row["item"], row["correct"], row["total"], row["passed"])
-    # Из двух квалификаций остаётся последняя, из двух демосчетов тот, где больше сделок.
-    db.execute(
-        """INSERT INTO qualifications
-           SELECT ?, course, version, start_lesson, levels, taken_at FROM qualifications WHERE user_id = ?
-           ON CONFLICT DO UPDATE SET version = excluded.version, start_lesson = excluded.start_lesson,
-             levels = excluded.levels, taken_at = excluded.taken_at
-           WHERE excluded.taken_at > taken_at""",
-        (target, source),
-    )
+    # Из двух квалификаций остаётся та, что открыла больше уроков, даже если она старше.
+    qualifications = {
+        (row["user_id"], row["course"]): row
+        for row in db.execute("SELECT * FROM qualifications WHERE user_id IN (?, ?)", (source, target)).fetchall()
+    }
+    for (user_id, course_id), row in qualifications.items():
+        own = qualifications.get((target, course_id))
+        course = courses.get(course_id)
+        if user_id == source and (own is None or _lesson_place(course, row) > _lesson_place(course, own)):
+            db.execute(
+                "INSERT OR REPLACE INTO qualifications VALUES (?, ?, ?, ?, ?, ?)",
+                (target, course_id, row["version"], row["start_lesson"], row["levels"], row["taken_at"]),
+            )
+    # Из двух демосчетов остаётся тот, где больше сделок.
     db.execute(
         """INSERT INTO demo_accounts SELECT ?, version, deals, account FROM demo_accounts WHERE user_id = ?
            ON CONFLICT DO UPDATE SET version = max(version, excluded.version) + 1, deals = excluded.deals,
