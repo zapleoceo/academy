@@ -71,6 +71,13 @@ def test_failed_quiz_does_not_open_next_and_passed_stays_passed(academy):
     assert "0.2" in again["open"]
 
 
+def test_two_of_three_is_enough(academy):
+    browser = academy.member()
+    state = answer(browser, "0.1", [1, 1, 0]).json()["course"]
+    assert state["results"]["0.1"] == {"correct": 2, "total": 3, "passed": True}
+    assert state["open"] == ["0.1", "0.2"]
+
+
 def test_answers_are_not_sent_with_lesson(academy):
     browser = academy.member()
     response = browser.get(f"{MATERIALS}/0.1")
