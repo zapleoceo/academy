@@ -1,3 +1,5 @@
+import type { Step } from '../course/steps';
+
 export interface LessonSource {
   title: string;
   url: string | null;
@@ -54,4 +56,10 @@ export interface LessonEntry {
   meta: LessonMeta;
   /** null, если урок закрыт: его текст намеренно не попадает в сборку. */
   load: (() => Promise<LessonContent>) | null;
+}
+
+/** Интерактивный урок: шаги из content/steps и вопросы из content/quiz. */
+export interface SceneContent {
+  steps: Step[];
+  quiz: QuizQuestion[];
 }
