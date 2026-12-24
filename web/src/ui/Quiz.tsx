@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { LessonResult } from '../content/progress';
 import type { QuizQuestion } from '../content/types';
 import { href } from '../lib/route';
@@ -53,9 +53,18 @@ function Question({ number, question, answer, onAnswer }: QuestionProps) {
 interface QuizProps {
   questions: QuizQuestion[];
   onComplete: (result: LessonResult) => void;
+  title?: string;
+  /** Что сказать после последнего ответа. */
+  verdict?: (result: LessonResult) => string;
+  /** Главная кнопка в итоге. */
+  next?: ReactNode;
 }
 
-export function Quiz({ questions, onComplete }: QuizProps) {
+const LESSON_NEXT = <a className="button primary" href={href.demo}>Попробовать демо</a>;
+
+export function Quiz({
+  questions, onComplete, title = 'Проверь себя', verdict = () => 'Урок отмечен как пройденный.', next: nextAction = LESSON_NEXT,
+}: QuizProps) {
   const [answers, setAnswers] = useState<(number | null)[]>(() => questions.map(() => null));
   const correct = answers.filter((answer, index) => answer === questions[index]?.correct).length;
   const isFinished = answers.every((answer) => answer !== null);
@@ -72,7 +81,7 @@ export function Quiz({ questions, onComplete }: QuizProps) {
 
   return (
     <section className="quiz" aria-labelledby="quiz-title">
-      <h2 id="quiz-title">Проверь себя</h2>
+      <h2 id="quiz-title">{title}</h2>
       {questions.map((question, index) => (
         <Question key={index} number={index + 1} question={question} answer={answers[index] ?? null}
           onAnswer={(option) => answerQuestion(index, option)} />
@@ -80,9 +89,9 @@ export function Quiz({ questions, onComplete }: QuizProps) {
       <div role="status">
         {isFinished && (
           <div className="quiz-summary">
-            <p><strong>Верных ответов: {correct} из {questions.length}.</strong> Урок отмечен как пройденный.</p>
+            <p><strong>Верных ответов: {correct} из {questions.length}.</strong> {verdict({ correct, total: questions.length })}</p>
             <div className="actions">
-              <a className="button primary" href={href.demo}>Попробовать демо</a>
+              {nextAction}
               <button type="button" className="button" onClick={() => setAnswers(questions.map(() => null))}>Пройти ещё раз</button>
             </div>
           </div>

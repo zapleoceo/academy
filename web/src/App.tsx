@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react';
-import { lessons } from 'virtual:academy-content';
+import { lessons, moduleTests } from 'virtual:academy-content';
 import { buildCatalog } from './content/catalog';
-import { loadProgress, saveProgress, withResult, type LessonResult } from './content/progress';
+import { loadProgress, moduleTestKey, saveProgress, withResult, type LessonResult } from './content/progress';
 import { parseRoute, useHash, type Route } from './lib/route';
 import { browserStore } from './lib/storage';
 import { CalculatorPage } from './pages/CalculatorPage';
@@ -11,9 +11,10 @@ import { HomePage } from './pages/HomePage';
 import { LessonPage } from './pages/LessonPage';
 import { LessonsPage } from './pages/LessonsPage';
 import { MissingPage } from './pages/MissingPage';
+import { ModuleTestPage } from './pages/ModuleTestPage';
 import { Shell } from './ui/Shell';
 
-const catalog = buildCatalog(lessons);
+const catalog = buildCatalog(lessons, moduleTests);
 
 export function App() {
   const hash = useHash();
@@ -33,7 +34,7 @@ export function App() {
     main.current?.focus({ preventScroll: true });
   }, [hash]);
 
-  const completeLesson = (id: string, result: LessonResult): void => {
+  const saveResult = (id: string, result: LessonResult): void => {
     const next = withResult(progress, id, result);
     saveProgress(browserStore, next);
     setProgress(next);
@@ -46,7 +47,12 @@ export function App() {
       case 'lessons':
         return <LessonsPage catalog={catalog} progress={progress} />;
       case 'lesson':
-        return <LessonPage key={current.id} id={current.id} catalog={catalog} result={progress[current.id] ?? null} onComplete={completeLesson} />;
+        return <LessonPage key={current.id} id={current.id} catalog={catalog} result={progress[current.id] ?? null} onComplete={saveResult} />;
+      case 'moduleTest': {
+        const key = moduleTestKey(current.module);
+        return <ModuleTestPage key={key} moduleId={current.module} catalog={catalog} result={progress[key] ?? null}
+          onComplete={(result) => saveResult(key, result)} />;
+      }
       case 'demo':
         return <DemoPage rawSeed={current.seed} />;
       case 'calculators':

@@ -2,10 +2,11 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import type { Plugin } from 'vite';
 import type { LessonMeta, QuizQuestion } from '../src/content/types';
-import { lessonIdFromName, parseLesson, parseQuiz } from './parse.ts';
+import { lessonIdFromName, parseLesson, parseModuleQuiz, parseQuiz } from './parse.ts';
 
 const INDEX = 'virtual:academy-content';
 const LESSON = 'virtual:academy-lesson/';
+const MODULE_TEST = 'virtual:academy-module-test/';
 
 interface LoadedLesson {
   meta: LessonMeta;
@@ -32,12 +33,25 @@ export function readQuiz(contentDir: string, id: string): QuizQuestion[] {
   return name ? parseQuiz(readFileSync(join(dir, name), 'utf8'), name) : [];
 }
 
+export function readModuleTests(contentDir: string) {
+  const dir = join(contentDir, 'quiz');
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir).flatMap((name) => {
+    const module = name.match(/^module-(\d+)\.json$/)?.[1];
+    return module ? [{ module, ...parseModuleQuiz(readFileSync(join(dir, name), 'utf8'), name) }] : [];
+  });
+}
+
 function indexModule(contentDir: string): string {
   const entries = readLessons(contentDir).map(({ meta }) => {
     const load = meta.open ? `() => import(${JSON.stringify(LESSON + meta.id)})` : 'null';
     return `{ meta: ${JSON.stringify(meta)}, load: ${load} }`;
   });
-  return `export const lessons = [${entries.join(',\n')}];`;
+  const tests = readModuleTests(contentDir).map(({ module, questions, passScore }) => {
+    const meta = JSON.stringify({ module, count: questions.length, passScore });
+    return `{ ...${meta}, load: () => import(${JSON.stringify(MODULE_TEST + module)}) }`;
+  });
+  return `export const lessons = [${entries.join(',\n')}];\nexport const moduleTests = [${tests.join(',\n')}];`;
 }
 
 function lessonModule(contentDir: string, id: string): string {
@@ -47,14 +61,21 @@ function lessonModule(contentDir: string, id: string): string {
   return `export const body = ${JSON.stringify(lesson.body)};\nexport const quiz = ${JSON.stringify(quiz)};`;
 }
 
+function moduleTestModule(contentDir: string, module: string): string {
+  const test = readModuleTests(contentDir).find((item) => item.module === module);
+  if (!test) throw new Error(`Итоговый тест модуля ${module} не найден в content/quiz`);
+  return `export const quiz = ${JSON.stringify(test.questions)};`;
+}
+
 /** Читает ../content при сборке: ошибка в уроке останавливает сборку, а не ломает страницу ученику. */
 export function academyContent(contentDir: string): Plugin {
   return {
     name: 'academy-content',
-    resolveId: (id) => (id === INDEX || id.startsWith(LESSON) ? `\0${id}` : null),
+    resolveId: (id) => (id === INDEX || id.startsWith(LESSON) || id.startsWith(MODULE_TEST) ? `\0${id}` : null),
     load(id) {
       if (id === `\0${INDEX}`) return indexModule(contentDir);
       if (id.startsWith(`\0${LESSON}`)) return lessonModule(contentDir, id.slice(LESSON.length + 1));
+      if (id.startsWith(`\0${MODULE_TEST}`)) return moduleTestModule(contentDir, id.slice(MODULE_TEST.length + 1));
       return null;
     },
     configureServer(server) {

@@ -1,5 +1,6 @@
 import type { CatalogLesson, CatalogModule } from '../content/catalog';
-import type { Progress } from '../content/progress';
+import { isPassed, moduleTestKey, type Progress } from '../content/progress';
+import type { ModuleTestEntry } from '../content/types';
 import { href } from '../lib/route';
 
 function describe({ id, status, entry }: CatalogLesson, progress: Progress): string {
@@ -27,6 +28,26 @@ function LessonRow({ lesson, progress }: { lesson: CatalogLesson; progress: Prog
   );
 }
 
+function TestRow({ test, progress }: { test: ModuleTestEntry; progress: Progress }) {
+  const result = progress[moduleTestKey(test.module)];
+  const isDone = result !== undefined && isPassed(result, test.passScore);
+  let note = `Вопросов: ${test.count}`;
+  if (result) {
+    note = isDone
+      ? `Пройден, верно ${result.correct} из ${result.total}`
+      : `Верно ${result.correct} из ${result.total}, нужно ${test.passScore}`;
+  }
+  return (
+    <li>
+      <a className="row" href={href.moduleTest(test.module)}>
+        <span className="row-id" aria-hidden="true">★</span>
+        <span className="row-title">Итоговый тест модуля</span>
+        <span className="row-note" data-done={isDone}>{note}</span>
+      </a>
+    </li>
+  );
+}
+
 export function LessonsPage({ catalog, progress }: { catalog: CatalogModule[]; progress: Progress }) {
   return (
     <div className="page narrow">
@@ -37,6 +58,7 @@ export function LessonsPage({ catalog, progress }: { catalog: CatalogModule[]; p
           <h2>{module.title}</h2>
           <ul className="rows">
             {module.lessons.map((lesson) => <LessonRow key={lesson.id} lesson={lesson} progress={progress} />)}
+            {module.test && <TestRow test={module.test} progress={progress} />}
           </ul>
         </section>
       ))}

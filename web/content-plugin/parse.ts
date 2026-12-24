@@ -84,3 +84,15 @@ export function parseQuiz(raw: string, file: string): QuizQuestion[] {
   if (!Array.isArray(list)) throw new Error(`${file}: ожидался массив вопросов или поле questions`);
   return list.map((item, index) => parseQuestion(item, `${file}, вопрос ${index + 1}`));
 }
+
+export function parseModuleQuiz(raw: string, file: string): { questions: QuizQuestion[]; passScore: number | null } {
+  const questions = parseQuiz(raw, file);
+  if (questions.length === 0) throw new Error(`${file}: в итоговом тесте нет вопросов`);
+  const data: unknown = JSON.parse(raw);
+  const passScore = isDict(data) ? (data.pass_score ?? null) : null;
+  if (passScore === null) return { questions, passScore };
+  if (typeof passScore !== 'number' || !Number.isInteger(passScore) || passScore < 1 || passScore > questions.length) {
+    throw new Error(`${file}: pass_score должен быть числом от 1 до ${questions.length}`);
+  }
+  return { questions, passScore };
+}
