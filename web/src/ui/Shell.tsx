@@ -4,6 +4,7 @@ import { href, type Route } from '../lib/route';
 import { StreetFoot } from '../street/StreetFoot';
 import { AccountMenu } from './AccountMenu';
 import { CalculatorIcon, DemoIcon, HomeIcon, LessonsIcon } from './icons';
+import { TransferNotice } from './TransferNotice';
 
 const SECTIONS: { title: string; to: string; Icon: () => ReactNode; pages: Route['page'][] }[] = [
   { title: 'Главная', to: href.home, Icon: HomeIcon, pages: ['home', 'start'] },
@@ -21,12 +22,13 @@ interface ShellProps {
   persistent: boolean;
   account: AccountState;
   onLogout: () => void;
+  onRetryTransfer: () => Promise<void>;
   /** Урок занимает весь экран: шапки и меню нет. */
   isImmersive?: boolean;
   children: ReactNode;
 }
 
-export function Shell({ page, mainRef, persistent, account, onLogout, isImmersive = false, children }: ShellProps) {
+export function Shell({ page, mainRef, persistent, account, onLogout, onRetryTransfer, isImmersive = false, children }: ShellProps) {
   const skipToMain = (): void => mainRef.current?.focus();
   return (
     <div className="shell" data-page={page} data-immersive={isImmersive}>
@@ -54,6 +56,7 @@ export function Shell({ page, mainRef, persistent, account, onLogout, isImmersiv
             Сервер академии не отвечает: вход и закрытые уроки временно недоступны. Сохранённый прогресс цел, обнови страницу позже.
           </p>
         )}
+        {account.status === 'member' && account.isTransferPending && <TransferNotice onRetry={onRetryTransfer} />}
         {!persistent && account.status !== 'member' && (
           <p className="notice site-notice" role="status">
             Браузер не разрешает сохранять данные. Прогресс и демосчёт пропадут, когда закроешь вкладку.

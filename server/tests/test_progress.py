@@ -14,8 +14,8 @@ def answer(browser, item, answers=RIGHT):
     return browser.post(f"{MATERIALS}/{item}/answers", json={"answers": answers})
 
 
-def bring(browser, results, demo=None):
-    response = browser.post("/api/courses/finance/import", json={"results": results, "demo": demo})
+def bring(browser, results, demo=None, **extra):
+    response = browser.post("/api/courses/finance/import", json={"results": results, "demo": demo, **extra})
     assert response.status_code == 200, response.text
     return response.json()
 
@@ -157,6 +157,76 @@ def test_browser_answers_are_checked_by_server(academy):
     assert course(jumper)["open"] == ["0.1"]
 
 
+KNOWS_TWO = {"0.2": {"text": "60 000 ₸"}, "0.3": {"text": "Нет"}, "1.3": {"text": "Не знаю"}}
+PASSED = {"correct": 3, "total": 3, "answers": RIGHT}
+
+
+def test_guest_keeps_level_and_lessons_after_login(academy):
+    """Гость подобрал уровень, прошёл 1.1, вошёл: открыто то же, что было без входа."""
+    browser = academy.member()
+    bring(browser, {"1.1": PASSED}, placement=KNOWS_TWO)
+    state = course(browser)
+    assert state["open"] == ["0.1", "0.2", "0.3", "1.1", "1.2", "module-0"]
+    assert state["results"]["1.1"]["passed"] is True
+    assert state["qualification"]["startLesson"] == "1.1"
+    assert state["qualification"]["levels"] == {"0.2": "yes", "0.3": "yes", "1.3": "no"}
+
+
+@pytest.mark.parametrize(
+    ("placement", "start"),
+    [
+        ({}, "0.2"),
+        ({"0.2": {"text": "6 000 ₸"}, "0.3": {"text": "Нет"}, "1.3": {"text": "450 000 ₸"}}, "0.2"),
+        # Тема пропущена: незнакома, даже если дальше всё верно.
+        ({"0.2": {"text": "60 000 ₸"}, "1.3": {"text": "450 000 ₸"}}, "0.3"),
+        # Верный ответ не на тот вопрос.
+        ({"0.2": {"text": "24 000 ₸"}}, "0.2"),
+        ({"0.2": {"text": "60 000 ₸", "isControl": True}}, "0.2"),
+        ({"0.2": {"text": "24 000 ₸", "isControl": True}, "0.3": {"text": "Нет"}}, "1.1"),
+        # Контрольных вопросов бывает только два.
+        ({"0.2": {"text": "24 000 ₸", "isControl": True}, "0.3": {"text": "Нет: к сроку", "isControl": True},
+          "1.3": {"text": "720 000 ₸", "isControl": True}}, "1.1"),
+        ({"0.2": {"text": "60\u00a0000 ₸"}, "0.3": {"text": "Нет"}, "1.3": {"text": "450 000 ₸"}}, "1.2"),
+    ],
+)
+def test_server_checks_placement_itself(academy, placement, start):
+    browser = academy.member()
+    bring(browser, {}, placement=placement)
+    assert course(browser)["qualification"]["startLesson"] == start
+
+
+@pytest.mark.parametrize(
+    "forged",
+    [
+        {"placement": {"0.2": {"text": "Не знаю", "verdict": "yes"}}},
+        {"placement": {"0.2": "yes"}},
+        {"placement": {"startLesson": {"text": "1.2"}}},
+        {"start": "1.2"},
+        {"placement": {"0.2": {"text": "я" * 201}}},
+    ],
+)
+def test_forged_placement_is_rejected_whole(academy, forged):
+    browser = academy.member()
+    body = {"results": {"0.1": PASSED}, "demo": None, **forged}
+    assert browser.post("/api/courses/finance/import", json=body).status_code == 422
+    assert course(browser)["open"] == ["0.1"]
+    assert course(browser)["results"] == {}
+
+
+def test_placement_does_not_open_lessons_by_wrong_answers(academy):
+    browser = academy.member()
+    bring(browser, {"1.1": {"correct": 3, "total": 3, "answers": WRONG}}, placement=KNOWS_TWO)
+    assert "1.2" not in course(browser)["open"]
+
+
+def test_import_never_lowers_level(academy):
+    browser = academy.member()
+    qualify(academy, browser, "1.1")
+    bring(browser, {}, placement={})
+    assert course(browser)["qualification"]["startLesson"] == "1.1"
+    assert course(browser)["qualification"]["version"] == "v1"
+
+
 def test_import_is_safe_to_repeat_and_never_worsens(academy):
     browser = academy.member()
     answer(browser, "0.1")
@@ -209,6 +279,26 @@ def test_merge_keeps_best_of_both(academy):
     assert state["demo"]["account"] == many
     assert state["courses"]["finance"]["results"]["0.1"] == {"correct": 3, "total": 3, "passed": True}
     assert state["courses"]["finance"]["qualification"]["startLesson"] == "0.3"
+
+
+@pytest.mark.parametrize("is_kept_level_newer", [True, False])
+@pytest.mark.parametrize("is_kept_level_mine", [True, False])
+def test_merge_keeps_later_start_lesson(academy, is_kept_level_mine, is_kept_level_newer):
+    """Открытые уроки не закрываются, какая бы запись ни была новее и в какую бы ни объединяли."""
+    google, telegram = academy.member("1", "google"), academy.member("9", "telegram")
+    high, low = (google, telegram) if is_kept_level_mine else (telegram, google)
+    qualify(academy, high, "0.3")
+    qualify(academy, low, "0.1")
+    was_open = me(high)["courses"]["finance"]["open"]
+    with academy.database.transaction() as db:
+        db.execute(
+            "UPDATE qualifications SET taken_at = ? WHERE start_lesson = '0.3'", (2**40 if is_kept_level_newer else 1,)
+        )
+    academy.login(google, "9", "telegram", link=True)
+    assert google.post("/api/account/merge").status_code == 204
+    state = me(google)["courses"]["finance"]
+    assert state["qualification"]["startLesson"] == "0.3"
+    assert state["open"] == was_open
 
 
 def test_personal_answers_are_not_cached(academy):

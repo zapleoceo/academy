@@ -9,7 +9,6 @@ import {
   CRITERIA_VERSION, nextQuestion, shuffled, startLesson, TOPICS, type TopicResults, type Verdict,
 } from '../course/qualification';
 import type { Course } from '../course/useCourse';
-import { keepNumbers } from '../lib/number';
 import { href } from '../lib/route';
 import { Host } from '../player/Host';
 import { play } from '../player/sound';
@@ -134,7 +133,7 @@ export function QualificationPage({ course, catalog }: { course: Course; catalog
           <Host say={count === 0 ? HELLO : question.isControl ? 'Проверю ещё раз одну тему: вдруг это была случайная оговорка.' : 'Отвечай как думаешь. Правильный ответ разберём в уроке.'} mood={mood} />
           <div className="quest-question" key={key}>
             <p className="quest-topic">{question.isControl ? 'Ещё раз про тему' : `Вопрос ${count + 1}`}: {question.topic.title}</p>
-            <h1 ref={heading} tabIndex={-1}>{keepNumbers(question.ask)}</h1>
+            <h1 ref={heading} tabIndex={-1}>{question.ask}</h1>
             <div className="signs">
               {shuffled(question.options, question.topic.id + question.isControl).map((option) => (
                 <button key={option} type="button" className="sign" onClick={() => answer(option, option === question.options[0] ? 'yes' : 'no')}>{option}</button>

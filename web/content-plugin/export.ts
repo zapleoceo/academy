@@ -3,6 +3,7 @@ import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { lessonPassScore, PLAN } from '../src/content/plan.ts';
+import { ALL_KNOWN_OPENS, CRITERIA_VERSION, MAX_CONTROLS, TOPICS } from '../src/content/topics.ts';
 import { readImage } from './image.ts';
 import { readLessons, readModuleTests, readQuiz } from './plugin.ts';
 
@@ -22,7 +23,12 @@ export function exportCourse(contentDir: string) {
     const isComplete = lastLesson !== undefined && planned.every(([id]) => byId.has(id));
     return isComplete ? [{ id: `module-${module}`, lastLesson, quiz: questions, passScore }] : [];
   });
-  return { lessons, tests };
+  const placement = {
+    version: CRITERIA_VERSION, allKnownOpens: ALL_KNOWN_OPENS, maxControls: MAX_CONTROLS,
+    // Верный вариант в topics.ts стоит первым.
+    topics: TOPICS.map(({ id, opens, options, control }) => ({ id, opens, answer: options[0], control: control.options[0] })),
+  };
+  return { lessons, tests, placement };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

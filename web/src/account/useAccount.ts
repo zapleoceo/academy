@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import type { LessonResult } from '../content/progress';
 import { browserStore } from '../lib/storage';
 import { api, ApiError, COURSE, type CourseState, type DemoState, type ProviderId, type User } from './api';
+import { claimGuestData, memberStore } from './memberData';
 import { transferBrowserData } from './transfer';
 
 export type AccountState =
@@ -12,7 +13,9 @@ export type AccountState =
   /** Вход на сайте есть, но сервер сейчас не отвечает. */
   | { status: 'failed' }
   | { status: 'guest'; providers: ProviderId[] }
-  | { status: 'member'; providers: ProviderId[]; user: User; course: CourseState; demo: DemoState };
+  | { status: 'member'; providers: ProviderId[]; user: User; course: CourseState; demo: DemoState;
+      /** Накопленное до входа ещё не попало на сервер: ученик может повторить перенос. */
+      isTransferPending?: boolean };
 
 const HAS_LOGIN_KEY = 'has-login';
 
@@ -22,18 +25,22 @@ const NO_COURSE: CourseState = { results: {}, open: [] };
 
 async function loadState(): Promise<AccountState> {
   let me = await api.me();
+  let isTransferPending = false;
   if (me?.user) {
+    const own = memberStore(browserStore, me.user.id);
+    claimGuestData(browserStore, own);
     try {
-      if (await transferBrowserData(browserStore, api.importBrowserData, me.demo.version > 0)) me = await api.me();
+      if (await transferBrowserData(own, api.importBrowserData, me.demo.version > 0)) me = await api.me();
     } catch (error) {
-      // Данные остались в браузере, перенос повторится при следующем открытии.
+      // Данные остались за учеником в этом браузере: перенос повторит он сам или следующее открытие сайта.
+      isTransferPending = true;
       console.error('Прогресс из браузера пока не перенесён', error);
     }
   }
   browserStore.write(HAS_LOGIN_KEY, me !== null && me.providers.length > 0);
   if (me?.user) {
     const { providers, user, courses, demo } = me;
-    return { status: 'member', providers, user, course: courses[COURSE] ?? NO_COURSE, demo };
+    return { status: 'member', providers, user, course: courses[COURSE] ?? NO_COURSE, demo, isTransferPending };
   }
   return me && me.providers.length > 0 ? { status: 'guest', providers: me.providers } : { status: 'absent' };
 }

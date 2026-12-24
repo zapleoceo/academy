@@ -22,7 +22,7 @@ function MergeOffer({ offer, run }: { offer: Identity; run: Run }) {
       <h2>У тебя две учётные записи</h2>
       <p>
         {describe(offer)} уже ведёт в другую учётную запись. Можно объединить их: лучшие результаты уроков сложатся,
-        а демосчёт останется тот, где больше сделок. Разъединить потом нельзя.
+        открытые уроки останутся открытыми, а демосчёт останется тот, где больше сделок. Разъединить потом нельзя.
       </p>
       <div className="actions">
         <button type="button" className="button primary" onClick={() => run(api.merge)}>Объединить</button>
@@ -32,21 +32,28 @@ function MergeOffer({ offer, run }: { offer: Identity; run: Run }) {
   );
 }
 
-function DeleteAccount({ run }: { run: Run }) {
+function DeleteAccount({ onDelete }: { onDelete: () => void }) {
   const [isAsking, setAsking] = useState(false);
   if (!isAsking) return <button type="button" className="link-button" onClick={() => setAsking(true)}>Удалить учётную запись</button>;
   return (
     <div className="task">
-      <p>Прогресс, демосчёт и способы входа удалятся сразу. Вернуть их не получится.</p>
+      <p>Прогресс, демосчёт и способы входа удалятся сразу, твои записи в этом браузере тоже. Вернуть их не получится.</p>
       <div className="actions">
-        <button type="button" className="button" autoFocus onClick={() => run(api.deleteAccount)}>Удалить навсегда</button>
+        <button type="button" className="button" autoFocus onClick={() => onDelete()}>Удалить навсегда</button>
         <button type="button" className="button" onClick={() => setAsking(false)}>Отмена</button>
       </div>
     </div>
   );
 }
 
-function SignedIn({ user, notice, onChange }: { user: User; notice: string | null; onChange: () => Promise<void> }) {
+interface AccountPageProps {
+  notice: string | null;
+  onChange: () => Promise<void>;
+  onLeave: (action: () => Promise<unknown>) => void;
+  onDelete: () => void;
+}
+
+function SignedIn({ user, notice, onChange, onLeave, onDelete }: AccountPageProps & { user: User }) {
   const account = useAccount();
   const [hasFailed, setFailed] = useState(false);
   const run: Run = (action) => {
@@ -73,25 +80,26 @@ function SignedIn({ user, notice, onChange }: { user: User; notice: string | nul
       </section>
       <section className="account-section">
         <h2>Выход</h2>
+        <p>Твои записи с этого устройства сотрутся. Если чего-то нет на сервере, сначала предупредим.</p>
         <div className="actions">
-          <button type="button" className="button" onClick={() => run(api.logout)}>Выйти</button>
-          <button type="button" className="button" onClick={() => run(api.logoutEverywhere)}>Выйти на всех устройствах</button>
+          <button type="button" className="button" onClick={() => onLeave(api.logout)}>Выйти</button>
+          <button type="button" className="button" onClick={() => onLeave(api.logoutEverywhere)}>Выйти на всех устройствах</button>
         </div>
       </section>
       <section className="account-section">
         <h2>Данные</h2>
         <p><a href="./privacy.html">Какие данные хранятся</a></p>
-        <DeleteAccount run={run} />
+        <DeleteAccount onDelete={onDelete} />
       </section>
     </div>
   );
 }
 
-export function AccountPage({ notice, onChange }: { notice: string | null; onChange: () => Promise<void> }) {
+export function AccountPage(props: AccountPageProps) {
   const account = useAccount();
-  if (account.status === 'member') return <SignedIn user={account.user} notice={notice} onChange={onChange} />;
+  if (account.status === 'member') return <SignedIn user={account.user} {...props} />;
   return (
-    <Unavailable overline="Учётная запись" title="Ты не в учётной записи" reason="Первый урок открыт без входа." details=""
+    <Unavailable overline="Учётная запись" title="Ты не в учётной записи" reason="Готовые уроки открыты без входа." details=""
       action={account.status === 'guest' && <LoginButton />} />
   );
 }

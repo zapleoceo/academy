@@ -33,6 +33,47 @@ class Material:
         return sum(question.correct == answer for question, answer in zip(self.questions, answers, strict=True))
 
 
+def plain(text: str) -> str:
+    """Неразрывные пробелы в суммах на сравнение ответов не влияют."""
+    return " ".join(text.split())
+
+
+@dataclass(frozen=True)
+class Topic:
+    id: str
+    # Урок, с которого начать, если тема незнакома.
+    opens: str
+    answer: str
+    control: str
+
+
+@dataclass(frozen=True)
+class Placement:
+    """Подбор урока по вопросам с вариантами. Правило то же, что в web/src/course/qualification.ts."""
+
+    version: str
+    topics: Sequence[Topic]
+    all_known_opens: str
+    max_controls: int
+
+    def levels(self, answers: Mapping[str, tuple[str, bool]]) -> dict[str, str]:
+        """Ответы: тема -> текст варианта и был ли это контрольный вопрос. Лишние контрольные не считаются."""
+        levels = {}
+        controls = 0
+        for topic in self.topics:
+            if topic.id not in answers:
+                continue
+            text, is_control = answers[topic.id]
+            controls += is_control
+            is_right = plain(text) == (topic.control if is_control else topic.answer)
+            levels[topic.id] = "yes" if is_right and not (is_control and controls > self.max_controls) else "no"
+        return levels
+
+    def start_lesson(self, levels: Mapping[str, str]) -> str:
+        """Первая тема без «да» определяет урок."""
+        return next((topic.opens for topic in self.topics if levels.get(topic.id) != "yes"), self.all_known_opens)
+
+
 @dataclass(frozen=True)
 class Course:
     id: str
@@ -41,6 +82,7 @@ class Course:
     lessons: Sequence[str]
     # Итоговый тест -> последний урок его модуля.
     tests: Mapping[str, str]
+    placement: Placement
 
     def open_items(self, passed: frozenset[str], start_lesson: str | None) -> frozenset[str]:
         """Открыт первый урок, всё до урока из квалификации включительно и то, что идёт за пройденным.
@@ -73,6 +115,16 @@ def _material(source: dict[str, Any]) -> Material:
     )
 
 
+def _placement(source: dict[str, Any], lessons: Sequence[str]) -> Placement:
+    topics = [
+        Topic(item["id"], item["opens"], plain(item["answer"]), plain(item["control"])) for item in source["topics"]
+    ]
+    unknown = {source["allKnownOpens"], *(topic.opens for topic in topics)} - set(lessons)
+    if unknown:
+        raise ValueError(f"Подбор урока открывает уроки, которых нет: {sorted(unknown)}")
+    return Placement(f"quick-{source['version']}", topics, source["allKnownOpens"], source["maxControls"])
+
+
 def load_courses(path: Path) -> dict[str, Course]:
     content = json.loads(path.read_text("utf-8"))
     return {
@@ -81,6 +133,7 @@ def load_courses(path: Path) -> dict[str, Course]:
             materials={item["id"]: _material(item) for item in (*data["lessons"], *data["tests"])},
             lessons=[lesson["id"] for lesson in data["lessons"]],
             tests={test["id"]: test["lastLesson"] for test in data["tests"]},
+            placement=_placement(data["placement"], [lesson["id"] for lesson in data["lessons"]]),
         )
         for course, data in content.items()
     }
