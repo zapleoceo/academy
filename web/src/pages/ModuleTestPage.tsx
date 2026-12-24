@@ -7,10 +7,10 @@ import { Unavailable } from '../ui/Unavailable';
 import { useLoaded } from '../ui/useLoaded';
 import { MissingPage } from './MissingPage';
 
-const verdictFor = (passScore: number | null) => (result: LessonResult): string => {
-  if (!isPassed(result, passScore)) return `Для зачёта нужно ${passScore}. Прочитай пояснения и пройди тест ещё раз.`;
-  return passScore === null ? 'Тест пройден.' : 'Зачёт: тест пройден.';
-};
+const verdictFor = (passScore: number) => (result: LessonResult): string =>
+  isPassed(result, passScore)
+    ? 'Зачёт: тест пройден.'
+    : `Для зачёта нужно ${passScore}. Прочитай пояснения и пройди тест ещё раз.`;
 
 const titleOf = (module: CatalogModule): string => `Итоговый тест модуля ${module.id}`;
 
@@ -33,7 +33,7 @@ function ModuleTest({ module, test, load, result, onComplete }: TestProps) {
       <h1>{titleOf(module)}</h1>
       <p className="lead">
         Ответь на все вопросы. Пояснение появится сразу после ответа.
-        {test.passScore !== null && ` Для зачёта нужно верных ответов: ${test.passScore} из ${test.count}.`}
+        {' '}Для зачёта нужно верных ответов: {test.passScore} из {test.count}.
       </p>
       {loading.state === 'loading' && <p role="status">Загружаем тест…</p>}
       {loading.state === 'failed' && (

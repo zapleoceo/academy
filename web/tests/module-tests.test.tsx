@@ -16,10 +16,11 @@ import { LessonsPage } from '../src/pages/LessonsPage';
 import { ModuleTestPage } from '../src/pages/ModuleTestPage';
 
 const question = { question: 'В?', options: ['а', 'б'], correct: 1, explain_correct: 'да', explain_wrong: 'нет' };
-const quizFile = (extra: object = {}): string => JSON.stringify({ questions: [question, question], ...extra });
-const entry = (module: string, passScore: number | null = null): ModuleTestEntry =>
+const quizFile = (extra: object = { pass_score: 2 }): string =>
+  JSON.stringify({ questions: [question, question], ...extra });
+const entry = (module: string, passScore = 4): ModuleTestEntry =>
   ({ module, count: 5, passScore, load: () => Promise.resolve({ quiz: [] }) });
-const catalog = buildCatalog([], [entry('0'), entry('2', 4)]);
+const catalog = buildCatalog([], [entry('0'), entry('2')]);
 const closed = buildCatalog([], [{ ...entry('0'), load: null }]);
 const noop = (): void => {};
 
@@ -42,7 +43,7 @@ describe('чтение итоговых тестов', () => {
   it.each([['закрытый', []], ['открытый частично', ['0.1', '0.2']]])('%s модуль: вопросы в сборку не попадают', (_name, open) => {
     const load = content(open);
     const index = load('\0virtual:academy-content');
-    expect(index).toContain('"module":"0","count":2,"passScore":null}, load: null }');
+    expect(index).toContain('"module":"0","count":2,"passScore":2}, load: null }');
     expect(index).not.toContain('academy-module-test/');
     expect(index).not.toContain('explain');
     expect(() => load('\0virtual:academy-module-test/0')).toThrow('закрыт');
@@ -63,15 +64,16 @@ describe('чтение итоговых тестов', () => {
     expect(readQuiz(dir, '0.1')).toHaveLength(2);
   });
 
-  it('отклоняет неверный порог зачёта', () => {
-    expect(() => parseModuleQuiz(quizFile({ pass_score: 3 }), 'module-2.json')).toThrow('pass_score');
-    expect(parseModuleQuiz(quizFile(), 'module-1.json').passScore).toBeNull();
-  });
+  it.each([['без порога', {}], ['с порогом больше числа вопросов', { pass_score: 3 }], ['с порогом 0', { pass_score: 0 }]])(
+    'тест %s останавливает сборку', (_name, extra) => {
+      expect(() => parseModuleQuiz(quizFile(extra), 'module-1.json')).toThrow('module-1.json: в итоговом тесте нужен pass_score');
+    },
+  );
 
   it('в content/ есть тесты модулей 0, 1, 2, 6, 7 по пять вопросов', () => {
     const tests = readModuleTests(fileURLToPath(new URL('../../content', import.meta.url)));
     expect(tests.map((test) => [test.module, test.questions.length, test.passScore])).toEqual(
-      [['0', 5, null], ['1', 5, null], ['2', 5, 4], ['6', 5, null], ['7', 5, null]],
+      [['0', 5, 4], ['1', 5, 4], ['2', 5, 4], ['6', 5, 4], ['7', 5, 4]],
     );
   });
 });
@@ -91,7 +93,7 @@ describe('прогресс итогового теста', () => {
   it('учитывает порог зачёта', () => {
     expect(isPassed({ correct: 3, total: 5 }, 4)).toBe(false);
     expect(isPassed({ correct: 4, total: 5 }, 4)).toBe(true);
-    expect(isPassed({ correct: 0, total: 5 }, null)).toBe(true);
+    expect(isPassed({ correct: 0, total: 5 }, 4)).toBe(false);
   });
 });
 
@@ -110,8 +112,9 @@ describe('переходы к итоговому тесту', () => {
   it('список уроков показывает тесты только там, где они есть', () => {
     expect(list().match(/href="#\/tests\/\d"/g)).toEqual(['href="#/tests/0"', 'href="#/tests/2"']);
     const done = list({ 'module-0': { correct: 3, total: 5 }, 'module-2': { correct: 3, total: 5 } });
-    expect(done).toContain('Пройден, верно 3 из 5');
     expect(done).toContain('Верно 3 из 5, нужно 4');
+    expect(done).not.toContain('Пройден');
+    expect(list({ 'module-0': { correct: 4, total: 5 } })).toContain('Пройден, верно 4 из 5');
   });
 
   it('после последнего урока модуля есть ссылка, после остальных нет', () => {
