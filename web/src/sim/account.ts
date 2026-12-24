@@ -1,5 +1,6 @@
 import type { Store } from '../lib/storage';
 import { DEAL_AMOUNT } from './deal';
+import { MIN_AMOUNT } from './order';
 
 export interface Account {
   balance: number;
@@ -14,9 +15,18 @@ const MAX_REMEMBERED_SEEDS = 1000;
 
 export const newAccount = (): Account => ({ balance: START_BALANCE, deals: 0, profitable: 0, playedSeeds: [] });
 
-export const canTrade = (account: Account): boolean => account.balance >= DEAL_AMOUNT;
+export const canTrade = (available: number): boolean => available >= MIN_AMOUNT;
+
+/** Больше счёта вложить нельзя; повтор счёт не меняет, поэтому доступен и при пустом счёте. */
+export const availableAmount = (account: Account, seed: number): number =>
+  isPlayed(account, seed) ? Math.max(account.balance, DEAL_AMOUNT) : account.balance;
+
+export const defaultAmount = (available: number): number => Math.min(DEAL_AMOUNT, Math.floor(available));
 
 export const isPlayed = (account: Account, seed: number): boolean => account.playedSeeds.includes(seed);
+
+const remember = (account: Account, seed: number): number[] =>
+  [...account.playedSeeds, seed].slice(-MAX_REMEMBERED_SEEDS);
 
 /** Знакомый сценарий счёт не меняет: иначе, подсмотрев будущее, можно «заработать» на повторах. */
 export function applyDeal(account: Account, seed: number, net: number): Account {
@@ -25,8 +35,13 @@ export function applyDeal(account: Account, seed: number, net: number): Account 
     balance: Math.max(0, Math.round((account.balance + net) * 100) / 100),
     deals: account.deals + 1,
     profitable: account.profitable + (net > 0 ? 1 : 0),
-    playedSeeds: [...account.playedSeeds, seed].slice(-MAX_REMEMBERED_SEEDS),
+    playedSeeds: remember(account, seed),
   };
+}
+
+/** Неисполненная заявка денег не меняет, но будущее уже открыто: сценарий считается сыгранным. */
+export function applyMiss(account: Account, seed: number): Account {
+  return isPlayed(account, seed) ? account : { ...account, playedSeeds: remember(account, seed) };
 }
 
 function isAccount(value: unknown): value is Account {

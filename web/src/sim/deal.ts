@@ -1,4 +1,4 @@
-import type { Scenario } from './scenario';
+import type { Market, Scenario } from './scenario';
 
 export type Side = 'buy' | 'sell';
 
@@ -29,19 +29,31 @@ const lastClose = (candles: Scenario['history']): number => {
   return last.close;
 };
 
-/** Сделка без плеча: вход по последней цене прошлого, выход по последней цене будущего. */
-export function settleDeal(scenario: Scenario, side: Side, amount = DEAL_AMOUNT): DealResult {
-  const { spread, fee } = scenario.market;
-  const startPrice = lastClose(scenario.history);
-  const endPrice = lastClose(scenario.future);
-  const direction = side === 'buy' ? 1 : -1;
+export const directionOf = (side: Side): 1 | -1 => (side === 'buy' ? 1 : -1);
+
+export const startPriceOf = (scenario: Scenario): number => lastClose(scenario.history);
+
+interface DealTerms {
+  side: Side;
+  amount: number;
+  startPrice: number;
+  endPrice: number;
+  /** Лимитная заявка сама ждёт встречную, поэтому на входе половину спреда не платит. */
+  isLimitEntry?: boolean;
+}
+
+/** Сделка без плеча между двумя ценами графика. */
+export function priceDeal({ spread, fee }: Market, terms: DealTerms): DealResult {
+  const { side, amount, startPrice, endPrice, isLimitEntry = false } = terms;
+  const direction = directionOf(side);
+  const entrySpread = isLimitEntry ? 0 : spread / 2;
   // Покупают дороже средней цены, продают дешевле: на входе и на выходе по половине спреда.
-  const entry = startPrice * (1 + (direction * spread) / 2);
+  const entry = startPrice * (1 + direction * entrySpread);
   const exit = endPrice * (1 - (direction * spread) / 2);
   const quantity = amount / entry;
 
   const priceResult = toCents(direction * quantity * (endPrice - startPrice));
-  const spreadCost = toCents(quantity * (spread / 2) * (startPrice + endPrice));
+  const spreadCost = toCents(quantity * (entrySpread * startPrice + (spread / 2) * endPrice));
   const feeCost = toCents(quantity * (entry + exit) * fee);
   return {
     side,
@@ -56,3 +68,7 @@ export function settleDeal(scenario: Scenario, side: Side, amount = DEAL_AMOUNT)
     net: toCents(priceResult - spreadCost - feeCost),
   };
 }
+
+/** Простая сделка: вход по последней цене прошлого, выход по последней цене будущего. */
+export const settleDeal = (scenario: Scenario, side: Side, amount = DEAL_AMOUNT): DealResult =>
+  priceDeal(scenario.market, { side, amount, startPrice: startPriceOf(scenario), endPrice: lastClose(scenario.future) });
