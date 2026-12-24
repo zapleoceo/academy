@@ -3,8 +3,8 @@ import type { AccountActions, AccountState } from '../account/useAccount';
 import { loadProgress, saveProgress, withResult, type LessonResult, type Progress } from '../content/progress';
 import { browserStore } from '../lib/storage';
 import { doneLessons, frontier, lessonAccess, openItems, type LessonAccess } from './access';
-import { loadDevice, saveDevice, type DeviceState, type Notes } from './deviceState';
-import { laterLesson, startLesson, type TopicResults } from './qualification';
+import { loadDevice, saveDevice, withPlacement, type DeviceState, type Notes } from './deviceState';
+import type { TopicResults } from './qualification';
 
 /** Всё, что портал знает о прохождении курса. Страницы не знают, откуда это: из браузера или с сервера. */
 export interface Course extends DeviceState {
@@ -30,8 +30,11 @@ export function useCourse(account: AccountState, submit: AccountActions['submit'
   const [guestProgress, setGuestProgress] = useState(() => loadProgress(browserStore));
   const [device, setDevice] = useState(() => loadDevice(browserStore));
 
-  // После входа прогресс гостя уже перенесён и убран из браузера.
-  useEffect(() => setGuestProgress(loadProgress(browserStore)), [userId]);
+  // После входа прогресс и уровень гостя уже перенесены и убраны из браузера.
+  useEffect(() => {
+    setGuestProgress(loadProgress(browserStore));
+    setDevice(loadDevice(browserStore));
+  }, [userId]);
 
   const change = useCallback((update: (state: DeviceState) => DeviceState): void => {
     // Читаем сохранённое заново: урок могли пройти в другой вкладке.
@@ -60,7 +63,7 @@ export function useCourse(account: AccountState, submit: AccountActions['submit'
       saveStep: (id, step) => change((old) => ({ ...old, steps: { ...old.steps, [id]: step } })),
       saveNotes: (notes) => change((old) => ({ ...old, notes: { ...old.notes, ...notes } })),
       saveTopics: (topics) => change((old) => ({ ...old, topics })),
-      finishQualification: (topics) => change((old) => ({ ...old, topics, start: laterLesson(old.start, startLesson(topics)) })),
+      finishQualification: (topics) => change((old) => withPlacement(old, topics)),
     };
   }, [member, guestProgress, device, change, submit]);
 }

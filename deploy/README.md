@@ -75,3 +75,48 @@ bash /var/www/academy/repo/deploy/set-keys.sh telegram
 Проверка: на <https://academy.zapleo.com/#/login> появится кнопка. Войди, выйди, войди ещё раз.
 
 Убрать вход: удали две его строки из `/var/www/academy/secrets/auth.env` и выполни `docker compose -f deploy/compose.yml up -d`. Если секрет утёк, создай новый там же, где брал старый, и введи его тем же скриптом.
+
+## 5. Обновление и откат
+
+Обновляй сначала сервер, потом сайт; откатывай в обратном порядке. Новый сайт может отправить старому серверу поля, которых тот не знает: перенос прогресса гостя тогда подождёт в браузере до обновления сервера.
+
+Перед обновлением запиши, что стоит сейчас, и сделай копии:
+
+```bash
+cd /var/www/academy/repo
+git rev-parse HEAD                      # коммит сервера
+readlink -f /var/www/academy/current    # папка сайта
+docker tag academy-api academy-api:previous
+cp -a /etc/nginx/sites-available/academy /root/academy-nginx.bak
+bash deploy/backup.sh
+```
+
+**Сайт.** Прежние сборки лежат рядом, откат это смена ссылки. Контейнер и nginx не трогаем.
+
+```bash
+ls -lt /var/www/academy/releases
+ln -sfn /var/www/academy/releases/ПРЕЖНИЙ_КОММИТ /var/www/academy/current.new
+mv -T /var/www/academy/current.new /var/www/academy/current
+curl -sI https://academy.zapleo.com/ | head -1
+```
+
+**nginx.** Проверка стоит до перезагрузки: с ошибкой в настройках работающий nginx не изменится.
+
+```bash
+cp -a /root/academy-nginx.bak /etc/nginx/sites-available/academy
+nginx -t && systemctl reload nginx
+```
+
+**Сервер.** Возвращаем прежний образ, база остаётся на месте.
+
+```bash
+cd /var/www/academy/repo
+git checkout ПРЕЖНИЙ_КОММИТ
+docker tag academy-api:previous academy-api
+docker compose -f deploy/compose.yml up -d --no-build --force-recreate --wait
+curl -s http://127.0.0.1:8011/api/health
+```
+
+Образа `previous` нет: вместо двух команд docker выполни `docker compose -f deploy/compose.yml up -d --build --wait`.
+
+Базу из копии восстанавливай, только если испорчены сами данные: всё, что ученики сделали после копии, пропадёт. Команды в разделе 1. Структура базы меняется только добавлением, поэтому прежний сервер работает и с новой базой.

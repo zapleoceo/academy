@@ -35,6 +35,14 @@ COURSES = {
     "finance": {
         "lessons": [lesson(item) for item in ("0.1", "0.2", "0.3", "1.1", "1.2")],
         "tests": [{**lesson("module-0"), "lastLesson": "0.3"}, {**lesson("module-1"), "lastLesson": "1.2"}],
+        "placement": {
+            "version": 1, "allKnownOpens": "1.2", "maxControls": 2,
+            "topics": [
+                {"id": "0.2", "opens": "0.2", "answer": "60\u00a0000 ₸", "control": "24 000 ₸"},
+                {"id": "0.3", "opens": "0.3", "answer": "Нет", "control": "Нет: к сроку"},
+                {"id": "1.3", "opens": "1.1", "answer": "450 000 ₸", "control": "720 000 ₸"},
+            ],
+        },
     }
 }
 

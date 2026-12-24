@@ -21,7 +21,7 @@ export function LoginPage({ notice, returnTo }: { notice: string | null; returnT
     );
   }
   if (account.status !== 'guest') {
-    return <Unavailable overline="Вход" title="Вход пока не работает" reason="Первый урок открыт и так." details="" />;
+    return <Unavailable overline="Вход" title="Вход пока не работает" reason="Готовые уроки можно проходить и так." details="Прогресс хранится в этом браузере." />;
   }
   const message = notice && NOTICES[notice];
   return (
@@ -31,7 +31,7 @@ export function LoginPage({ notice, returnTo }: { notice: string | null; returnT
       {message && <p className="notice login-notice" role="alert">{message}</p>}
       <ProviderButtons providers={account.providers} returnTo={returnTo} />
       <p className="muted lesson-note">
-        При первом входе учётная запись создаётся сама. То, что уже пройдено в этом браузере, перейдёт в неё.
+        При первом входе учётная запись создаётся сама. Пройденные уроки и подобранный уровень перейдут в неё из этого браузера.
         {' '}<a href="./privacy.html">Какие данные хранятся</a>
       </p>
     </div>

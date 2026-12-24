@@ -7,6 +7,9 @@ import { withAccess } from '../src/account/access';
 import { api, ApiError, type DemoState, type User } from '../src/account/api';
 import { serverVault } from '../src/account/demoVault';
 import { transferBrowserData } from '../src/account/transfer';
+import { LESSON_IDS } from '../src/course/access';
+import { loadDevice, placementAnswers, saveDevice, withPlacement } from '../src/course/deviceState';
+import { startLesson, TOPICS, type Verdict } from '../src/course/qualification';
 import { AccountContext, type AccountState } from '../src/account/useAccount';
 import { buildCatalog } from '../src/content/catalog';
 import { checkAnswer } from '../src/content/check';
@@ -61,7 +64,11 @@ describe('закрытые уроки', () => {
   });
 
   it('серверу уходят все уроки по порядку программы, с вопросами и порогом', () => {
-    const { lessons, tests } = exportCourse(contentDir);
+    const { lessons, tests, placement } = exportCourse(contentDir);
+    // Верный вариант и урок темы на сервере те же, что на странице подбора.
+    expect(placement.topics.map(({ answer, control }) => [answer, control])).toEqual(TOPICS.map((topic) => [topic.options[0], topic.control.options[0]]));
+    expect(placement.topics[0]?.opens).toBe(startLesson({}));
+    for (const { opens } of placement.topics) expect(LESSON_IDS).toContain(opens);
     expect(lessons.map(({ id }) => id).slice(0, 4)).toEqual(['0.1', '0.2', '0.3', '1.1']);
     expect(lessons).toHaveLength(readLessons(contentDir).length);
     for (const { quiz, passScore } of lessons) expect([quiz.length, passScore]).toEqual([3, 2]);
@@ -167,9 +174,35 @@ describe('перенос прогресса из браузера', () => {
     const store = filled();
     const send = vi.fn(() => Promise.resolve({ demoTaken: true }));
     expect(await transferBrowserData(store, send, false)).toBe(true);
-    expect(send).toHaveBeenCalledWith({ '0.1': { correct: 3, total: 3, answers: [1, 0, 2] } }, played);
+    expect(send).toHaveBeenCalledWith({ results: { '0.1': { correct: 3, total: 3, answers: [1, 0, 2] } }, demo: played });
     expect([loadProgress(store), loadAccount(store)]).toEqual([{}, newAccount()]);
     expect(await transferBrowserData(store, send, true)).toBe(false);
+  });
+
+  it('подобранный уровень уходит ответами, а не номером урока', async () => {
+    const store = memoryStore();
+    const answer = (verdict: Verdict, by: string) => ({ verdict, by, source: 'quick' as const, criteria: 1, at: '' });
+    const good = { '0.2': answer('yes', '60 000 ₸'), '0.3': { ...answer('yes', 'Нет'), isControl: true }, '1.3': answer('no', 'Не знаю') };
+    saveDevice(store, withPlacement({ ...loadDevice(store), notes: { goal: 'Подушка' } }, good));
+    // Второй подбор вышел хуже: открытым остаётся прежний урок, и подтверждают его прежние ответы.
+    saveDevice(store, withPlacement(loadDevice(store), { '0.2': answer('no', 'Не знаю') }));
+    expect(loadDevice(store).start).toBe('1.1');
+    const send = vi.fn(() => Promise.resolve({ demoTaken: true }));
+    expect(await transferBrowserData(store, send, false)).toBe(true);
+    expect(send).toHaveBeenCalledWith({
+      results: {}, demo: null,
+      placement: {
+        '0.2': { text: '60 000 ₸', isControl: false }, '0.3': { text: 'Нет', isControl: true }, '1.3': { text: 'Не знаю', isControl: false },
+      },
+    });
+    expect(loadDevice(store)).toMatchObject({ start: null, topics: {}, placed: {}, notes: { goal: 'Подушка' } });
+    expect(await transferBrowserData(store, send, false)).toBe(false);
+  });
+
+  it('уровень, подобранный до обновления сайта, тоже переносится', () => {
+    const store = memoryStore();
+    store.write('course', { start: '0.3', topics: { '0.2': { verdict: 'yes', by: '60 000 ₸' } } });
+    expect(placementAnswers(loadDevice(store))).toEqual({ '0.2': { text: '60 000 ₸', isControl: false } });
   });
 
   it('при обрыве связи всё остаётся в браузере', async () => {
@@ -183,7 +216,7 @@ describe('перенос прогресса из браузера', () => {
     const store = filled();
     const send = vi.fn(() => Promise.resolve({ demoTaken: true }));
     await transferBrowserData(store, send, true);
-    expect(send).toHaveBeenCalledWith(expect.anything(), null);
+    expect(send).toHaveBeenCalledWith(expect.objectContaining({ demo: null }));
     expect(loadAccount(store)).toEqual(played);
   });
 

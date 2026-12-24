@@ -13,6 +13,7 @@ from .courses import Course, Material
 
 Count = Annotated[int, Field(ge=0, le=1000)]
 Item = Annotated[str, Field(pattern=r"^(\d{1,2}\.\d{1,2}|module-\d{1,2})$")]
+Topic = Annotated[str, Field(pattern=r"^\d{1,2}\.\d{1,2}$")]
 Seed = Annotated[int, Field(ge=-(2**53), le=2**53)]
 AnswerList = Annotated[list[Annotated[int, Field(ge=0, le=100)]], Field(max_length=100)]
 
@@ -32,6 +33,13 @@ class BrowserResult(Payload):
         if self.correct > self.total:
             raise ValueError("верных ответов больше, чем вопросов")
         return self
+
+
+class TopicAnswer(Payload):
+    """Выбранный вариант в подборе урока. Верен ли он, решает сервер."""
+
+    text: Annotated[str, Field(max_length=200)]
+    isControl: bool = False
 
 
 class DemoAccount(Payload):
@@ -57,17 +65,22 @@ class DemoUpdate(Payload):
 class BrowserData(Payload):
     results: Annotated[dict[Item, BrowserResult], Field(max_length=500)]
     demo: DemoAccount | None
+    # Ответы на вопросы подбора урока. None: ученик его не проходил.
+    placement: Annotated[dict[Topic, TopicAnswer], Field(max_length=100)] | None = None
 
 
 def open_items(db: sqlite3.Connection, user_id: str, course: Course) -> frozenset[str]:
     passed = db.execute(
         "SELECT item FROM results WHERE user_id = ? AND course = ? AND passed = 1", (user_id, course.id)
     ).fetchall()
-    qualification = db.execute(
+    return course.open_items(frozenset(row["item"] for row in passed), _start_lesson(db, user_id, course))
+
+
+def _start_lesson(db: sqlite3.Connection, user_id: str, course: Course) -> str | None:
+    row = db.execute(
         "SELECT start_lesson FROM qualifications WHERE user_id = ? AND course = ?", (user_id, course.id)
     ).fetchone()
-    start_lesson = qualification["start_lesson"] if qualification else None
-    return course.open_items(frozenset(row["item"] for row in passed), start_lesson)
+    return row["start_lesson"] if row else None
 
 
 def submit(db: sqlite3.Connection, user_id: str, course: Course, material: Material, answers: Sequence[int]) -> int:
@@ -107,13 +120,27 @@ def record_qualification(
 ) -> None:
     """Итог квалификации: уровень по темам и урок, до которого всё открыто. Новая заменяет прежнюю.
 
-    Вызывает только сервер после разговора с агентом. Адреса, по которому ученик сам ставит себе уровень, нет.
+    Урок всегда выбирает сервер по проверенным ответам. Адреса, по которому ученик сам ставит себе уровень, нет.
     """
     if start_lesson not in course.lessons:
         raise ValueError(f"В курсе {course.id} нет урока {start_lesson}")
     db.execute(
         "INSERT OR REPLACE INTO qualifications VALUES (?, ?, ?, ?, ?, ?)",
         (user_id, course.id, version, start_lesson, json.dumps(dict(levels), ensure_ascii=False), int(time.time())),
+    )
+
+
+def import_placement(
+    db: sqlite3.Connection, user_id: str, course: Course, answers: Mapping[str, TopicAnswer]
+) -> None:
+    """Проверяет ответы гостя заново. Открытое раньше не закрывается: остаётся более поздний урок."""
+    levels = course.placement.levels({topic: (answer.text, answer.isControl) for topic, answer in answers.items()})
+    start_lesson = course.placement.start_lesson(levels)
+    current = _start_lesson(db, user_id, course)
+    if current in course.lessons and course.lessons.index(current) >= course.lessons.index(start_lesson):
+        return
+    record_qualification(
+        db, user_id, course, version=course.placement.version, start_lesson=start_lesson, levels=levels
     )
 
 
@@ -133,8 +160,10 @@ def import_browser_data(db: sqlite3.Connection, user_id: str, course: Course, da
     """Повторный вызов безопасен. False: на сервере уже есть свой демосчёт, счёт из браузера не взят.
 
     Готовому счёту из браузера сервер не верит: он виден ученику, но уроков не открывает.
-    Засчитываются только ответы, и только в открытых уроках, поэтому идём по порядку курса.
+    Засчитываются только ответы, и только в открытых уроках, поэтому сначала подбор урока, потом порядок курса.
     """
+    if data.placement is not None:
+        import_placement(db, user_id, course, data.placement)
     for item, result in data.results.items():
         _combine(db, user_id, course.id, item, result.correct, result.total, 0)
     for item in (*course.lessons, *course.tests):

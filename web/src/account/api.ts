@@ -1,5 +1,6 @@
 import type { LessonResult, Progress } from '../content/progress';
 import type { LessonContent, QuizVerdict } from '../content/types';
+import type { PlacementAnswer } from '../course/deviceState';
 import type { Account } from '../sim/account';
 
 export type ProviderId = 'google' | 'telegram';
@@ -22,7 +23,7 @@ export interface CourseState {
   results: Progress;
   /** Уроки и тесты, которые сервер сейчас отдаст. */
   open: string[];
-  /** Уровень, который записал сервер после разговора с наставником. */
+  /** Уровень, который записал сервер по ответам на подбор урока. */
   qualification?: { startLesson: string } | null;
 }
 
@@ -36,6 +37,13 @@ export type Me = { providers: ProviderId[] } & (
   | { user: null; courses: null; demo: null }
   | { user: User; courses: Record<string, CourseState>; demo: DemoState }
 );
+
+/** Всё, что гость накопил до входа. Зачёты и уровень сервер считает по ответам сам. */
+export interface BrowserData {
+  results: Progress;
+  demo: Account | null;
+  placement?: Record<string, PlacementAnswer>;
+}
 
 export const COURSE = 'finance';
 const TIMEOUT_MS = 12_000;
@@ -86,8 +94,7 @@ export const api = {
   deleteAccount: () => call<null>('DELETE', 'account'),
   merge: () => call<null>('POST', 'account/merge'),
   cancelMerge: () => call<null>('DELETE', 'account/merge'),
-  importBrowserData: (results: Progress, demo: Account | null) =>
-    call<{ demoTaken: boolean }>('POST', `courses/${COURSE}/import`, { results, demo }),
+  importBrowserData: (data: BrowserData) => call<{ demoTaken: boolean }>('POST', `courses/${COURSE}/import`, data),
   saveDemo: (version: number, account: Account) => call<DemoState>('PUT', 'demo', { version, account }),
   material: (item: string) => call<LessonContent>('GET', material(item)),
   check: (item: string, question: number, option: number) =>

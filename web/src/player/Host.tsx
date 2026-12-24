@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { Chek } from '../art/Chek';
-import { keepNumbers } from '../lib/number';
 import type { Mood } from '../art/moods';
 
 const WORDS_PER_SECOND = 2.2;
@@ -45,7 +44,7 @@ export function Host({ say, mood, video }: HostProps) {
   }, [say]);
   return (
     <div className="host" ref={gaze}>
-      <div className="host-tape" key={say}><p>{keepNumbers(say)}</p></div>
+      <div className="host-tape" key={say}><p>{say}</p></div>
       {video
         ? <video className="host-video" src={video} controls playsInline preload="metadata" />
         : <Chek mood={mood} isTalking={isTalking} />}

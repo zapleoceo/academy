@@ -91,7 +91,7 @@ export function AccountPage({ notice, onChange }: { notice: string | null; onCha
   const account = useAccount();
   if (account.status === 'member') return <SignedIn user={account.user} notice={notice} onChange={onChange} />;
   return (
-    <Unavailable overline="Учётная запись" title="Ты не в учётной записи" reason="Первый урок открыт без входа." details=""
+    <Unavailable overline="Учётная запись" title="Ты не в учётной записи" reason="Готовые уроки открыты без входа." details=""
       action={account.status === 'guest' && <LoginButton />} />
   );
 }

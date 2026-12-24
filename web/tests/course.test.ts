@@ -6,7 +6,7 @@ import {
   ALL_KNOWN_OPENS, laterLesson, nextQuestion, shuffled, startLesson, TOPICS, type TopicResults, type Verdict,
 } from '../src/course/qualification';
 import { loadDevice, saveDevice } from '../src/course/deviceState';
-import { keepNumbers } from '../src/lib/number';
+import { keepNumbers } from '../src/content/numbers';
 
 const passed = (...ids: string[]): Progress => Object.fromEntries(ids.map((id) => [id, { correct: 2, total: 3 }]));
 const accessOf = (id: string, start: string | null, progress: Progress) => {
@@ -140,10 +140,10 @@ describe('состояние в браузере', () => {
 
   it('сохраняется и переживает испорченную запись', () => {
     const store = memory() as unknown as Parameters<typeof loadDevice>[0];
-    saveDevice(store, { start: '1.1', topics: {}, steps: { '1.1': 3 }, notes: { goal: 'Подушка' } });
+    saveDevice(store, { start: '1.1', topics: {}, placed: {}, steps: { '1.1': 3 }, notes: { goal: 'Подушка' } });
     expect(loadDevice(store)).toMatchObject({ start: '1.1', steps: { '1.1': 3 }, notes: { goal: 'Подушка' } });
     store.write('course', { start: '9.9', steps: { '1.1': 'x' }, topics: 5 });
-    expect(loadDevice(store)).toEqual({ start: null, topics: {}, steps: {}, notes: {} });
+    expect(loadDevice(store)).toEqual({ start: null, topics: {}, placed: {}, steps: {}, notes: {} });
   });
 });
 

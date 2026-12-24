@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { keepNumbersIn } from '../src/content/numbers.ts';
 import { STEP_KINDS, type Step } from '../src/content/steps.ts';
 
 /** Шаги урока из content/steps/N.json. Ошибка останавливает сборку и называет файл. */
@@ -16,7 +17,7 @@ export function parseSteps(raw: string, file: string): Step[] {
   });
   const kinds = steps.map((step) => step.kind);
   if (kinds.at(-1) !== 'finish' || kinds.at(-2) !== 'check') throw new Error(`${file}: последние два шага должны быть check и finish`);
-  return steps;
+  return keepNumbersIn(steps);
 }
 
 export function stepIds(contentDir: string): string[] {

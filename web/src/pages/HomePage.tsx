@@ -14,7 +14,7 @@ import { Shop } from '../street/Shop';
 import { storefrontOf } from '../street/storefronts';
 
 /** Кусочек урока 0.1: одна монета равна 10 000 ₸. */
-const ANSWERS = [{ text: '24 000 ₸', coins: 2 }, { text: '240 000 ₸', coins: 24 }, { text: '120 000 ₸', coins: 12 }];
+const ANSWERS = [24_000, 240_000, 120_000].map((sum) => ({ text: tenge(sum), coins: Math.round(sum / 10_000) }));
 const RIGHT = 1;
 
 function TryIt() {
@@ -32,7 +32,7 @@ function TryIt() {
         ))}
       </span>
       <span className="try-reply" role="status">
-        {isRight && 'Да: 20 000 × 12 = 240 000 ₸. Дальше решим, стоит ли он того.'}
+        {isRight && `Да: ${tenge(20_000)} × 12 = ${tenge(240_000)}. Дальше решим, стоит ли он того.`}
         {picked !== null && !isRight && 'Не совсем. В году 12 месяцев, попробуй ещё.'}
       </span>
     </span>

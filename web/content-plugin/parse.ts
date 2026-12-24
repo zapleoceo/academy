@@ -1,3 +1,4 @@
+import { keepNumbersIn } from '../src/content/numbers.ts';
 import { parse as parseYaml } from 'yaml';
 import type { LessonMeta, LessonSource, QuizQuestion } from '../src/content/types';
 
@@ -42,7 +43,7 @@ export function parseLesson(raw: string, file: string): { meta: LessonMeta; body
 
   const minutes = Number(header.minutes);
   const sources = Array.isArray(header.sources) ? header.sources : [header.sources];
-  return {
+  return keepNumbersIn({
     meta: {
       // YAML читает id: 1.10 как число 1.1, поэтому имя файла надёжнее.
       id: lessonIdFromName(file) ?? requiredText(header, 'id', file),
@@ -56,7 +57,7 @@ export function parseLesson(raw: string, file: string): { meta: LessonMeta; body
     },
     // Заголовок страницы берётся из шапки; повтор первой строкой не нужен.
     body: (match[2] ?? '').trimStart().replace(/^# .*(\r?\n)+/, '').trim(),
-  };
+  });
 }
 
 function parseQuestion(value: unknown, where: string): QuizQuestion {
@@ -82,7 +83,7 @@ export function parseQuiz(raw: string, file: string): QuizQuestion[] {
   const data: unknown = JSON.parse(raw);
   const list = isDict(data) ? data.questions : data;
   if (!Array.isArray(list)) throw new Error(`${file}: ожидался массив вопросов или поле questions`);
-  return list.map((item, index) => parseQuestion(item, `${file}, вопрос ${index + 1}`));
+  return keepNumbersIn(list.map((item, index) => parseQuestion(item, `${file}, вопрос ${index + 1}`)));
 }
 
 export function parseModuleQuiz(raw: string, file: string): { questions: QuizQuestion[]; passScore: number } {
