@@ -290,6 +290,12 @@
   transform: rotate(-5deg) scale(1.06);
 }
 
+.home-foot a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
 .home-foot {
   padding: 1rem;
   background: var(--surface);
@@ -299,7 +305,7 @@
   .hero {
     grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr);
     grid-template-rows: 1fr auto;
-    min-height: calc(100dvh - 68px);
+    min-height: calc(100dvh - 4.25rem);
   }
 
   .hero-text {
@@ -329,7 +335,7 @@
   }
 
   .hero-shop {
-    flex: 0 0 clamp(22rem, min(28vw, 50vh), 34rem);
+    flex: 0 0 clamp(18rem, min(28vw, 45vh), 34rem);
   }
 
   .hero-side {
@@ -388,7 +394,13 @@
     height: 150px;
   }
 
-  .home-foot {
+  .home-foot a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.home-foot {
     padding: 0 clamp(2rem, 4vw, 5rem) 2rem;
   }
 }

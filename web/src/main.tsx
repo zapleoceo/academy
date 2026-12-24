@@ -12,6 +12,15 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 
+// Вкладку открыли до выкладки: прежних файлов страниц уже нет, поэтому берём новую версию сайта.
+const RELOADED = 'reloaded-at';
+window.addEventListener('vite:preloadError', (event) => {
+  if (Date.now() - Number(sessionStorage.getItem(RELOADED)) < 10_000) return;
+  event.preventDefault();
+  sessionStorage.setItem(RELOADED, String(Date.now()));
+  window.location.reload();
+});
+
 const root = document.getElementById('root');
 if (!root) throw new Error('В index.html нет элемента #root');
 createRoot(root).render(<StrictMode><App /></StrictMode>);

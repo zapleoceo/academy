@@ -87,6 +87,13 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
+/* На большом экране растёт весь интерфейс, а не только поля вокруг. */
+@media (min-width: 100rem) {
+  html {
+    font-size: 118.75%;
+  }
+}
+
 body {
   margin: 0;
   background: var(--bg);

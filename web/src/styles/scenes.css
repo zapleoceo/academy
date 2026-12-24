@@ -684,7 +684,8 @@
 .banner input {
   width: 100%;
   min-height: 52px;
-  padding: 0;
+  margin-top: 0.5rem;
+  padding: 0 0.25rem;
   border: 0;
   border-bottom: var(--stroke);
   background: none;
@@ -969,7 +970,7 @@
 
   /* Много коробок: предмет слева, полка в два ряда справа. */
   .sort[data-size='many'] {
-    grid-template-columns: minmax(14rem, 1fr) 2.6fr;
+    grid-template-columns: minmax(11rem, 1fr) 3.4fr;
     align-items: center;
   }
 
@@ -981,6 +982,7 @@
     grid-template-columns: 1fr;
     justify-items: center;
     width: 100%;
+    padding: 1.25rem 0.75rem;
     text-align: center;
   }
 
@@ -996,6 +998,11 @@
   .bin-front {
     min-height: 6rem;
     font-size: 1.125rem;
+  }
+
+  .sort[data-size='many'] .bin-front {
+    padding-inline: 0.25rem;
+    font-size: clamp(0.875rem, 1.15vw, 1.125rem);
   }
 
   .signs {

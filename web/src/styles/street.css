@@ -240,6 +240,16 @@ a.place-link:hover .shop-shutter {
   transform: translateY(calc((var(--shut) - 1.16) * 100%));
 }
 
+/* Справа от текущей лавки стоит Артём. */
+.place[data-access='current'] .place-tag {
+  right: auto;
+  left: -4px;
+}
+
+.place-plate > span {
+  text-wrap: balance;
+}
+
 .place[data-access='done'] .place-plate strong::before {
   content: '✓';
   margin-right: 0.25rem;
@@ -283,7 +293,7 @@ a.place-link:hover .shop-shutter {
 }
 
 .kiosk-body strong {
-  font: 400 1.0625rem/1.2 var(--display);
+  font: 400 0.9375rem/1.2 var(--display);
 }
 
 .district-0 .kiosk-star path {
@@ -402,6 +412,7 @@ a.place-link:hover .shop-shutter {
 
   .kiosk {
     flex-grow: 0.75;
+    min-width: 8rem;
   }
 
   /* В квартале из трёх лавок название стоит рядом, а не над ними. */

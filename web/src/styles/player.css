@@ -156,6 +156,9 @@
 }
 
 .till-text {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   color: var(--ink);
   font-weight: 600;
 }

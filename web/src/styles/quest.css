@@ -10,6 +10,7 @@
 .quest-stage {
   display: grid;
   flex: 1;
+  align-content: start;
   gap: 1.5rem;
   padding: 1.25rem 1rem 1.5rem;
 }
@@ -170,6 +171,7 @@
 
 @media (min-width: 64rem) {
   .quest-stage {
+    align-content: stretch;
     grid-template-columns: minmax(18rem, 27%) minmax(0, 1fr);
     gap: clamp(2rem, 4vw, 5rem);
     padding: 1.5rem clamp(2rem, 4vw, 5rem) 0;
@@ -188,6 +190,7 @@
   .quest .signs {
     grid-template-columns: 1fr 1fr;
     gap: 0.875rem;
+    margin-top: 2rem;
   }
 
   .quest .sign {

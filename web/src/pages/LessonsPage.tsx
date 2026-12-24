@@ -44,7 +44,7 @@ function Place({ lesson: { id, status, title }, result, course, hasScene, isOpen
 
   const note = (): string => {
     if (result && access !== 'locked') return scoreNote(result, lessonPassScore(result.total));
-    if (isWaiting) return isCurrent ? 'Твой следующий урок. Его ещё готовим' : 'Открыт, но урок ещё готовим';
+    if (isWaiting) return isCurrent ? 'Твой следующий, ещё готовим' : 'Ещё готовим';
     if (access === 'locked') return course && before ? `Откроется после ${before}` : accountNote;
     if (isCurrent) return course?.steps[id] ? 'Продолжить урок' : 'Твой урок сейчас';
     return 'Открыт для повтора';
