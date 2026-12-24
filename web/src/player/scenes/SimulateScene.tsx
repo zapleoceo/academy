@@ -1,7 +1,7 @@
 import { useState, type CSSProperties } from 'react';
 import type { SimulateStep } from '../../content/steps';
 import { formatNumber } from '../../lib/number';
-import { Amount, CoinSlider, tenge } from '../money';
+import { Amount, CoinSlider, fitTo, tenge } from '../money';
 import type { SceneProps } from '../scene';
 
 export function SimulateScene({ step: { control, vessels, top, line, preset, after }, onReact }: SceneProps<SimulateStep>) {
@@ -15,9 +15,9 @@ export function SimulateScene({ step: { control, vessels, top, line, preset, aft
 
   return (
     <div className="simulate">
-      <div className="vessels">
-        {vessels.map(({ label, base, per, color }) => {
-          const amount = Math.max(0, base + per * value);
+      <div className="vessels" style={fitTo(top)}>
+        {vessels.map(({ label, base, per, rate = 0, color }) => {
+          const amount = Math.max(0, base * (1 + rate / 100) ** value + per * value);
           return (
             <div key={label} className="vessel" data-color={color}>
               <div className="jar" style={{ '--level': Math.min(1, amount / top) } as CSSProperties}>

@@ -33,7 +33,7 @@ export function PieScene({ step: { total, parts, variants, after }, onReact }: S
             const offset = -start;
             start += share;
             return <circle key={parts[index]} r="42" pathLength="100" className="pie-part" data-part={index}
-              style={{ strokeDasharray: `${share - 0.9} 100`, strokeDashoffset: offset } as CSSProperties} />;
+              style={{ strokeDasharray: `${Math.max(0, share - 0.9)} 100`, strokeDashoffset: offset } as CSSProperties} />;
           })}
         </svg>
         <p><strong>{tenge(sum)}</strong><span>{total}</span></p>
