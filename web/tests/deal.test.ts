@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyDeal, canTrade, loadAccount, newAccount, saveAccount, START_BALANCE } from '../src/sim/account';
+import { applyDeal, applyMiss, availableAmount, canTrade, defaultAmount, loadAccount, newAccount, saveAccount, START_BALANCE } from '../src/sim/account';
 import { settleDeal } from '../src/sim/deal';
 import type { Scenario } from '../src/sim/scenario';
 import { createStore } from '../src/lib/storage';
@@ -10,6 +10,7 @@ const scenario = (from: number, to: number, spread: number, fee: number): Scenar
   market: { name: 'А/Б', kind: '', digits: 2, priceRange: [1, 2], volatility: 0.01, spread, fee },
   history: [flat(from)],
   future: [flat(to)],
+  futureTicks: [to],
 });
 
 describe('settleDeal', () => {
@@ -43,7 +44,23 @@ describe('демосчёт', () => {
   it('не уходит в минус и блокирует сделку при нехватке денег', () => {
     const poor = applyDeal({ ...newAccount(), balance: 5 }, 1, -50);
     expect(poor.balance).toBe(0);
-    expect(canTrade(poor)).toBe(false);
+    expect(canTrade(availableAmount(poor, 2))).toBe(false);
+  });
+});
+
+describe('доступный объём', () => {
+  it('равен счёту, а простая сделка уменьшается, если на 1 000 не хватает', () => {
+    const account = { ...newAccount(), balance: 640.5 };
+    expect(availableAmount(account, 1)).toBe(640.5);
+    expect(defaultAmount(640.5)).toBe(640);
+    expect(defaultAmount(START_BALANCE)).toBe(1000);
+  });
+
+  it('неисполненная заявка не меняет деньги, но сценарий уже не новый', () => {
+    const missed = applyMiss(newAccount(), 7);
+    expect(missed).toEqual({ ...newAccount(), playedSeeds: [7] });
+    expect(applyMiss(missed, 7)).toBe(missed);
+    expect(applyDeal(missed, 7, 500)).toBe(missed);
   });
 });
 

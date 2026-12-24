@@ -27,14 +27,20 @@ export interface ChartLayout {
 const PADDING_Y = 14;
 const AXIS_WIDTH = 54;
 const TICK_COUNT = 4;
+const LEVEL_REACH = 0.6;
 
 /**
  * Масштаб считается только по видимым свечам: если учесть скрытые,
  * пустое место сверху или снизу выдаст ученику будущее направление.
+ * Линии самого ученика (levels) масштаб раздвигают, но далёкие не сплющивают свечи.
  */
-export function layoutChart(visible: readonly Candle[], slots: number, splitAt: number, size: ChartSize): ChartLayout {
-  const high = Math.max(...visible.map((candle) => candle.high));
-  const low = Math.min(...visible.map((candle) => candle.low));
+export function layoutChart(visible: readonly Candle[], slots: number, splitAt: number, size: ChartSize, levels: readonly number[] = []): ChartLayout {
+  const candleHigh = Math.max(...visible.map((candle) => candle.high));
+  const candleLow = Math.min(...visible.map((candle) => candle.low));
+  const reach = (candleHigh - candleLow) * LEVEL_REACH;
+  const near = levels.filter((level) => level <= candleHigh + reach && level >= candleLow - reach);
+  const high = Math.max(candleHigh, ...near);
+  const low = Math.min(candleLow, ...near);
   const range = high - low || high * 0.01;
   const plotRight = size.width - AXIS_WIDTH;
   const step = plotRight / slots;

@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { formatMoney, plural } from '../lib/number';
 import { href } from '../lib/route';
 import { browserStore } from '../lib/storage';
 import { loadAccount, newAccount, saveAccount, type Account } from '../sim/account';
+import type { OrderResult } from '../sim/order';
 import { parseSeed, randomSeed } from '../sim/scenario';
+import { openSession, revealAccount, settleOrder } from '../sim/session';
 import { ScenarioPlayer } from '../ui/ScenarioPlayer';
 import { SeedForm } from '../ui/SeedForm';
 
@@ -30,7 +32,7 @@ function AccountHistory({ account, onReset }: { account: Account; onReset: () =>
 
 export function DemoPage({ rawSeed }: { rawSeed: string | null }) {
   const seed = rawSeed === null ? null : parseSeed(rawSeed);
-  const [account, setAccount] = useState(() => loadAccount(browserStore));
+  const [session, setSession] = useState(() => openSession(loadAccount(browserStore)));
   const [resetCount, setResetCount] = useState(0);
 
   useEffect(() => {
@@ -38,10 +40,22 @@ export function DemoPage({ rawSeed }: { rawSeed: string | null }) {
     if (seed === null) window.location.replace(href.scenario(randomSeed()));
   }, [seed]);
 
+  const reveal = useCallback(() => setSession(revealAccount), []);
+
+  // Ушёл из сценария до последней свечи: показ окончен, счёт на экране догоняет настоящий.
+  useEffect(() => reveal, [seed, reveal]);
+
+  const settle = (playedSeed: number, result: OrderResult): void => {
+    const next = settleOrder(session, playedSeed, result);
+    // Сохраняем до показа: закрытая на середине вкладка не отменяет убыток.
+    saveAccount(browserStore, next.account);
+    setSession(next);
+  };
+
   const resetAccount = (): void => {
     const fresh = newAccount();
     saveAccount(browserStore, fresh);
-    setAccount(fresh);
+    setSession(openSession(fresh));
     setResetCount((count) => count + 1);
   };
 
@@ -49,16 +63,16 @@ export function DemoPage({ rawSeed }: { rawSeed: string | null }) {
     <div className="page">
       <div className="demo-head">
         <h1>Демо</h1>
-        <p><span className="muted">Счёт</span> <strong data-testid="balance">{formatMoney(account.balance)}</strong></p>
+        <p><span className="muted">Счёт</span> <strong data-testid="balance">{formatMoney(session.shown.balance)}</strong></p>
         <p className="demo-label">Учебный случайный сценарий · виртуальные деньги</p>
       </div>
       {seed !== null && (
         <>
-          <ScenarioPlayer key={`${seed}-${resetCount}`} seed={seed} account={account} onAccountChange={setAccount}
+          <ScenarioPlayer key={`${seed}-${resetCount}`} seed={seed} account={session.account} onSettle={settle} onReveal={reveal}
             onNewScenario={() => openScenario(randomSeed())} />
           <div className="demo-foot">
             <SeedForm key={`form-${seed}`} seed={seed} onOpen={openScenario} />
-            <AccountHistory account={account} onReset={resetAccount} />
+            <AccountHistory account={session.shown} onReset={resetAccount} />
           </div>
         </>
       )}
