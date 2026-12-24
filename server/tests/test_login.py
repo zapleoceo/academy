@@ -244,6 +244,28 @@ def test_merge_needs_confirmation(academy):
     assert me(academy.member("9", "telegram"))["user"]["id"] == user["id"]
 
 
+def test_merge_offer_expires(academy, later):
+    browser, other = academy.member("1", "google"), academy.member("9", "telegram")
+    academy.login(browser, "9", "telegram", link=True)
+    later(599)
+    assert me(browser)["user"]["mergeOffer"] is not None
+    later(601)
+    assert me(browser)["user"]["mergeOffer"] is None
+    assert browser.post("/api/account/merge").status_code == 409
+    assert me(other)["user"] is not None
+
+
+def test_link_is_dropped_after_switching_account(academy):
+    browser = academy.member("1")
+    params = academy.provider.approve(academy.start(browser, "telegram", link=True), {"sub": "9"})
+    attempt = browser.cookies[ATTEMPT_COOKIE]
+    academy.login(browser, "2")
+    browser.cookies.set(ATTEMPT_COOKIE, attempt, domain="academy.test", path="/")
+    assert academy.finish(browser, params, "telegram") == "#/login/expired"
+    for member in (browser, academy.member("1")):
+        assert [item["provider"] for item in me(member)["user"]["identities"]] == ["google"]
+
+
 def test_delete_account_leaves_nothing(academy):
     browser, stranger = academy.member("1"), academy.member("2")
     answers = {"answers": [1, 1, 1]}

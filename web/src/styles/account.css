@@ -72,3 +72,11 @@
   margin-top: 0.5rem;
   overflow-wrap: anywhere;
 }
+
+/* На телефоне кнопки кабинета стоят одной колонкой, той же ширины, что и способы входа. */
+@media (max-width: 47.99rem) {
+  .account-section .actions {
+    display: grid;
+    max-width: 22rem;
+  }
+}

@@ -5,6 +5,7 @@ import os
 import re
 import sqlite3
 from collections.abc import Awaitable, Callable, Iterator
+from contextlib import contextmanager
 from typing import Annotated, Any, Literal
 
 import httpx
@@ -75,16 +76,10 @@ def create_app(settings: Settings, http: httpx.Client) -> FastAPI:
         response.headers["X-Content-Type-Options"] = "nosniff"
         return response
 
-    def transaction() -> Iterator[sqlite3.Connection]:
-        with database.transaction() as db:
-            yield db
-
     def reading() -> Iterator[sqlite3.Connection]:
         with database.reading() as db:
             yield db
 
-    # scope="function": запись завершается до ответа, поэтому ответ «сохранено» всегда правда.
-    Writing = Annotated[sqlite3.Connection, Depends(transaction, scope="function")]
     Reading = Annotated[sqlite3.Connection, Depends(reading, scope="function")]
 
     def session_from(db: sqlite3.Connection, request: Request) -> Session | None:
@@ -97,14 +92,20 @@ def create_app(settings: Settings, http: httpx.Client) -> FastAPI:
             raise HTTPException(401, "Нужен вход")
         return session
 
-    def writer(db: Writing, request: Request) -> Session:
-        return required_session(db, request)
-
     def reader(db: Reading, request: Request) -> Session:
         return required_session(db, request)
 
-    Writer = Annotated[Session, Depends(writer, scope="function")]
     Reader = Annotated[Session, Depends(reader, scope="function")]
+
+    @contextmanager
+    def changes(request: Request) -> Iterator[tuple[sqlite3.Connection, Session]]:
+        """Запись от имени ученика.
+
+        Это блок в теле адреса, а не Depends: части Depends идут в разных потоках, и запись, ждущая
+        свободного потока, остановила бы все остальные.
+        """
+        with database.transaction() as db:
+            yield db, required_session(db, request)
 
     def client_for(provider: str) -> OidcClient:
         if provider not in clients:
@@ -127,12 +128,13 @@ def create_app(settings: Settings, http: httpx.Client) -> FastAPI:
         }
 
     @app.post("/api/auth/{provider}/start")
-    def start_login(provider: ProviderId, body: LoginStart, db: Writing, request: Request) -> Response:
+    def start_login(provider: ProviderId, body: LoginStart, request: Request) -> Response:
         client = client_for(provider)
-        link_user_id = required_session(db, request).user_id if body.link else None
         return_to = body.returnTo if RETURN_PATTERN.fullmatch(body.returnTo) else "#/"
         attempt = Secrets.new()
-        browser_key = accounts.start_attempt(db, provider, attempt, return_to, link_user_id)
+        with database.transaction() as db:
+            link_user_id = required_session(db, request).user_id if body.link else None
+            browser_key = accounts.start_attempt(db, provider, attempt, return_to, link_user_id)
         response = JSONResponse({"url": client.authorization_url(attempt)})
         set_cookie(response, ATTEMPT_COOKIE, browser_key, accounts.ATTEMPT_LIFETIME)
         return response
@@ -178,18 +180,21 @@ def create_app(settings: Settings, http: httpx.Client) -> FastAPI:
         return response
 
     @app.post("/api/logout")
-    def logout(db: Writing, request: Request) -> Response:
-        accounts.close_session(db, request.cookies.get(SESSION_COOKIE, ""))
+    def logout(request: Request) -> Response:
+        with database.transaction() as db:
+            accounts.close_session(db, request.cookies.get(SESSION_COOKIE, ""))
         return signed_out()
 
     @app.post("/api/logout-everywhere")
-    def logout_everywhere(db: Writing, session: Writer) -> Response:
-        accounts.close_all_sessions(db, session.user_id)
+    def logout_everywhere(request: Request) -> Response:
+        with changes(request) as (db, session):
+            accounts.close_all_sessions(db, session.user_id)
         return signed_out()
 
     @app.delete("/api/account")
-    def delete_account(db: Writing, session: Writer) -> Response:
-        accounts.delete_user(db, session.user_id)
+    def delete_account(request: Request) -> Response:
+        with changes(request) as (db, session):
+            accounts.delete_user(db, session.user_id)
         return signed_out()
 
     def signed_out() -> Response:
@@ -198,13 +203,16 @@ def create_app(settings: Settings, http: httpx.Client) -> FastAPI:
         return response
 
     @app.post("/api/account/merge", status_code=204)
-    def merge_accounts(db: Writing, session: Writer) -> None:
-        if not accounts.merge(db, session):
+    def merge_accounts(request: Request) -> None:
+        with changes(request) as (db, session):
+            is_merged = accounts.merge(db, session)
+        if not is_merged:
             raise HTTPException(409, "Предложение объединить устарело")
 
     @app.delete("/api/account/merge", status_code=204)
-    def cancel_merge(db: Writing, session: Writer) -> None:
-        accounts.cancel_merge(db, session)
+    def cancel_merge(request: Request) -> None:
+        with changes(request) as (db, session):
+            accounts.cancel_merge(db, session)
 
     def known_course(course: str) -> Course:
         if course not in courses:
@@ -233,28 +241,27 @@ def create_app(settings: Settings, http: httpx.Client) -> FastAPI:
         return questions[body.question].verdict(body.option)
 
     @app.post("/api/courses/{course}/materials/{item}/answers")
-    def submit_answers(course: KnownCourse, item: str, body: Answers, db: Writing, session: Writer) -> dict[str, Any]:
-        material = open_material(db, session, course, item)
-        if len(body.answers) != len(material.questions):
-            raise HTTPException(409, "Вопросы изменились, обнови страницу")
-        correct = progress.submit(db, session.user_id, course, material, body.answers)
-        return {
-            "correct": correct,
-            "total": len(material.questions),
-            "passScore": material.pass_score,
-            "course": progress.load_course(db, session.user_id, course),
-        }
+    def submit_answers(course: KnownCourse, item: str, body: Answers, request: Request) -> dict[str, Any]:
+        with changes(request) as (db, session):
+            material = open_material(db, session, course, item)
+            if len(body.answers) != len(material.questions):
+                raise HTTPException(409, "Вопросы изменились, обнови страницу")
+            correct = progress.submit(db, session.user_id, course, material, body.answers)
+            state = progress.load_course(db, session.user_id, course)
+        return {"correct": correct, "total": len(material.questions), "passScore": material.pass_score, "course": state}
 
     @app.post("/api/courses/{course}/import")
-    def import_data(
-        course: KnownCourse, body: progress.BrowserData, db: Writing, session: Writer
-    ) -> dict[str, bool]:
-        return {"demoTaken": progress.import_browser_data(db, session.user_id, course, body)}
+    def import_data(course: KnownCourse, body: progress.BrowserData, request: Request) -> dict[str, bool]:
+        with changes(request) as (db, session):
+            is_demo_taken = progress.import_browser_data(db, session.user_id, course, body)
+        return {"demoTaken": is_demo_taken}
 
     @app.put("/api/demo")
-    def save_demo(body: progress.DemoUpdate, db: Writing, session: Writer) -> Response:
-        is_saved = progress.save_demo(db, session.user_id, body)
-        return JSONResponse(progress.load_demo(db, session.user_id), 200 if is_saved else 409)
+    def save_demo(body: progress.DemoUpdate, request: Request) -> Response:
+        with changes(request) as (db, session):
+            is_saved = progress.save_demo(db, session.user_id, body)
+            demo = progress.load_demo(db, session.user_id)
+        return JSONResponse(demo, 200 if is_saved else 409)
 
     return app
 

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import sqlite3
+import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -79,20 +80,25 @@ MIGRATIONS = (
 )
 
 
+BUSY_TIMEOUT = 5.0
+
+
 class Database:
     def __init__(self, path: Path) -> None:
         self._path = path
-        connection = self._open()
-        try:
+        # SQLite не держит очередь: ждущие просыпаются по таймеру, и самый невезучий не успевал за BUSY_TIMEOUT.
+        self._writer = threading.Lock()
+        with self._connection() as connection:
             connection.execute("PRAGMA journal_mode = WAL")
             version: int = connection.execute("PRAGMA user_version").fetchone()[0]
             for number, script in enumerate(MIGRATIONS[version:], start=version + 1):
                 connection.executescript(f"BEGIN IMMEDIATE; {script}; PRAGMA user_version = {number}; COMMIT;")
-        finally:
-            connection.close()
+        # Пока открыто хоть одно соединение, SQLite не убирает и не создаёт заново журнал WAL на каждый запрос.
+        self._keeper = self._open()
+        self._keeper.execute("SELECT count(*) FROM users").fetchone()
 
     def _open(self) -> sqlite3.Connection:
-        connection = sqlite3.connect(self._path, timeout=5, isolation_level=None, check_same_thread=False)
+        connection = sqlite3.connect(self._path, timeout=BUSY_TIMEOUT, isolation_level=None, check_same_thread=False)
         connection.row_factory = sqlite3.Row
         connection.execute("PRAGMA foreign_keys = ON")
         # Удалённая учётная запись затирается в файле, а не только помечается свободным местом.
@@ -100,25 +106,40 @@ class Database:
         return connection
 
     @contextmanager
-    def transaction(self) -> Iterator[sqlite3.Connection]:
-        """Всё внутри блока записывается целиком или не записывается совсем."""
+    def _connection(self) -> Iterator[sqlite3.Connection]:
         connection = self._open()
         try:
-            connection.execute("BEGIN IMMEDIATE")
+            yield connection
+        finally:
+            connection.close()
+
+    @contextmanager
+    def transaction(self) -> Iterator[sqlite3.Connection]:
+        """Всё внутри блока записывается целиком или не записывается совсем.
+
+        Блок должен начаться и закончиться в одном потоке: пока он открыт, остальные записи ждут.
+        """
+        with self._writer, self._connection() as connection:
+            self._begin_write(connection)
             try:
                 yield connection
             except BaseException:
                 connection.execute("ROLLBACK")
                 raise
             connection.execute("COMMIT")
-        finally:
-            connection.close()
+
+    @staticmethod
+    def _begin_write(connection: sqlite3.Connection) -> None:
+        try:
+            connection.execute("BEGIN IMMEDIATE")
+        except sqlite3.OperationalError as error:
+            if error.sqlite_errorcode != sqlite3.SQLITE_BUSY:
+                raise
+            # Базу держит другой процесс. Ещё ничего не записано, поэтому повтор безопасен; он один.
+            connection.execute("BEGIN IMMEDIATE")
 
     @contextmanager
     def reading(self) -> Iterator[sqlite3.Connection]:
-        connection = self._open()
-        try:
+        with self._connection() as connection:
             connection.execute("BEGIN")
             yield connection
-        finally:
-            connection.close()
