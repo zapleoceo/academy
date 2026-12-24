@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 420" stroke-linecap="round" stroke-linejoin="round">
+  <title>Три прыжка Артёма с одинаковой ступеньки. До пола близко, средне и далеко: стоп 10, стоп 20 и стоп 50. Под ними убыток: 500 ₸, 1 000 ₸ и 2 500 ₸. Рюкзак у каждого прыгуна одинаковый, на нём написано «50 штук».</title>
+  <rect width="480" height="420" fill="#e4ebe1"/>
+  <!-- стоп 10 -->
+  <g stroke="#1d2440" stroke-width="2.6">
+    <path d="M8 184H52V216H156V356H8Z" fill="#f0cfae"/>
+    <path d="M58 184H156" stroke="#6d7488" stroke-width="2.2" stroke-dasharray="3 7"/>
+    <path d="M104 190V211M96 203L104 211 112 203" fill="none" stroke="#2e46e6" stroke-width="3.4"/>
+  </g>
+    <path d="M35 88Q35 80 43 80H88V138H43Q35 138 35 130Z" fill="#c9692f" stroke="#1d2440" stroke-width="2.3"/>
+    <g fill="none">
+      <path d="M102 124 92 148 76 158" stroke="#1d2440" stroke-width="16.6"/><path d="M102 124 92 148 76 158" stroke="#39435f" stroke-width="12"/>
+      <path d="M111 124 130 136 134 156" stroke="#1d2440" stroke-width="16.6"/><path d="M111 124 130 136 134 156" stroke="#39435f" stroke-width="12"/>
+    </g>
+    <path d="M72 150C64 150 62 164 68 168L82 166 82 158ZM127 154 127 166H148C150 160 144 157 140 154Z" fill="#fff" stroke="#1d2440" stroke-width="2.3"/>
+    <path d="M100 72V88H112V72Z" fill="#d99c76" stroke="#1d2440" stroke-width="2.3"/>
+    <path d="M99 82C89 84 88 90 89 98L92 128H120L123 98C124 90 122 84 113 82 110 88 102 88 99 82Z" fill="#2e46e6" stroke="#1d2440" stroke-width="2.3"/>
+    <path d="M95 85C98 96 97 108 92 116" fill="none" stroke="#1d2440" stroke-width="7"/><path d="M95 85C98 96 97 108 92 116" fill="none" stroke="#c9692f" stroke-width="3"/>
+    <g fill="none">
+      <path d="M118 93 134 92 144 76" stroke="#1d2440" stroke-width="14.6"/><path d="M118 93 134 92 144 76" stroke="#2e46e6" stroke-width="10"/>
+    <circle cx="117" cy="94" r="6.5" fill="#2e46e6"/></g>
+    <circle cx="145" cy="70" r="6.5" fill="#e8b591" stroke="#1d2440" stroke-width="2.3"/>
+  <g transform="translate(106 52) scale(0.68)" stroke="#1d2440" stroke-width="3.2">
+    <path d="M-21-2C-27-4-28 9-20 10M21-2C27-4 28 9 20 10" fill="#e8b591"/>
+    <path d="M-21-12C-20-32 20-32 21-12L20 8C18 21 9 28 0 28-9 28-18 21-20 8Z" fill="#e8b591"/>
+    <path d="M-20 8C-18 21-9 28 0 28 9 28 18 21 20 8 15 14 10 11 0 11-10 11-15 14-20 8Z" fill="#d39f7e" stroke="none"/>
+    <path d="M-20 8C-18 21-9 28 0 28 9 28 18 21 20 8" fill="none"/>
+    <path d="M-22-2C-28-28-14-40 2-38 6-42 28-36 22-2 20-8 20-14 16-18 4-13-8-14-14-20-19-15-20-8-22-2Z" fill="#3a2a24"/>
+    <path d="M-13-7C-10-9-7-9-5-7M5-7C7-9 10-9 13-7M1 1C4 5 3 7-1 7M-7 15C-3 19 4 19 8 15" fill="none"/>
+    <g fill="#1d2440" stroke="none"><circle cx="-8.5" cy="-.5" r="2.5"/><circle cx="8.5" cy="-.5" r="2.5"/></g>
+  </g>
+  <g font-family="Onest,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif">
+    <text x="60.5" y="105" text-anchor="middle" font-size="19" font-weight="700" fill="#fff">50</text><text x="60.5" y="124" text-anchor="middle" font-size="17.5" font-weight="600" fill="#fff">штук</text>
+    <text x="82" y="379" text-anchor="middle" font-size="19" font-weight="600" fill="#1d2440">стоп 10</text><text x="82" y="407" text-anchor="middle" font-size="24" font-weight="800" fill="#2336bd">500 ₸</text>
+  </g>
+  <!-- стоп 20 -->
+  <g stroke="#1d2440" stroke-width="2.6">
+    <path d="M166 184H210V248H314V356H166Z" fill="#f0cfae"/>
+    <path d="M216 184H314" stroke="#6d7488" stroke-width="2.2" stroke-dasharray="3 7"/>
+    <path d="M262 190V243M254 235L262 243 270 235" fill="none" stroke="#2e46e6" stroke-width="3.4"/>
+  </g>
+    <path d="M193 88Q193 80 201 80H246V138H201Q193 138 193 130Z" fill="#c9692f" stroke="#1d2440" stroke-width="2.3"/>
+    <g fill="none">
+      <path d="M260 124 250 148 234 158" stroke="#1d2440" stroke-width="16.6"/><path d="M260 124 250 148 234 158" stroke="#39435f" stroke-width="12"/>
+      <path d="M269 124 288 136 292 156" stroke="#1d2440" stroke-width="16.6"/><path d="M269 124 288 136 292 156" stroke="#39435f" stroke-width="12"/>
+    </g>
+    <path d="M230 150C222 150 220 164 226 168L240 166 240 158ZM285 154 285 166H306C308 160 302 157 298 154Z" fill="#fff" stroke="#1d2440" stroke-width="2.3"/>
+    <path d="M258 72V88H270V72Z" fill="#d99c76" stroke="#1d2440" stroke-width="2.3"/>
+    <path d="M257 82C247 84 246 90 247 98L250 128H278L281 98C282 90 280 84 271 82 268 88 260 88 257 82Z" fill="#2e46e6" stroke="#1d2440" stroke-width="2.3"/>
+    <path d="M253 85C256 96 255 108 250 116" fill="none" stroke="#1d2440" stroke-width="7"/><path d="M253 85C256 96 255 108 250 116" fill="none" stroke="#c9692f" stroke-width="3"/>
+    <g fill="none">
+      <path d="M276 93 292 92 302 76" stroke="#1d2440" stroke-width="14.6"/><path d="M276 93 292 92 302 76" stroke="#2e46e6" stroke-width="10"/>
+    <circle cx="275" cy="94" r="6.5" fill="#2e46e6"/></g>
+    <circle cx="303" cy="70" r="6.5" fill="#e8b591" stroke="#1d2440" stroke-width="2.3"/>
+  <g transform="translate(264 52) scale(0.68)" stroke="#1d2440" stroke-width="3.2">
+    <path d="M-21-2C-27-4-28 9-20 10M21-2C27-4 28 9 20 10" fill="#e8b591"/>
+    <path d="M-21-12C-20-32 20-32 21-12L20 8C18 21 9 28 0 28-9 28-18 21-20 8Z" fill="#e8b591"/>
+    <path d="M-20 8C-18 21-9 28 0 28 9 28 18 21 20 8 15 14 10 11 0 11-10 11-15 14-20 8Z" fill="#d39f7e" stroke="none"/>
+    <path d="M-20 8C-18 21-9 28 0 28 9 28 18 21 20 8" fill="none"/>
+    <path d="M-22-2C-28-28-14-40 2-38 6-42 28-36 22-2 20-8 20-14 16-18 4-13-8-14-14-20-19-15-20-8-22-2Z" fill="#3a2a24"/>
+    <path d="M-13-7C-10-9-7-9-5-7M5-7C7-9 10-9 13-7M1 1C4 5 3 7-1 7M-7 15C-3 19 4 19 8 15" fill="none"/>
+    <g fill="#1d2440" stroke="none"><circle cx="-8.5" cy="-.5" r="2.5"/><circle cx="8.5" cy="-.5" r="2.5"/></g>
+  </g>
+  <g font-family="Onest,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif">
+    <text x="218.5" y="105" text-anchor="middle" font-size="19" font-weight="700" fill="#fff">50</text><text x="218.5" y="124" text-anchor="middle" font-size="17.5" font-weight="600" fill="#fff">штук</text>
+    <text x="240" y="379" text-anchor="middle" font-size="19" font-weight="600" fill="#1d2440">стоп 20</text><text x="240" y="407" text-anchor="middle" font-size="24" font-weight="800" fill="#2336bd">1 000 ₸</text>
+  </g>
+  <!-- стоп 50 -->
+  <g stroke="#1d2440" stroke-width="2.6">
+    <path d="M324 184H368V344H472V356H324Z" fill="#f0cfae"/>
+    <path d="M374 184H472" stroke="#6d7488" stroke-width="2.2" stroke-dasharray="3 7"/>
+    <path d="M420 190V339M412 331L420 339 428 331" fill="none" stroke="#2e46e6" stroke-width="3.4"/>
+  </g>
+    <path d="M351 88Q351 80 359 80H404V138H359Q351 138 351 130Z" fill="#c9692f" stroke="#1d2440" stroke-width="2.3"/>
+    <g fill="none">
+      <path d="M418 124 408 148 392 158" stroke="#1d2440" stroke-width="16.6"/><path d="M418 124 408 148 392 158" stroke="#39435f" stroke-width="12"/>
+      <path d="M427 124 446 136 450 156" stroke="#1d2440" stroke-width="16.6"/><path d="M427 124 446 136 450 156" stroke="#39435f" stroke-width="12"/>
+    </g>
+    <path d="M388 150C380 150 378 164 384 168L398 166 398 158ZM443 154 443 166H464C466 160 460 157 456 154Z" fill="#fff" stroke="#1d2440" stroke-width="2.3"/>
+    <path d="M416 72V88H428V72Z" fill="#d99c76" stroke="#1d2440" stroke-width="2.3"/>
+    <path d="M415 82C405 84 404 90 405 98L408 128H436L439 98C440 90 438 84 429 82 426 88 418 88 415 82Z" fill="#2e46e6" stroke="#1d2440" stroke-width="2.3"/>
+    <path d="M411 85C414 96 413 108 408 116" fill="none" stroke="#1d2440" stroke-width="7"/><path d="M411 85C414 96 413 108 408 116" fill="none" stroke="#c9692f" stroke-width="3"/>
+    <g fill="none">
+      <path d="M434 93 450 92 460 76" stroke="#1d2440" stroke-width="14.6"/><path d="M434 93 450 92 460 76" stroke="#2e46e6" stroke-width="10"/>
+    <circle cx="433" cy="94" r="6.5" fill="#2e46e6"/></g>
+    <circle cx="461" cy="70" r="6.5" fill="#e8b591" stroke="#1d2440" stroke-width="2.3"/>
+  <g transform="translate(422 52) scale(0.68)" stroke="#1d2440" stroke-width="3.2">
+    <path d="M-21-2C-27-4-28 9-20 10M21-2C27-4 28 9 20 10" fill="#e8b591"/>
+    <path d="M-21-12C-20-32 20-32 21-12L20 8C18 21 9 28 0 28-9 28-18 21-20 8Z" fill="#e8b591"/>
+    <path d="M-20 8C-18 21-9 28 0 28 9 28 18 21 20 8 15 14 10 11 0 11-10 11-15 14-20 8Z" fill="#d39f7e" stroke="none"/>
+    <path d="M-20 8C-18 21-9 28 0 28 9 28 18 21 20 8" fill="none"/>
+    <path d="M-22-2C-28-28-14-40 2-38 6-42 28-36 22-2 20-8 20-14 16-18 4-13-8-14-14-20-19-15-20-8-22-2Z" fill="#3a2a24"/>
+    <path d="M-13-7C-10-9-7-9-5-7M5-7C7-9 10-9 13-7M1 1C4 5 3 7-1 7M-7 15C-3 19 4 19 8 15" fill="none"/>
+    <g fill="#1d2440" stroke="none"><circle cx="-8.5" cy="-.5" r="2.5"/><circle cx="8.5" cy="-.5" r="2.5"/></g>
+  </g>
+  <g font-family="Onest,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif">
+    <text x="376.5" y="105" text-anchor="middle" font-size="19" font-weight="700" fill="#fff">50</text><text x="376.5" y="124" text-anchor="middle" font-size="17.5" font-weight="600" fill="#fff">штук</text>
+    <text x="398" y="379" text-anchor="middle" font-size="19" font-weight="600" fill="#1d2440">стоп 50</text><text x="398" y="407" text-anchor="middle" font-size="24" font-weight="800" fill="#2336bd">2 500 ₸</text>
+  </g>
+</svg>
