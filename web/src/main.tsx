@@ -13,10 +13,12 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 
 // Вкладку открыли до выкладки: прежних файлов страниц уже нет, поэтому берём новую версию сайта.
+// Без связи не перезагружаем: иначе вместо сайта будет страница ошибки браузера.
 const RELOADED = 'reloaded-at';
-window.addEventListener('vite:preloadError', (event) => {
+window.addEventListener('vite:preloadError', async () => {
   if (Date.now() - Number(sessionStorage.getItem(RELOADED)) < 10_000) return;
-  event.preventDefault();
+  const answer = await fetch(window.location.pathname, { cache: 'no-store' }).catch(() => null);
+  if (!answer?.ok) return;
   sessionStorage.setItem(RELOADED, String(Date.now()));
   window.location.reload();
 });

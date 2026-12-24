@@ -25,7 +25,7 @@ export function LockedLesson({ lesson: { id, status, title }, course }: { lesson
           {isLocked
             ? <><strong>Ставня пока опущена.</strong> Урок откроется после урока {lessonBefore(id)}.</>
             : <><strong>Ты дошёл сюда, но урок ещё собирают.</strong> Пройти его пока нельзя, и следующий он тоже не откроет.</>}
-          {isLocked && ' Сам урок ещё готовится.'}
+          {isLocked && status !== 'ready' && ' Сам урок ещё готовится.'}
           {hasTextAfterLogin && ' В учётной записи его можно будет пройти текстом, когда дойдёт очередь.'}
         </p>
         <div className="actions">

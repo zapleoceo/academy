@@ -970,7 +970,7 @@
 
   /* Много коробок: предмет слева, полка в два ряда справа. */
   .sort[data-size='many'] {
-    grid-template-columns: minmax(11rem, 1fr) 3.4fr;
+    grid-template-columns: minmax(12rem, 1fr) minmax(0, 3.4fr);
     align-items: center;
   }
 
@@ -982,7 +982,8 @@
     grid-template-columns: 1fr;
     justify-items: center;
     width: 100%;
-    padding: 1.25rem 0.75rem;
+    padding: 1.25rem 0.5rem;
+    font-size: 1.25rem;
     text-align: center;
   }
 

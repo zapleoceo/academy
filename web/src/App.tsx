@@ -17,6 +17,7 @@ import { HomePage } from './pages/HomePage';
 import { LessonsPage } from './pages/LessonsPage';
 import { LoginPage } from './pages/LoginPage';
 import { MissingPage } from './pages/MissingPage';
+import { LoadBoundary } from './ui/LoadBoundary';
 import { LockedLesson } from './ui/LockedLesson';
 import { Shell } from './ui/Shell';
 
@@ -138,9 +139,11 @@ export function App() {
   return (
     <AccountContext value={account}>
       <Shell page={route.page} mainRef={main} persistent={browserStore.persistent} account={account} onLogout={logout} isImmersive={isImmersive}>
-        <Suspense fallback={<p role="status" className="page narrow">Загружаем…</p>}>
-          <Shown key={hash} onShow={updateTitle}>{renderPage(route)}</Shown>
-        </Suspense>
+        <LoadBoundary key={route.page}>
+          <Suspense fallback={<p role="status" className="page narrow">Загружаем…</p>}>
+            <Shown key={hash} onShow={updateTitle}>{renderPage(route)}</Shown>
+          </Suspense>
+        </LoadBoundary>
       </Shell>
     </AccountContext>
   );
