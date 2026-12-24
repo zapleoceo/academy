@@ -10,7 +10,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-LESSONS_IN_MODULE = {0: 3, 2: 6, 6: 6, 7: 5}
+LESSONS_IN_MODULE = {0: 3, 1: 6, 2: 6, 6: 6, 7: 5}
 PASS_SCORES = {2: 4}
 OPEN_LESSON = "0.1"
 MIN_WORDS, MAX_WORDS = 600, 900
