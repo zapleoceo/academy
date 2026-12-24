@@ -15,6 +15,9 @@ export type AccountState =
   | { status: 'member'; providers: ProviderId[]; user: User; course: CourseState; demo: DemoState };
 
 const HAS_LOGIN_KEY = 'has-login';
+
+/** На сайте уже видели вход: пока сервер отвечает, гостевые страницы не показываем. */
+export const mayBeMember = (): boolean => browserStore.read(HAS_LOGIN_KEY) === true;
 const NO_COURSE: CourseState = { results: {}, open: [] };
 
 async function loadState(): Promise<AccountState> {

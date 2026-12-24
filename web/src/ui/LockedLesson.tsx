@@ -1,0 +1,41 @@
+import { useAccount } from '../account/useAccount';
+import { Artem } from '../art/Artem';
+import type { CatalogLesson } from '../content/catalog';
+import { lessonBefore } from '../course/access';
+import type { Course } from '../course/useCourse';
+import { href } from '../lib/route';
+import { districtClass, moduleOf } from '../street/districts';
+import { Shop } from '../street/Shop';
+import { storefrontOf } from '../street/storefronts';
+
+/** Лавка ещё закрыта: по прямой ссылке объясняем почему и куда идти. */
+export function LockedLesson({ lesson: { id, status, title }, course }: { lesson: CatalogLesson; course: Course }) {
+  const isLocked = course.access(id) === 'locked';
+  const current = course.current;
+  /** Текст этого урока уже есть на сервере, но открывается он только в учётной записи. */
+  const hasTextAfterLogin = useAccount().status === 'guest' && status === 'locked';
+  return (
+    <div className={`locked-page ${districtClass(moduleOf(id))}`}>
+      <Shop id={id} shutter={isLocked ? 0.72 : 0.5} />
+      <Artem crop="full" mood="think" />
+      <div>
+        <p className="overline">Урок {id}</p>
+        <h1>{title}</h1>
+        <p className="lead">
+          {isLocked
+            ? <><strong>Ставня пока опущена.</strong> Урок откроется после урока {lessonBefore(id)}.</>
+            : <><strong>Ты дошёл сюда, но урок ещё собирают.</strong> Пройти его пока нельзя, и следующий он тоже не откроет.</>}
+          {isLocked && ' Сам урок ещё готовится.'}
+          {hasTextAfterLogin && ' В учётной записи его можно будет пройти текстом, когда дойдёт очередь.'}
+        </p>
+        <div className="actions">
+          {isLocked && current !== id
+            ? <a className="button primary" href={href.lesson(current)}>Твой урок: {storefrontOf(current).sign}</a>
+            : <a className="button primary" href={href.demo}>Потренироваться в демо</a>}
+          <a className="button" href={href.lessons}>На улицу</a>
+          {hasTextAfterLogin && <a className="button" href={href.login}>Войти</a>}
+        </div>
+      </div>
+    </div>
+  );
+}

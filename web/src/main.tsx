@@ -1,11 +1,12 @@
 import '@fontsource-variable/onest/index.css';
-import '@fontsource-variable/source-serif-4/wght.css';
-import '@fontsource-variable/source-serif-4/wght-italic.css';
+import '@fontsource/dela-gothic-one/cyrillic.css';
+import '@fontsource/dela-gothic-one/latin.css';
 import './styles/base.css';
 import './styles/layout.css';
+import './styles/characters.css';
+import './styles/street.css';
+import './styles/home.css';
 import './styles/lesson.css';
-import './styles/demo.css';
-import './styles/calculator.css';
 import './styles/account.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';

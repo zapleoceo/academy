@@ -22,6 +22,8 @@ export interface CourseState {
   results: Progress;
   /** Уроки и тесты, которые сервер сейчас отдаст. */
   open: string[];
+  /** Уровень, который записал сервер после разговора с наставником. */
+  qualification?: { startLesson: string } | null;
 }
 
 export interface DemoState {

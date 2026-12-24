@@ -1,4 +1,4 @@
-import type { Step } from '../course/steps';
+import type { Step } from './steps';
 
 export interface LessonSource {
   title: string;

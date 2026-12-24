@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { STEP_KINDS, type Step } from '../src/course/steps.ts';
+import { STEP_KINDS, type Step } from '../src/content/steps.ts';
 
 /** Шаги урока из content/steps/N.json. Ошибка останавливает сборку и называет файл. */
 export function parseSteps(raw: string, file: string): Step[] {

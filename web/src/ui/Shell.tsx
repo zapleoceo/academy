@@ -1,15 +1,19 @@
 import type { ReactNode, RefObject } from 'react';
 import type { AccountState } from '../account/useAccount';
 import { href, type Route } from '../lib/route';
+import { StreetFoot } from '../street/StreetFoot';
 import { AccountMenu } from './AccountMenu';
 import { CalculatorIcon, DemoIcon, HomeIcon, LessonsIcon } from './icons';
 
 const SECTIONS: { title: string; to: string; Icon: () => ReactNode; pages: Route['page'][] }[] = [
-  { title: 'Главная', to: href.home, Icon: HomeIcon, pages: ['home'] },
-  { title: 'Уроки', to: href.lessons, Icon: LessonsIcon, pages: ['lessons', 'lesson', 'moduleTest'] },
+  { title: 'Главная', to: href.home, Icon: HomeIcon, pages: ['home', 'start'] },
+  { title: 'Уроки', to: href.lessons, Icon: LessonsIcon, pages: ['lessons', 'lesson', 'lessonText', 'moduleTest'] },
   { title: 'Демо', to: href.demo, Icon: DemoIcon, pages: ['demo'] },
   { title: 'Расчёты', to: href.calculators, Icon: CalculatorIcon, pages: ['calculators', 'calculator'] },
 ];
+
+/** Страницы, залитые цветом от края до края. */
+const WIDE_PAGES: Route['page'][] = ['home', 'lessons', 'start'];
 
 interface ShellProps {
   page: Route['page'];
@@ -17,42 +21,47 @@ interface ShellProps {
   persistent: boolean;
   account: AccountState;
   onLogout: () => void;
+  /** Урок занимает весь экран: шапки и меню нет. */
+  isImmersive?: boolean;
   children: ReactNode;
 }
 
-export function Shell({ page, mainRef, persistent, account, onLogout, children }: ShellProps) {
+export function Shell({ page, mainRef, persistent, account, onLogout, isImmersive = false, children }: ShellProps) {
   const skipToMain = (): void => mainRef.current?.focus();
   return (
-    <>
+    <div className="shell" data-page={page} data-immersive={isImmersive}>
       <button type="button" className="skip-link" onClick={skipToMain}>К содержанию</button>
-      <header className="site-header">
-        <a className="brand" href={href.home}>
-          <img src="./icon.svg" alt="" width="28" height="28" />
-          Шаг к рынку
-        </a>
-        <nav className="site-nav" aria-label="Разделы">
-          {SECTIONS.map(({ title, to, Icon, pages }) => (
-            <a key={to} href={to} aria-current={pages.includes(page) ? 'page' : undefined}>
-              <Icon />
-              <span>{title}</span>
-            </a>
-          ))}
-        </nav>
-        <AccountMenu key={page} account={account} onLogout={onLogout} />
-      </header>
-      <main ref={mainRef} tabIndex={-1}>
+      {!isImmersive && (
+        <header className="site-header">
+          <a className="brand" href={href.home}>
+            <img src="./icon.svg" alt="" width="32" height="32" />
+            Шаг к рынку
+          </a>
+          <nav className="site-nav" aria-label="Разделы">
+            {SECTIONS.map(({ title, to, Icon, pages }) => (
+              <a key={to} href={to} aria-current={pages.includes(page) ? 'page' : undefined}>
+                <Icon />
+                <span>{title}</span>
+              </a>
+            ))}
+          </nav>
+          <AccountMenu account={account} onLogout={onLogout} />
+        </header>
+      )}
+      <main ref={mainRef} tabIndex={-1} data-wide={isImmersive || WIDE_PAGES.includes(page)}>
         {account.status === 'failed' && (
-          <p className="notice" role="status">
+          <p className="notice site-notice" role="status">
             Сервер академии не отвечает: вход и закрытые уроки временно недоступны. Сохранённый прогресс цел, обнови страницу позже.
           </p>
         )}
         {!persistent && account.status !== 'member' && (
-          <p className="notice" role="status">
+          <p className="notice site-notice" role="status">
             Браузер не разрешает сохранять данные. Прогресс и демосчёт пропадут, когда закроешь вкладку.
           </p>
         )}
         {children}
       </main>
-    </>
+      {!isImmersive && !WIDE_PAGES.includes(page) && <StreetFoot />}
+    </div>
   );
 }

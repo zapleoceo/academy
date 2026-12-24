@@ -35,3 +35,6 @@ export function plural(count: number, one: string, few: string, many: string): s
   if (digit === 1) return one;
   return digit > 1 && digit < 5 ? few : many;
 }
+
+/** Сумма не рвётся на границе строки: пробел внутри числа и перед знаком становится неразрывным. */
+export const keepNumbers = (text: string): string => text.replace(/(\d) (?=\d{3}|₸)/g, '$1\u00a0');

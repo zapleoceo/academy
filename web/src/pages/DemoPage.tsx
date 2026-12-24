@@ -1,3 +1,4 @@
+import '../styles/demo.css';
 import { useCallback, useEffect, useState } from 'react';
 import { formatMoney, plural } from '../lib/number';
 import { href } from '../lib/route';

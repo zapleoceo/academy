@@ -1,3 +1,4 @@
+import '../styles/calculator.css';
 import { useState } from 'react';
 import { CALCULATORS } from '../calc';
 import type { CalcOutcome, Calculator, FieldSpec } from '../calc/types';

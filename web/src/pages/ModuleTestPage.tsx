@@ -15,7 +15,6 @@ const verdictFor = (passScore: number) => (result: LessonResult): string =>
 
 const LOCK_DETAILS: Partial<Record<AccountState['status'], string>> = {
   guest: 'Войди и пройди уроки модуля, тогда он откроется.',
-  member: 'Он откроется после последнего урока модуля.',
 };
 
 const titleOf = (module: CatalogModule): string => `Итоговый тест модуля ${module.id}`;
@@ -70,7 +69,7 @@ export function ModuleTestPage({ moduleId, catalog, result, onComplete }: Module
   if (!test.load) {
     return (
       <Unavailable overline={`Модуль «${module.title}»`} title={titleOf(module)} reason="Тест пока закрыт."
-        details={LOCK_DETAILS[status] ?? 'Он откроется, когда на сайте появится вход и все уроки модуля.'}
+        details={LOCK_DETAILS[status] ?? 'Он откроется после последнего урока модуля.'}
         action={status === 'guest' && <LoginButton />} />
     );
   }

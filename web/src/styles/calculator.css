@@ -23,6 +23,7 @@
 .outcome {
   align-self: start;
   padding: 1.25rem;
+  border: var(--stroke);
   border-radius: var(--radius);
   background: var(--surface);
 }
@@ -33,9 +34,8 @@
 
 .outcome-value {
   font-size: clamp(1.75rem, 1.4rem + 1.6vw, 2.5rem);
-  font-weight: 650;
+  font-family: var(--display);
   line-height: 1.2;
-  letter-spacing: -0.025em;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }

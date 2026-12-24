@@ -1,41 +1,66 @@
-import { useCallback, useMemo, useState } from 'react';
-import { withResult, type LessonResult } from '../content/progress';
-import { doneLessons, frontier } from './access';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { AccountActions, AccountState } from '../account/useAccount';
+import { loadProgress, saveProgress, withResult, type LessonResult, type Progress } from '../content/progress';
+import { browserStore } from '../lib/storage';
+import { doneLessons, frontier, lessonAccess, openItems, type LessonAccess } from './access';
+import { loadDevice, saveDevice, type DeviceState, type Notes } from './deviceState';
 import { laterLesson, startLesson, type TopicResults } from './qualification';
-import type { CourseRepository, CourseState, Notes } from './repository';
 
-export interface Course extends CourseState {
+/** Всё, что портал знает о прохождении курса. Страницы не знают, откуда это: из браузера или с сервера. */
+export interface Course extends DeviceState {
+  progress: Progress;
   done: string[];
+  open: readonly string[];
   /** Урок, на котором ученик стоит сейчас. */
   current: string;
-  saveResult: (id: string, result: LessonResult) => void;
+  /** Подбор урока без сервера возможен только без входа: в учётную запись уровень пишет сервер. */
+  canQualify: boolean;
+  access: (id: string) => LessonAccess;
+  saveResult: (id: string, result: LessonResult) => Promise<void>;
   saveStep: (id: string, step: number) => void;
   saveNotes: (notes: Notes) => void;
   saveTopics: (topics: TopicResults) => void;
   finishQualification: (topics: TopicResults) => void;
 }
 
-export function useCourse(repository: CourseRepository): Course {
-  const [state, setState] = useState(() => repository.load());
+/** Единственное место, через которое портал читает и пишет прогресс курса. */
+export function useCourse(account: AccountState, submit: AccountActions['submit']): Course {
+  const member = account.status === 'member' ? account : null;
+  const userId = member?.user.id ?? null;
+  const [guestProgress, setGuestProgress] = useState(() => loadProgress(browserStore));
+  const [device, setDevice] = useState(() => loadDevice(browserStore));
 
-  const change = useCallback((update: (state: CourseState) => CourseState): void => {
+  // После входа прогресс гостя уже перенесён и убран из браузера.
+  useEffect(() => setGuestProgress(loadProgress(browserStore)), [userId]);
+
+  const change = useCallback((update: (state: DeviceState) => DeviceState): void => {
     // Читаем сохранённое заново: урок могли пройти в другой вкладке.
-    const next = update(repository.load());
-    repository.save(next);
-    setState(next);
-  }, [repository]);
+    const next = update(loadDevice(browserStore));
+    saveDevice(browserStore, next);
+    setDevice(next);
+  }, []);
 
   return useMemo(() => {
-    const done = doneLessons(state.results);
+    const progress = member ? member.course.results : guestProgress;
+    const start = member ? member.course.qualification?.startLesson ?? null : device.start;
+    const done = doneLessons(progress);
+    const open = member ? member.course.open : openItems(start, done);
+    const current = frontier(start, done);
     return {
-      ...state,
-      done,
-      current: frontier(state.start, done),
-      saveResult: (id, result) => change((old) => ({ ...old, results: withResult(old.results, id, result) })),
+      ...device,
+      start, progress, done, open, current,
+      canQualify: !member,
+      access: (id) => lessonAccess(id, open, done, current),
+      saveResult: async (id, result) => {
+        if (member) return submit(id, result);
+        const next = withResult(loadProgress(browserStore), id, result);
+        saveProgress(browserStore, next);
+        setGuestProgress(next);
+      },
       saveStep: (id, step) => change((old) => ({ ...old, steps: { ...old.steps, [id]: step } })),
       saveNotes: (notes) => change((old) => ({ ...old, notes: { ...old.notes, ...notes } })),
       saveTopics: (topics) => change((old) => ({ ...old, topics })),
       finishQualification: (topics) => change((old) => ({ ...old, topics, start: laterLesson(old.start, startLesson(topics)) })),
     };
-  }, [state, change]);
+  }, [member, guestProgress, device, change, submit]);
 }

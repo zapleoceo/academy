@@ -79,6 +79,7 @@ interface ReadyLessonProps {
   onComplete: (result: LessonResult) => Promise<void>;
   next: CatalogLesson | null;
   after: ReactNode;
+  isReading: boolean;
 }
 
 const verdictOf = ({ correct, total }: LessonResult): string =>
@@ -97,7 +98,7 @@ function nextStep(reader: keyof typeof LOCK_DETAILS, lessonId: string, next: Cat
   return undefined;
 }
 
-function ReadyLesson({ entry, result, onComplete, next, after }: ReadyLessonProps) {
+function ReadyLesson({ entry, result, onComplete, next, after, isReading }: ReadyLessonProps) {
   const loading = useLoaded(entry.load);
   const reader = audience(useAccount());
   const meta = (loading.state === 'ready' && loading.content.meta) || entry.meta;
@@ -123,7 +124,7 @@ function ReadyLesson({ entry, result, onComplete, next, after }: ReadyLessonProp
               <Markdown source={meta.task} />
             </section>
           )}
-          {loading.content.quiz.length > 0
+          {isReading ? <p className="actions"><a className="button primary" href={href.lesson(meta.id)}>Пройти урок с заданиями</a></p> : loading.content.quiz.length > 0
             ? <Quiz item={meta.id} questions={loading.content.quiz} onComplete={onComplete} verdict={verdictOf} next={nextStep(reader, meta.id, next)} />
             : <p className="muted">Вопросы к уроку готовятся.</p>}
           {after}
@@ -140,13 +141,15 @@ interface LessonPageProps {
   catalog: CatalogModule[];
   result: LessonResult | null;
   onComplete: (id: string, result: LessonResult) => Promise<void>;
+  /** Только текст: вопросы и зачёт живут в интерактивном уроке. */
+  isReading?: boolean;
 }
 
-export function LessonPage({ id, catalog, result, onComplete }: LessonPageProps) {
+export function LessonPage({ id, catalog, result, onComplete, isReading = false }: LessonPageProps) {
   const lesson = findLesson(catalog, id);
   if (!lesson) return <MissingPage />;
   const ending = moduleEndingWith(catalog, id);
   const after = ending && <ModuleTestLink module={ending} />;
   if (lesson.status !== 'ready' || !lesson.entry) return <UnavailableLesson lesson={lesson} after={after} />;
-  return <ReadyLesson entry={lesson.entry} result={result} onComplete={(done) => onComplete(id, done)} next={nextLesson(catalog, id)} after={after} />;
+  return <ReadyLesson entry={lesson.entry} result={result} onComplete={(done) => onComplete(id, done)} next={nextLesson(catalog, id)} after={after} isReading={isReading} />;
 }

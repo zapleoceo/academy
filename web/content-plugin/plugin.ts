@@ -88,7 +88,7 @@ function lessonModule(contentDir: string, id: string): string {
   if (!lesson.meta.open && !stepIds(contentDir).includes(id)) throw new Error(`Урок ${id} закрыт`);
   const quiz = readQuiz(contentDir, id);
   const image = `export const image = ${JSON.stringify(readImage(contentDir, id))};`;
-  return `${image}\nexport const body = ${JSON.stringify(lesson.body)};\nexport const quiz = ${JSON.stringify(quiz)};`;
+  return `${image}\nexport const meta = ${JSON.stringify(lesson.meta)};\nexport const body = ${JSON.stringify(lesson.body)};\nexport const quiz = ${JSON.stringify(quiz)};`;
 }
 
 function moduleTestModule(contentDir: string, module: string): string {

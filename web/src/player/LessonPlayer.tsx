@@ -1,0 +1,182 @@
+import '../styles/player.css';
+import '../styles/scenes.css';
+import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
+import type { CatalogLesson } from '../content/catalog';
+import type { LessonResult } from '../content/progress';
+import type { Step } from '../content/steps';
+import type { SceneContent } from '../content/types';
+import { lessonAfter } from '../course/access';
+import type { Course } from '../course/useCourse';
+import { keepNumbers } from '../lib/number';
+import { href } from '../lib/route';
+import { districtClass, moduleOf } from '../street/districts';
+import { rememberOpened } from '../street/reward';
+import { Awning } from '../street/Shop';
+import { storefrontOf } from '../street/storefronts';
+import { useLoaded } from '../ui/useLoaded';
+import { Host } from './Host';
+import type { Reaction } from './scene';
+import { CheckScene } from './scenes/CheckScene';
+import { ChoiceScene } from './scenes/ChoiceScene';
+import { FinishScene } from './scenes/FinishScene';
+import { FormulaScene } from './scenes/FormulaScene';
+import { GoalScene } from './scenes/GoalScene';
+import { GuessScene } from './scenes/GuessScene';
+import { JournalScene } from './scenes/JournalScene';
+import { MarkScene } from './scenes/MarkScene';
+import { OrderScene } from './scenes/OrderScene';
+import { SimulateScene } from './scenes/SimulateScene';
+import { SortScene } from './scenes/SortScene';
+import { isSoundOn, play, setSound } from './sound';
+
+interface PlayerProps {
+  id: string;
+  load: () => Promise<SceneContent>;
+  course: Course;
+  /** Следующий урок и есть ли в нём что проходить. */
+  next: CatalogLesson | null;
+}
+
+export function LessonPlayer(props: PlayerProps) {
+  const loading = useLoaded(props.load);
+  if (loading.state === 'ready') return <Lesson {...props} content={loading.content} />;
+  return (
+    <div className={`play ${districtClass(moduleOf(props.id))}`}>
+      <div className="play-wait">
+        <h1>{storefrontOf(props.id).sign}</h1>
+        {loading.state === 'loading'
+          ? <p role="status">Открываем лавку…</p>
+          : <p className="notice" role="alert">Урок не загрузился. Проверь соединение и обнови страницу. <a href={href.lessons}>К улице</a></p>}
+      </div>
+    </div>
+  );
+}
+
+const VERDICTS: Record<Reaction['tone'], string> = { right: 'Верно. ', wrong: 'Не совсем. ', note: '' };
+
+/** Многие объяснения сами начинаются с «Верно» или «Нет»: второй раз вердикт не пишем. */
+const verdictOf = ({ tone, text }: Reaction): string => (/^(да|верно|точно|нет|неверно)[.,:! ]/i.test(text) ? '' : VERDICTS[tone]);
+
+type Saving = 'idle' | 'saving' | 'saved' | 'failed';
+
+function Lesson({ id, course, next, content: { steps, quiz } }: PlayerProps & { content: SceneContent }) {
+  const last = steps.length - 1;
+  const isRepeat = course.done.includes(id);
+  /** Самый дальний шаг, до которого ученик уже дошёл. На финиш попадают только через проверку. */
+  const [reached, setReached] = useState(() => Math.min(course.steps[id] ?? 0, last - 1));
+  const [position, setPosition] = useState(reached);
+  const [reaction, setReaction] = useState<Reaction | null>(null);
+  const [isDone, setDone] = useState(false);
+  const [result, setResult] = useState<LessonResult | null>(null);
+  const [saving, setSaving] = useState<Saving>('idle');
+  const [hasSound, setHasSound] = useState(isSoundOn);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const step = steps[position] as Step;
+  const canGo = isDone || position < reached;
+
+  useEffect(() => {
+    heading.current?.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+    document.title = `${step.title} · Урок ${id} · Шаг к рынку`;
+  }, [position, step.title, id]);
+
+  const react = useCallback((next: Reaction | null): void => {
+    setReaction(next);
+    if (next?.isDone) setDone(true);
+    if (next && next.tone !== 'note') play(next.tone);
+  }, []);
+
+  const goTo = (target: number): void => {
+    setReaction(null);
+    setDone(false);
+    setPosition(target);
+    if (target > reached) setReached(target);
+    if (target < last && target >= reached) course.saveStep(id, target);
+  };
+
+  const save = async (passed: LessonResult): Promise<void> => {
+    setSaving('saving');
+    try {
+      await course.saveResult(id, passed);
+      course.saveStep(id, 0);
+      if (!isRepeat && next) rememberOpened(next.id);
+      setSaving('saved');
+      play('open');
+    } catch (error) {
+      console.error('Результат урока не сохранён', error);
+      setSaving('failed');
+    }
+  };
+
+  const goNext = (): void => {
+    goTo(position + 1);
+    if (steps[position + 1]?.kind === 'finish' && result) void save(result);
+  };
+
+  const scene = (): ReactElement => {
+    const common = { onReact: react };
+    const notes = { notes: course.notes, onNotes: course.saveNotes };
+    switch (step.kind) {
+      case 'guess': return <GuessScene step={step} {...common} />;
+      case 'mark': return <MarkScene step={step} {...common} />;
+      case 'sort': return <SortScene step={step} {...common} />;
+      case 'simulate': return <SimulateScene step={step} {...common} />;
+      case 'choice': return <ChoiceScene step={step} {...common} />;
+      case 'order': return <OrderScene step={step} {...common} />;
+      case 'formula': return <FormulaScene step={step} {...common} />;
+      case 'journal': return <JournalScene step={step} {...common} {...notes} />;
+      case 'goal': return <GoalScene step={step} {...common} {...notes} />;
+      case 'check': return <CheckScene step={step} {...common} questions={quiz} onResult={setResult} />;
+      case 'finish': return <FinishScene step={step} lessonId={id} nextId={lessonAfter(id)} isNextReady={next?.status === 'ready'} notes={course.notes} />;
+    }
+  };
+
+  const isFinish = step.kind === 'finish';
+  const nextId = next?.status === 'ready' ? next.id : null;
+  return (
+    <div className={`play ${districtClass(moduleOf(id))}`} data-kind={step.kind}>
+      <header className="play-top">
+        <div className="play-bar">
+          <a className="play-exit" href={href.lessons}><span aria-hidden="true">✕</span> К улице</a>
+          <p>{storefrontOf(id).sign}</p>
+          <button type="button" className="play-sound" aria-pressed={hasSound} onClick={() => { setSound(!hasSound); setHasSound(!hasSound); if (!hasSound) play('right'); }}>
+            Звук {hasSound ? 'включён' : 'выключен'}
+          </button>
+        </div>
+        <Awning count={steps.length} colors={(index) => (index <= position ? '#ffdf57' : index % 2 ? '#fffdf6' : '#c9d3f5')} />
+        <p className="play-count" role="progressbar" aria-valuemin={1} aria-valuemax={steps.length} aria-valuenow={position + 1}
+          aria-label="Шаг урока">{position + 1} из {steps.length}</p>
+      </header>
+      <div className="play-stage" key={position}>
+        <Host say={step.say} mood={reaction?.mood ?? (isFinish ? 'happy' : 'calm')} video={step.video} />
+        <section className="scene" aria-labelledby="step-title">
+          <h1 id="step-title" ref={heading} tabIndex={-1}>{step.title}</h1>
+          {scene()}
+        </section>
+      </div>
+      <footer className="till">
+        <div className="till-inner">
+          {position > 0 && !isFinish
+            ? <button type="button" className="button till-back" onClick={() => goTo(position - 1)}>Назад</button>
+            : <a className="till-text" href={href.lessonText(id)}>Полный текст урока</a>}
+          <div className="till-note" role="status" data-tone={reaction?.tone}>
+            {reaction && <p key={reaction.text}><strong>{verdictOf(reaction)}</strong>{keepNumbers(reaction.text)}</p>}
+            {isFinish && saving === 'saving' && <p>Сохраняем…</p>}
+            {isFinish && saving === 'saved' && <p><strong>Урок засчитан.</strong> {course.canQualify && 'Прогресс хранится в этом браузере.'}</p>}
+            {isFinish && saving === 'failed' && <p><strong>Результат не сохранён.</strong> Проверь соединение.</p>}
+          </div>
+          {!isFinish && (reaction?.action && !isDone
+            ? <button type="button" className="button primary till-next" onClick={reaction.action.run}>{reaction.action.label}</button>
+            : <button type="button" className="button primary till-next" disabled={!canGo} onClick={goNext}>Дальше</button>)}
+          {isFinish && saving === 'failed' && result && <button type="button" className="button primary till-next" onClick={() => void save(result)}>Сохранить ещё раз</button>}
+          {isFinish && saving === 'saved' && (
+            <>
+              {nextId && <a className="button" href={href.lesson(nextId)}>Сразу к уроку {nextId}</a>}
+              <a className="button primary till-next" href={href.lessons}>Выйти на улицу</a>
+            </>
+          )}
+        </div>
+      </footer>
+    </div>
+  );
+}
