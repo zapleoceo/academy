@@ -10,7 +10,7 @@ export interface Account {
 }
 
 export const START_BALANCE = 10_000;
-const KEY = 'demo-account';
+export const DEMO_KEY = 'demo-account';
 const MAX_REMEMBERED_SEEDS = 1000;
 
 export const newAccount = (): Account => ({ balance: START_BALANCE, deals: 0, profitable: 0, playedSeeds: [] });
@@ -54,10 +54,10 @@ function isAccount(value: unknown): value is Account {
 }
 
 export function loadAccount(store: Store): Account {
-  const saved = store.read(KEY);
+  const saved = store.read(DEMO_KEY);
   return isAccount(saved) ? saved : newAccount();
 }
 
 export function saveAccount(store: Store, account: Account): void {
-  store.write(KEY, account);
+  store.write(DEMO_KEY, account);
 }

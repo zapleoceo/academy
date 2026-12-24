@@ -11,7 +11,7 @@ export interface LessonResult {
 
 export type Progress = Record<string, LessonResult>;
 
-const KEY = 'progress';
+export const PROGRESS_KEY = 'progress';
 
 /** Итоги тестов модулей лежат рядом с уроками: «module-1» не пересекается с номерами «1.1». */
 export const moduleTestKey = (module: string): string => `module-${module}`;
@@ -26,7 +26,7 @@ function isResult(value: unknown): value is LessonResult {
 }
 
 export function loadProgress(store: Store): Progress {
-  const saved = store.read(KEY);
+  const saved = store.read(PROGRESS_KEY);
   if (typeof saved !== 'object' || saved === null) return {};
   return Object.fromEntries(Object.entries(saved).filter(([, value]) => isResult(value)));
 }
@@ -42,5 +42,5 @@ export function withResult(progress: Progress, id: string, result: LessonResult)
 }
 
 export function saveProgress(store: Store, progress: Progress): void {
-  store.write(KEY, progress);
+  store.write(PROGRESS_KEY, progress);
 }

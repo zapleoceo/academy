@@ -205,7 +205,7 @@ def create_app(settings: Settings, http: httpx.Client) -> FastAPI:
     @app.post("/api/account/merge", status_code=204)
     def merge_accounts(request: Request) -> None:
         with changes(request) as (db, session):
-            is_merged = accounts.merge(db, session)
+            is_merged = accounts.merge(db, session, courses)
         if not is_merged:
             raise HTTPException(409, "Предложение объединить устарело")
 

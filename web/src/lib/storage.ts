@@ -5,6 +5,7 @@ export interface Store {
   readonly persistent: boolean;
   read(key: string): unknown;
   write(key: string, value: unknown): void;
+  remove(key: string): void;
 }
 
 const PREFIX = 'shag-k-rynku:v1:';
@@ -48,7 +49,25 @@ export function createStore(getBackend: () => Backend): Store {
         memory.set(key, raw);
       }
     },
+    remove(key) {
+      memory.delete(key);
+      try {
+        backend?.removeItem(PREFIX + key);
+      } catch {
+        backend = null;
+      }
+    },
   };
 }
+
+/** Отдельная полка в том же хранилище: другие её не видят. */
+export const shelf = (store: Store, name: string): Store => ({
+  get persistent() {
+    return store.persistent;
+  },
+  read: (key) => store.read(`${name}:${key}`),
+  write: (key, value) => store.write(`${name}:${key}`, value),
+  remove: (key) => store.remove(`${name}:${key}`),
+});
 
 export const browserStore = createStore(() => window.localStorage);

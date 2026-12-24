@@ -12,6 +12,7 @@
 git clone https://github.com/zapleoceo/academy.git /var/www/academy/repo
 cd /var/www/academy/repo
 docker compose -f deploy/compose.yml up -d --build --wait
+docker tag academy-api academy-api:$(git rev-parse --short HEAD)
 curl -s http://127.0.0.1:8011/api/me    # "providers":[] пока ключей нет
 
 cp -a /etc/nginx/sites-available/academy /root/academy-nginx.bak
@@ -84,11 +85,22 @@ bash /var/www/academy/repo/deploy/set-keys.sh telegram
 
 ```bash
 cd /var/www/academy/repo
-git rev-parse HEAD                      # коммит сервера
 readlink -f /var/www/academy/current    # папка сайта
-docker tag academy-api academy-api:previous
+docker image ls academy-api             # теги образов: коммит, из которого образ собран
+docker tag "$(docker inspect -f '{{.Image}}' academy-api)" academy-api:previous    # образ, который работает сейчас
 cp -a /etc/nginx/sites-available/academy /root/academy-nginx.bak
 bash deploy/backup.sh
+```
+
+Коммит сервера показывает только тег образа. `git rev-parse HEAD` для этого не годится: репозиторий обновляется вместе с сайтом, а образ мог остаться прежним.
+
+Обновление сервера. Первая строка нужна и после отката: он оставляет репозиторий на старом коммите.
+
+```bash
+git checkout main && git pull --ff-only
+docker compose -f deploy/compose.yml up -d --build --wait
+docker tag academy-api academy-api:$(git rev-parse --short HEAD)
+curl -s http://127.0.0.1:8011/api/health
 ```
 
 **Сайт.** Прежние сборки лежат рядом, откат это смена ссылки. Контейнер и nginx не трогаем.
@@ -111,12 +123,11 @@ nginx -t && systemctl reload nginx
 
 ```bash
 cd /var/www/academy/repo
-git checkout ПРЕЖНИЙ_КОММИТ
-docker tag academy-api:previous academy-api
+docker tag academy-api:previous academy-api    # или academy-api:ПРЕЖНИЙ_КОММИТ
 docker compose -f deploy/compose.yml up -d --no-build --force-recreate --wait
 curl -s http://127.0.0.1:8011/api/health
 ```
 
-Образа `previous` нет: вместо двух команд docker выполни `docker compose -f deploy/compose.yml up -d --build --wait`.
+Нужного образа нет: собери его из прежнего коммита, `git checkout ПРЕЖНИЙ_КОММИТ && docker compose -f deploy/compose.yml up -d --build --wait`. Перед следующим обновлением верни репозиторий: `git checkout main`.
 
 Базу из копии восстанавливай, только если испорчены сами данные: всё, что ученики сделали после копии, пропадёт. Команды в разделе 1. Структура базы меняется только добавлением, поэтому прежний сервер работает и с новой базой.

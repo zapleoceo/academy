@@ -1,8 +1,9 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, type ReactElement, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { lessons, moduleTests, scenes, texts } from 'virtual:academy-content';
 import { withAccess } from './account/access';
 import { api } from './account/api';
 import { browserVault, serverVault } from './account/demoVault';
+import { forgetPersonalData, memberStore, unsavedData } from './account/memberData';
 import { AccountContext, mayBeMember, useAccountState } from './account/useAccount';
 import { buildCatalog, findLesson, nextLesson } from './content/catalog';
 import { FIRST_LESSON_ID, lessonPassScore } from './content/plan';
@@ -17,6 +18,7 @@ import { HomePage } from './pages/HomePage';
 import { LessonsPage } from './pages/LessonsPage';
 import { LoginPage } from './pages/LoginPage';
 import { MissingPage } from './pages/MissingPage';
+import { LeaveDialog } from './ui/LeaveDialog';
 import { LoadBoundary } from './ui/LoadBoundary';
 import { LockedLesson } from './ui/LockedLesson';
 import { Shell } from './ui/Shell';
@@ -35,6 +37,8 @@ const PUBLIC_PAGES: Route['page'][] = ['home', 'calculators', 'calculator', 'mis
 const guestVault = browserVault(browserStore);
 /** Уроки с интерактивом целиком лежат в сборке, поэтому работают и без сервера. */
 const bundled = lessons.map((entry) => ({ ...entry, load: entry.load ?? texts[entry.meta.id] ?? null }));
+
+type Action = () => Promise<unknown>;
 
 /** Сообщает, что страница из отдельного файла появилась на экране. */
 function Shown({ onShow, children }: { onShow: () => void; children: ReactNode }) {
@@ -58,6 +62,7 @@ export function App() {
   const main = useRef<HTMLElement>(null);
   const isFirstRender = useRef(true);
   const returnTo = useRef(href.lessons);
+  const [leaving, setLeaving] = useState<{ action: Action; losses: readonly string[]; hasFailed: boolean } | null>(null);
 
   const updateTitle = useCallback((): void => {
     document.title = `${main.current?.querySelector('h1')?.textContent ?? 'Главная'} · Шаг к рынку`;
@@ -84,8 +89,34 @@ export function App() {
     return next && isFirstDone && returnTo.current === href.lesson(FIRST_LESSON_ID) ? href.lesson(next.id) : returnTo.current;
   };
 
-  const logout = (): void => {
-    void api.logout().catch((error: unknown) => console.error('Выход не выполнен', error)).then(refresh);
+  /** Несохранённые сделки уходят на сервер первыми: обновление начинает счёт с того, что есть там. */
+  const saveDeals = (): Promise<boolean> => vault.save().then(() => true, () => false);
+
+  const retryTransfer = async (): Promise<void> => {
+    await saveDeals();
+    await refresh();
+  };
+
+  const finishLeaving = async (action: Action, losses: readonly string[]): Promise<void> => {
+    try {
+      await action();
+    } catch (error) {
+      console.error('Выход не выполнен', error);
+      setLeaving({ action, losses, hasFailed: true });
+      return;
+    }
+    if (userId) forgetPersonalData(memberStore(browserStore, userId));
+    setLeaving(null);
+    await refresh();
+  };
+
+  /** Выход стирает личное с устройства. О том, чего нет на сервере, сначала спрашиваем. */
+  const leave = async (action: Action): Promise<void> => {
+    if (!userId) return;
+    const areDealsSaved = await saveDeals();
+    const losses = [...unsavedData(memberStore(browserStore, userId)), ...(areDealsSaved ? [] : ['последние сделки демосчёта'])];
+    if (losses.length > 0) setLeaving({ action, losses, hasFailed: false });
+    else await finishLeaving(action, losses);
   };
 
   /** Интерактив этого урока, если он готов и открыт ученику. */
@@ -130,7 +161,8 @@ export function App() {
       case 'login':
         return <LoginPage notice={current.notice} returnTo={pageAfterLogin()} />;
       case 'account':
-        return <AccountPage notice={current.notice} onChange={refresh} />;
+        return <AccountPage notice={current.notice} onChange={refresh}
+          onLeave={(action) => void leave(action)} onDelete={() => void finishLeaving(api.deleteAccount, [])} />;
       case 'missing':
         return <MissingPage />;
     }
@@ -138,12 +170,17 @@ export function App() {
 
   return (
     <AccountContext value={account}>
-      <Shell page={route.page} mainRef={main} persistent={browserStore.persistent} account={account} onLogout={logout} isImmersive={isImmersive}>
+      <Shell page={route.page} mainRef={main} persistent={browserStore.persistent} account={account} onLogout={() => void leave(api.logout)}
+        onRetryTransfer={retryTransfer} isImmersive={isImmersive}>
         <LoadBoundary key={route.page}>
           <Suspense fallback={<p role="status" className="page narrow">Загружаем…</p>}>
             <Shown key={hash} onShow={updateTitle}>{renderPage(route)}</Shown>
           </Suspense>
         </LoadBoundary>
+        {leaving && (
+          <LeaveDialog losses={leaving.losses} hasFailed={leaving.hasFailed} onStay={() => setLeaving(null)}
+            onLeave={() => void finishLeaving(leaving.action, leaving.losses)} />
+        )}
       </Shell>
     </AccountContext>
   );
