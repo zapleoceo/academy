@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Thing } from '../../art/Thing';
 import type { GuessStep } from '../../content/steps';
-import { Amount, CoinPile, CoinSlider, tenge } from '../money';
+import { Amount, CoinPile, CoinSlider, fitTo, tenge } from '../money';
 import type { SceneProps } from '../scene';
 
 export function GuessScene({ step, onReact }: SceneProps<GuessStep>) {
@@ -26,7 +26,7 @@ export function GuessScene({ step, onReact }: SceneProps<GuessStep>) {
 
   return (
     <div className="guess" data-checked={isChecked}>
-      <div className="guess-piles">
+      <div className="guess-piles" style={fitTo(step.max)}>
         <div className="guess-side">
           <CoinPile count={coins(guess)} slots={slots} tone="mine" />
           <p className="guess-label">{isChecked ? 'Твоя догадка' : step.label}</p>

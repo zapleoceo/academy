@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { exportCourse } from '../content-plugin/export';
 import { academyContent, readLessons } from '../content-plugin/plugin';
 import { withAccess } from '../src/account/access';
-import { api, ApiError, type DemoState, type User } from '../src/account/api';
+import { api, ApiError, isSignedOut, onSignedOut, type DemoState, type User } from '../src/account/api';
 import { serverVault } from '../src/account/demoVault';
 import { claimGuestData, forgetPersonalData, memberStore, unsavedData } from '../src/account/memberData';
 import { transferBrowserData } from '../src/account/transfer';
@@ -157,6 +157,18 @@ describe('ответы сервера', () => {
     expect(await api.merge()).toBeNull();
   });
 
+  it('конец сеанса отличается от обрыва связи, и страница узнаёт о нём сразу', async () => {
+    const react = vi.fn();
+    onSignedOut(react);
+    answer(502, null);
+    await expect(api.submit('0.1', [0])).rejects.toSatisfy((error) => !isSignedOut(error));
+    expect(react).not.toHaveBeenCalled();
+    answer(401, '{}');
+    await expect(api.submit('0.1', [0])).rejects.toSatisfy(isSignedOut);
+    expect(react).toHaveBeenCalledOnce();
+    onSignedOut(() => {});
+  });
+
   it('сбой сервера не выдаёт себя за отсутствие входа', async () => {
     answer(502, '<html>', 'text/html');
     await expect(api.me()).rejects.toMatchObject({ status: 502 });
@@ -281,6 +293,15 @@ describe('чьи данные в браузере', () => {
     forgetPersonalData(own);
     expect(unsavedData(own)).toEqual([]);
     expect(loadDevice(own).notes).toEqual({});
+  });
+
+  it('кончился сеанс: страница зовёт войти ещё раз, самого вышедшего не зовёт', () => {
+    const page = (isExpired: boolean) => renderToStaticMarkup(
+      <Shell page="lessons" mainRef={{ current: null }} persistent account={{ status: 'guest', providers: ['google'], isExpired }} onLogout={() => {}} onRetryTransfer={done}>
+        урок
+      </Shell>);
+    expect(page(true)).toContain('Войди ещё раз');
+    expect(page(false)).not.toContain('Войди ещё раз');
   });
 
   it('сорванный перенос виден на странице и его можно повторить', () => {

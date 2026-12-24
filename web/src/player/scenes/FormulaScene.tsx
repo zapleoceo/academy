@@ -1,7 +1,7 @@
 import { useState, type CSSProperties } from 'react';
 import type { FormulaStep } from '../../content/steps';
 import { formatNumber, parseNumber } from '../../lib/number';
-import { Amount } from '../money';
+import { Amount, fitTo } from '../money';
 import type { Reaction, SceneProps } from '../scene';
 
 const MAX_TILT = 9;
@@ -49,7 +49,7 @@ export function FormulaScene({ step, onReact }: SceneProps<FormulaStep>) {
 
   return (
     <div className="formula">
-      <div className="balance" style={{ '--tilt': `${-tilt}deg` } as CSSProperties}>
+      <div className="balance" style={{ '--tilt': `${-tilt}deg`, ...fitTo(shown) } as CSSProperties}>
         <div className="balance-beam">
           <div className="pan"><div className="load" data-sign="1" style={{ '--h': weight(income, income, outcome) } as CSSProperties} /><span /></div>
           <div className="pan">

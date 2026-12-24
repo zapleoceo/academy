@@ -59,6 +59,14 @@ export class ApiError extends Error {
   }
 }
 
+/** Сеанс закончился: ученик вошёл давно, вышел в другой вкладке или на всех устройствах. */
+export const isSignedOut = (error: unknown): boolean => error instanceof ApiError && error.status === 401;
+
+let reportSignedOut = (): void => {};
+export const onSignedOut = (react: () => void): void => {
+  reportSignedOut = react;
+};
+
 async function call<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<T> {
   const response = await fetch(`/api/${path}`, {
     method,
@@ -71,6 +79,7 @@ async function call<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, 
   // У ответа 204 тела нет, хотя тип бывает указан.
   const isJson = response.status !== 204 && response.headers.get('Content-Type')?.startsWith('application/json');
   const answer: unknown = isJson ? await response.json() : null;
+  if (response.status === 401) reportSignedOut();
   if (!response.ok) throw new ApiError(response.status, answer);
   return answer as T;
 }

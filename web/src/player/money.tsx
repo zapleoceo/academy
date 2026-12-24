@@ -5,6 +5,10 @@ import { useCount } from './useCount';
 const NBSP = '\u00a0';
 export const tenge = (value: number): string => `${formatNumber(value, 0)}${NBSP}₸`;
 
+/** Длина самой большой суммы на экране: по ней стили подбирают размер, чтобы число влезло в свою колонку. */
+export const fitTo = (...sums: number[]): CSSProperties =>
+  ({ '--chars': Math.max(...sums.map((sum) => tenge(sum).length)) }) as CSSProperties;
+
 export function Amount({ value, className }: { value: number; className?: string }) {
   return <span className={className}>{tenge(useCount(value))}</span>;
 }

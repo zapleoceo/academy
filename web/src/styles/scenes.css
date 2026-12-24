@@ -3,7 +3,8 @@
 }
 
 .big-number {
-  font: 400 clamp(1.5rem, 1rem + 2.6vw, 3.25rem)/1.1 var(--display);
+  /* Один знак этого шрифта занимает по ширине примерно 0,72 его размера. */
+  font: 400 min(clamp(1.5rem, 1rem + 2.6vw, 3.25rem), 100cqi / (var(--chars, 10) * 0.72))/1.1 var(--display);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -136,6 +137,7 @@
 }
 
 .guess-side {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
@@ -164,12 +166,8 @@
   margin: 0 auto 0.75rem;
 }
 
-/* Семизначная сумма на узком экране */
+/* Три корзины в ряд на узком экране */
 @media (max-width: 30rem) {
-  .guess-side .big-number {
-    font-size: clamp(1rem, 5.6vw, 1.5rem);
-  }
-
   .sort[data-size='few'] .bins {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0.5rem;
@@ -495,7 +493,7 @@
 .consequence li[data-kept='false'] {
   color: #6b7290;
   text-decoration: line-through var(--bad) 3px;
-  transform: translateX(10px) rotate(1.5deg);
+  transform: rotate(1.5deg);
 }
 
 .consequence li[data-kept='true'] {
@@ -715,6 +713,7 @@
 }
 
 .balance {
+  container-type: inline-size;
   text-align: center;
 }
 
@@ -793,7 +792,7 @@
 
 .formula-field {
   display: grid;
-  grid-template-columns: 1fr 9rem;
+  grid-template-columns: minmax(0, 1fr) 9rem;
   align-items: center;
   gap: 0.75rem;
   font-weight: 600;
@@ -1095,11 +1094,6 @@
     gap: 2rem;
   }
 
-  .mark-artem {
-    display: block;
-    max-width: 19rem;
-    max-height: 55vh;
-  }
 
   .sort {
     gap: 2rem;
@@ -1243,24 +1237,33 @@
   }
 
   .formula {
-    grid-template-columns: 1.1fr 1fr;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
     align-items: center;
-    gap: 3rem;
+    gap: clamp(1.5rem, 4vw, 3rem);
   }
 
   .finish {
-    grid-template-columns: auto minmax(16rem, 1fr);
+    grid-template-columns: minmax(0, 67vh) minmax(16rem, 1fr);
     align-items: end;
-    gap: clamp(2rem, 4vw, 5rem);
+    gap: clamp(1.5rem, 4vw, 5rem);
   }
 
   .finish-street {
-    grid-template-columns: 25vh 17vh 25vh;
+    grid-template-columns: 25fr 17fr 25fr;
   }
 
   .finish-side {
     max-width: 32rem;
     padding-bottom: 0.5rem;
+  }
+}
+
+/* Артём стоит рядом с чеком, когда для него есть место. */
+@media (min-width: 72rem) {
+  .mark-artem {
+    display: block;
+    max-width: 19rem;
+    max-height: 55vh;
   }
 }
 

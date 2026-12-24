@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { LessonResult } from '../content/progress';
-import { browserStore } from '../lib/storage';
-import { api, ApiError, COURSE, type CourseState, type DemoState, type ProviderId, type User } from './api';
+import { browserStore, onOtherTab } from '../lib/storage';
+import { api, COURSE, onSignedOut, type CourseState, type DemoState, type ProviderId, type User } from './api';
 import { claimGuestData, memberStore } from './memberData';
 import { transferBrowserData } from './transfer';
 
@@ -12,12 +12,16 @@ export type AccountState =
   | { status: 'absent' }
   /** Вход на сайте есть, но сервер сейчас не отвечает. */
   | { status: 'failed' }
-  | { status: 'guest'; providers: ProviderId[] }
+  | { status: 'guest'; providers: ProviderId[];
+      /** Только что был в учётной записи и сам в этой вкладке не выходил. */
+      isExpired?: boolean }
   | { status: 'member'; providers: ProviderId[]; user: User; course: CourseState; demo: DemoState;
       /** Накопленное до входа ещё не попало на сервер: ученик может повторить перенос. */
       isTransferPending?: boolean };
 
 const HAS_LOGIN_KEY = 'has-login';
+/** Кто вошёл. По этой записи другие вкладки узнают о входе и выходе. */
+const SESSION_KEY = 'session';
 
 /** На сайте уже видели вход: пока сервер отвечает, гостевые страницы не показываем. */
 export const mayBeMember = (): boolean => browserStore.read(HAS_LOGIN_KEY) === true;
@@ -37,6 +41,7 @@ async function loadState(): Promise<AccountState> {
       console.error('Прогресс из браузера пока не перенесён', error);
     }
   }
+  browserStore.write(SESSION_KEY, me?.user?.id ?? null);
   browserStore.write(HAS_LOGIN_KEY, me !== null && me.providers.length > 0);
   if (me?.user) {
     const { providers, user, courses, demo } = me;
@@ -46,34 +51,38 @@ async function loadState(): Promise<AccountState> {
 }
 
 export interface AccountActions {
-  refresh: () => Promise<void>;
+  /** isLeaving: ученик сам вышел, напоминать о входе не нужно. */
+  refresh: (isLeaving?: boolean) => Promise<void>;
   /** Ответы проверяет и засчитывает сервер. */
   submit: (item: string, result: LessonResult) => Promise<void>;
 }
 
+const wasMember = (state: AccountState): boolean =>
+  state.status === 'member' || (state.status === 'guest' && state.isExpired === true);
+
 export function useAccountState(): [AccountState, AccountActions] {
   const [state, setState] = useState<AccountState>({ status: 'loading' });
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (isLeaving = false) => {
     try {
-      setState(await loadState());
+      const next = await loadState();
+      setState((current) => (next.status === 'guest' && !isLeaving && wasMember(current) ? { ...next, isExpired: true } : next));
     } catch (error) {
       console.error('Сервер академии не ответил', error);
       setState({ status: browserStore.read(HAS_LOGIN_KEY) === true ? 'failed' : 'absent' });
     }
   }, []);
 
-  useEffect(() => void refresh(), [refresh]);
+  useEffect(() => {
+    onSignedOut(() => void refresh());
+    void refresh();
+    return onOtherTab(SESSION_KEY, () => void refresh());
+  }, [refresh]);
 
   const submit = useCallback(async (item: string, { answers = [] }: LessonResult) => {
-    try {
-      const { course } = await api.submit(item, answers);
-      setState((current) => (current.status === 'member' ? { ...current, course } : current));
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 401) await refresh();
-      throw error;
-    }
-  }, [refresh]);
+    const { course } = await api.submit(item, answers);
+    setState((current) => (current.status === 'member' ? { ...current, course } : current));
+  }, []);
 
   return [state, useMemo(() => ({ refresh, submit }), [refresh, submit])];
 }

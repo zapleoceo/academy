@@ -71,3 +71,12 @@ export const shelf = (store: Store, name: string): Store => ({
 });
 
 export const browserStore = createStore(() => window.localStorage);
+
+/** Запись изменили в другой вкладке. */
+export function onOtherTab(key: string, react: () => void): () => void {
+  const listen = (event: StorageEvent): void => {
+    if (event.key === PREFIX + key) react();
+  };
+  window.addEventListener('storage', listen);
+  return () => window.removeEventListener('storage', listen);
+}
