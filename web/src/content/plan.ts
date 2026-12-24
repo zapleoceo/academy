@@ -65,3 +65,9 @@ export const PLAN: PlannedModule[] = [
 ];
 
 export const FIRST_LESSON_ID = '0.1';
+
+/** Итоговый тест открыт, только когда открыты все уроки его модуля. */
+export function isModuleOpen(moduleId: string, openLessons: ReadonlySet<string>): boolean {
+  const module = PLAN.find((item) => item.id === moduleId);
+  return module !== undefined && module.lessons.every(([id]) => openLessons.has(id));
+}

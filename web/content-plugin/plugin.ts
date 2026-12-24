@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import type { Plugin } from 'vite';
+import { isModuleOpen } from '../src/content/plan.ts';
 import type { LessonMeta, QuizQuestion } from '../src/content/types';
 import { lessonIdFromName, parseLesson, parseModuleQuiz, parseQuiz } from './parse.ts';
 
@@ -34,11 +35,14 @@ export function readQuiz(contentDir: string, id: string): QuizQuestion[] {
 }
 
 export function readModuleTests(contentDir: string) {
+  const openLessons = new Set(readLessons(contentDir).filter(({ meta }) => meta.open).map(({ meta }) => meta.id));
   const dir = join(contentDir, 'quiz');
   if (!existsSync(dir)) return [];
   return readdirSync(dir).flatMap((name) => {
     const module = name.match(/^module-(\d+)\.json$/)?.[1];
-    return module ? [{ module, ...parseModuleQuiz(readFileSync(join(dir, name), 'utf8'), name) }] : [];
+    if (!module) return [];
+    const quiz = parseModuleQuiz(readFileSync(join(dir, name), 'utf8'), name);
+    return [{ module, open: isModuleOpen(module, openLessons), ...quiz }];
   });
 }
 
@@ -47,9 +51,10 @@ function indexModule(contentDir: string): string {
     const load = meta.open ? `() => import(${JSON.stringify(LESSON + meta.id)})` : 'null';
     return `{ meta: ${JSON.stringify(meta)}, load: ${load} }`;
   });
-  const tests = readModuleTests(contentDir).map(({ module, questions, passScore }) => {
+  const tests = readModuleTests(contentDir).map(({ module, open, questions, passScore }) => {
     const meta = JSON.stringify({ module, count: questions.length, passScore });
-    return `{ ...${meta}, load: () => import(${JSON.stringify(MODULE_TEST + module)}) }`;
+    const load = open ? `() => import(${JSON.stringify(MODULE_TEST + module)})` : 'null';
+    return `{ ...${meta}, load: ${load} }`;
   });
   return `export const lessons = [${entries.join(',\n')}];\nexport const moduleTests = [${tests.join(',\n')}];`;
 }
@@ -63,7 +68,7 @@ function lessonModule(contentDir: string, id: string): string {
 
 function moduleTestModule(contentDir: string, module: string): string {
   const test = readModuleTests(contentDir).find((item) => item.module === module);
-  if (!test) throw new Error(`Итоговый тест модуля ${module} не найден в content/quiz`);
+  if (!test?.open) throw new Error(`Итоговый тест модуля ${module} не найден или ещё закрыт`);
   return `export const quiz = ${JSON.stringify(test.questions)};`;
 }
 

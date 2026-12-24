@@ -20,23 +20,47 @@ const quizFile = (extra: object = {}): string => JSON.stringify({ questions: [qu
 const entry = (module: string, passScore: number | null = null): ModuleTestEntry =>
   ({ module, count: 5, passScore, load: () => Promise.resolve({ quiz: [] }) });
 const catalog = buildCatalog([], [entry('0'), entry('2', 4)]);
+const closed = buildCatalog([], [{ ...entry('0'), load: null }]);
 const noop = (): void => {};
 
 describe('чтение итоговых тестов', () => {
   let dir = '';
   afterEach(() => dir && rmSync(dir, { recursive: true, force: true }));
 
-  it('берёт только module-N.json и отдаёт вопросы отдельным куском', () => {
+  const content = (open: string[]): ((id: string) => string) => {
+    dir = mkdtempSync(join(tmpdir(), 'academy-'));
+    mkdirSync(join(dir, 'lessons'));
+    mkdirSync(join(dir, 'quiz'));
+    for (const id of ['0.1', '0.2', '0.3']) {
+      const header = `---\nmodule: 0\ntitle: Урок\n${open.includes(id) ? 'open: true\n' : ''}---\nТекст.`;
+      writeFileSync(join(dir, `lessons/${id}.md`), header);
+    }
+    writeFileSync(join(dir, 'quiz/module-0.json'), quizFile());
+    return academyContent(dir).load as (id: string) => string;
+  };
+
+  it.each([['закрытый', []], ['открытый частично', ['0.1', '0.2']]])('%s модуль: вопросы в сборку не попадают', (_name, open) => {
+    const load = content(open);
+    const index = load('\0virtual:academy-content');
+    expect(index).toContain('"module":"0","count":2,"passScore":null}, load: null }');
+    expect(index).not.toContain('academy-module-test/');
+    expect(index).not.toContain('explain');
+    expect(() => load('\0virtual:academy-module-test/0')).toThrow('закрыт');
+  });
+
+  it('модуль со всеми открытыми уроками отдаёт вопросы отдельным куском', () => {
+    const load = content(['0.1', '0.2', '0.3']);
+    expect(load('\0virtual:academy-content')).toContain('import("virtual:academy-module-test/0")');
+    expect(load('\0virtual:academy-module-test/0')).toContain('"explainWrong":"нет"');
+  });
+
+  it('берёт только module-N.json и проверяет порог зачёта', () => {
     dir = mkdtempSync(join(tmpdir(), 'academy-'));
     mkdirSync(join(dir, 'quiz'));
     writeFileSync(join(dir, 'quiz/0.1.json'), quizFile());
     writeFileSync(join(dir, 'quiz/module-2.json'), quizFile({ pass_score: 2 }));
     expect(readModuleTests(dir)).toMatchObject([{ module: '2', passScore: 2 }]);
     expect(readQuiz(dir, '0.1')).toHaveLength(2);
-
-    const load = academyContent(dir).load as (id: string) => string;
-    expect(load('\0virtual:academy-content')).toContain('import("virtual:academy-module-test/2")');
-    expect(load('\0virtual:academy-module-test/2')).toContain('"explainWrong":"нет"');
   });
 
   it('отклоняет неверный порог зачёта', () => {
@@ -94,6 +118,17 @@ describe('переходы к итоговому тесту', () => {
     expect(lesson('0.3')).toContain('href="#/tests/0"');
     expect(lesson('0.2')).not.toContain('#/tests/');
     expect(lesson('1.6')).not.toContain('#/tests/');
+  });
+
+  it('закрытый тест виден без ссылки, по адресу закрыт и после урока не предлагается', () => {
+    const output = renderToStaticMarkup(<LessonsPage catalog={closed} progress={{ 'module-0': { correct: 5, total: 5 } }} />);
+    expect(output).toContain('Итоговый тест модуля');
+    expect(output).not.toContain('#/tests/');
+    expect(output).not.toContain('Пройден');
+    expect(renderToStaticMarkup(<ModuleTestPage moduleId="0" catalog={closed} result={null} onComplete={noop} />))
+      .toContain('Тест пока закрыт.');
+    expect(renderToStaticMarkup(<LessonPage id="0.3" catalog={closed} result={null} onComplete={noop} />))
+      .not.toContain('#/tests/');
   });
 
   it('страница теста называет порог, а без файла теста отсутствует', () => {

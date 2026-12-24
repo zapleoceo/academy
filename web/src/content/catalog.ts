@@ -37,7 +37,7 @@ export function findLesson(catalog: CatalogModule[], id: string): CatalogLesson 
   return catalog.flatMap((module) => module.lessons).find((lesson) => lesson.id === id) ?? null;
 }
 
-/** Модуль, в котором этот урок последний и есть итоговый тест. */
+/** Модуль, в котором этот урок последний и есть открытый итоговый тест. */
 export function moduleEndingWith(catalog: CatalogModule[], lessonId: string): CatalogModule | null {
-  return catalog.find((module) => module.test && module.lessons.at(-1)?.id === lessonId) ?? null;
+  return catalog.find((module) => module.test?.load && module.lessons.at(-1)?.id === lessonId) ?? null;
 }

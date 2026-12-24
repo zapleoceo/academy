@@ -5,6 +5,7 @@ import type { LessonEntry, LessonSource } from '../content/types';
 import { href } from '../lib/route';
 import { isSafeUrl, Markdown } from '../ui/Markdown';
 import { Quiz } from '../ui/Quiz';
+import { Unavailable } from '../ui/Unavailable';
 import { useLoaded } from '../ui/useLoaded';
 import { MissingPage } from './MissingPage';
 
@@ -21,19 +22,11 @@ function ModuleTestLink({ module }: { module: CatalogModule }) {
 function UnavailableLesson({ lesson, after }: { lesson: CatalogLesson; after: ReactNode }) {
   const isPreparing = lesson.status === 'preparing';
   return (
-    <div className="page narrow">
-      <p className="overline">Урок {lesson.id}</p>
-      <h1>{lesson.title}</h1>
-      <p className="lead"><strong>{isPreparing ? 'Урок готовится.' : 'Урок пока закрыт.'}</strong>{' '}
-        {isPreparing ? 'Текст ещё не опубликован.' : 'Он откроется, когда на сайте появится вход.'}{' '}
-        Демо и калькуляторы уже работают.
-      </p>
-      <div className="actions">
-        <a className="button primary" href={href.demo}>Открыть демо</a>
-        <a className="button" href={href.calculators}>К калькуляторам</a>
-      </div>
+    <Unavailable overline={`Урок ${lesson.id}`} title={lesson.title}
+      reason={isPreparing ? 'Урок готовится.' : 'Урок пока закрыт.'}
+      details={isPreparing ? 'Текст ещё не опубликован.' : 'Он откроется, когда на сайте появится вход.'}>
       {after}
-    </div>
+    </Unavailable>
   );
 }
 

@@ -3,6 +3,7 @@ import { isPassed, type LessonResult } from '../content/progress';
 import type { ModuleTestEntry } from '../content/types';
 import { href } from '../lib/route';
 import { Quiz } from '../ui/Quiz';
+import { Unavailable } from '../ui/Unavailable';
 import { useLoaded } from '../ui/useLoaded';
 import { MissingPage } from './MissingPage';
 
@@ -11,22 +12,25 @@ const verdictFor = (passScore: number | null) => (result: LessonResult): string 
   return passScore === null ? 'Тест пройден.' : 'Зачёт: тест пройден.';
 };
 
+const titleOf = (module: CatalogModule): string => `Итоговый тест модуля ${module.id}`;
+
 interface TestProps {
   module: CatalogModule;
   test: ModuleTestEntry;
+  load: NonNullable<ModuleTestEntry['load']>;
   result: LessonResult | null;
   onComplete: (result: LessonResult) => void;
 }
 
-function ModuleTest({ module, test, result, onComplete }: TestProps) {
-  const loading = useLoaded(test.load);
+function ModuleTest({ module, test, load, result, onComplete }: TestProps) {
+  const loading = useLoaded(load);
   return (
     <div className="page narrow">
       <p className="overline">
         Модуль «{module.title}» · вопросов: {test.count}
         {result && ` · лучший результат: ${result.correct} из ${result.total}`}
       </p>
-      <h1>Итоговый тест модуля {module.id}</h1>
+      <h1>{titleOf(module)}</h1>
       <p className="lead">
         Ответь на все вопросы. Пояснение появится сразу после ответа.
         {test.passScore !== null && ` Для зачёта нужно верных ответов: ${test.passScore} из ${test.count}.`}
@@ -56,5 +60,12 @@ interface ModuleTestPageProps {
 export function ModuleTestPage({ moduleId, catalog, result, onComplete }: ModuleTestPageProps) {
   const module = catalog.find((item) => item.id === moduleId);
   if (!module?.test) return <MissingPage />;
-  return <ModuleTest module={module} test={module.test} result={result} onComplete={onComplete} />;
+  const { test } = module;
+  if (!test.load) {
+    return (
+      <Unavailable overline={`Модуль «${module.title}»`} title={titleOf(module)} reason="Тест пока закрыт."
+        details="Он откроется, когда на сайте появится вход и все уроки модуля." />
+    );
+  }
+  return <ModuleTest module={module} test={test} load={test.load} result={result} onComplete={onComplete} />;
 }
