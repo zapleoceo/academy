@@ -39,6 +39,15 @@ export interface ModuleTestEntry {
 export interface LessonContent {
   body: string;
   quiz: QuizQuestion[];
+  /** null, если картинки в content/images нет. */
+  image: LessonImage | null;
+}
+
+export interface LessonImage {
+  src: string;
+  alt: string;
+  width: number;
+  height: number;
 }
 
 export interface LessonEntry {

@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 420" stroke-linecap="round" stroke-linejoin="round">
+  <title>Журнал сделок на столе: пять строк с номерами сценариев от 101 до 105 и графы «номер», «план», «стоп», «итог», «что понял». На полях лежит монетка. Рядом экран: график обрывается знаком вопроса, под ним надпись «Учебный случайный сценарий · виртуальные деньги». За столом Артём с карандашом.</title>
+  <rect width="480" height="420" fill="#e3e7f5"/>
+  <!-- Артём -->
+  <g stroke="#1d2440" stroke-width="2.800">
+    <path d="M394 112V150H426V112" fill="#d99c76"/>
+    <path d="M391 132C366 138 354 150 352 172L350 220H472L468 172C466 150 454 138 429 132 420 146 400 146 391 132Z" fill="#2e46e6"/>
+    <path d="M391 132C386 137 386 142 389 146 400 156 420 156 431 146 434 142 434 137 429 132 420 146 400 146 391 132Z" fill="#2336bd"/>
+  </g>
+  <g transform="translate(410 78) scale(1.35)" stroke="#1d2440" stroke-width="2.100">
+    <path d="M-21-2C-27-4-28 9-20 10M21-2C27-4 28 9 20 10" fill="#e8b591"/>
+    <path d="M-21-12C-20-32 20-32 21-12L20 8C18 21 9 28 0 28-9 28-18 21-20 8Z" fill="#e8b591"/>
+    <path d="M-20 8C-18 21-9 28 0 28 9 28 18 21 20 8 15 14 10 11 0 11-10 11-15 14-20 8Z" fill="#d39f7e" stroke="none"/>
+    <path d="M-20 8C-18 21-9 28 0 28 9 28 18 21 20 8" fill="none"/>
+    <path d="M-22-2C-28-28-14-40 2-38 6-42 28-36 22-2 20-8 20-14 16-18 4-13-8-14-14-20-19-15-20-8-22-2Z" fill="#3a2a24"/>
+    <path d="M-14-7C-11-9-8-9-6-7M4-7C6-9 9-9 12-7M-2 2C-5 6-4 8 0 8" fill="none" stroke-width="1.900"/>
+    <path d="M-6 17C-2 18 2 18 5 16" fill="none"/>
+    <g fill="#1d2440" stroke="none"><circle cx="-10.500" cy="0" r="2.400"/><circle cx="6.500" cy="0" r="2.400"/></g>
+  </g>
+  <!-- стол -->
+  <path d="M-4 186H484V424H-4Z" fill="#e6c8a4" stroke="#1d2440" stroke-width="2.800"/>
+  <path d="M0 198H480" stroke="#d3ae84" stroke-width="3"/>
+  <!-- экран -->
+  <g stroke="#1d2440" stroke-width="2.800">
+    <path d="M150 176H200L206 196H144Z" fill="#8b93a8"/>
+    <rect x="16" y="12" width="320" height="168" rx="12" fill="#2b3350"/>
+    <rect x="25" y="21" width="302" height="150" rx="5" fill="#fff"/>
+  </g>
+  <path d="M34 48H318M34 78H318M34 108H318" stroke="#e3e5ea" stroke-width="2"/>
+  <g stroke-width="2.500" stroke="#0a7a52" fill="#0a7a52">
+    <path d="M46 66V105M41 76h10v20h-10zM90 60V100M85 68h10v22h-10zM134 66V106M129 78h10v20h-10zM156 51V90M151 60h10v18h-10zM200 56V91M195 64h10v16h-10z"/>
+  </g>
+  <g stroke-width="2.500" stroke="#b8372b" fill="#b8372b">
+    <path d="M68 67V102M63 76h10v14h-10zM112 58V105M107 68h10v30h-10zM178 48V89M173 60h10v20h-10zM222 54V96M217 64h10v20h-10z"/>
+  </g>
+  <path d="M242 30V116" stroke="#8b93a8" stroke-width="2.500" stroke-dasharray="4 7"/>
+  <g font-family="Onest,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" fill="#1d2440">
+    <text x="284" y="99" text-anchor="middle" font-size="66" font-weight="800" fill="#2e46e6">?</text>
+    <g font-size="18" font-weight="600" text-anchor="middle">
+      <text x="176" y="140">Учебный случайный сценарий ·</text>
+      <text x="176" y="161">виртуальные деньги</text>
+    </g>
+  </g>
+  <!-- журнал -->
+  <path d="M20 216H464V414H20Z" fill="#cba377"/>
+  <path d="M14 210H458V406H14Z" fill="#fffdf6" stroke="#1d2440" stroke-width="2.800"/>
+  <path d="M28 220H402V260H28Z" fill="#dfe5fb"/>
+  <g fill="none" stroke="#1d2440" stroke-width="2">
+    <path d="M28 220H402V396H28ZM28 260H402"/>
+    <path d="M28 287H402M28 314H402M28 341H402M28 368H402M94 220V396M150 220V396M246 220V396M302 220V396" stroke="#9aa3bd" stroke-width="1.800"/>
+  </g>
+  <g font-family="Onest,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif" fill="#1d2440" text-anchor="middle" font-size="17.500" font-weight="600">
+    <text x="61" y="246">номер</text><text x="122" y="246">план</text>
+    <text x="198" y="246">стоп</text>
+    <text x="274" y="246">итог</text><text x="352" y="246">что понял</text>
+    <g font-size="19" font-weight="700" fill="#2336bd"><text x="61" y="280">101</text><text x="61" y="307">102</text><text x="61" y="334">103</text><text x="61" y="361">104</text><text x="61" y="388">105</text></g>
+  </g>
+  <!-- записи от руки намеренно неразборчивы -->
+  <g fill="none" stroke="#5b6480" stroke-width="2.400">
+    <path d="M104 276c4-7 6-7 8 0s5 2 8-2 6-2 9 1 6 0 10-1M160 276c4-7 6-7 8 0s5 2 8-2 6-2 9 1 6 0 10-1 8-3 12 0 10 0 16-1M256 276c4-7 6-7 8 0s5 2 8-2 6-2 18 0M312 276c4-7 6-7 8 0s5 2 8-2 6-2 9 1 6 0 10-1 8-3 12 0 8 0 20-1"/>
+    <path d="M104 303c5-6 7-5 8 0s6 1 9-3 7 0 17 1M160 303c5-6 7-5 8 0s6 1 9-3 7 0 11 1 8-4 12-1 8 1 14 0M256 303c5-6 7-5 8 0s6 1 9-3 7 0 13 1M312 303c5-6 7-5 8 0s6 1 9-3 7 0 11 1 8-4 12-1 8 1 26 0"/>
+    <path d="M104 330c4-7 6-7 8 0s5 2 8-2 6-2 15 1M160 330c4-7 6-7 8 0s5 2 8-2 6-2 9 1 6 0 10-1 8-3 24 0M256 330c4-7 6-7 8 0s5 2 8-2 6-2 16 0M312 330c4-7 6-7 8 0s5 2 8-2 6-2 9 1 6 0 10-1 8-3 18 0"/>
+    <path d="M104 357c5-6 7-5 8 0s6 1 9-3 7 0 16 1M160 357c5-6 7-5 8 0s6 1 9-3 7 0 11 1 8-4 20-1M256 357c5-6 7-5 8 0s6 1 9-3 7 0 15 1M312 357c5-6 7-5 8 0s6 1 9-3 7 0 11 1 8-4 12-1 8 1 22 0"/>
+    <path d="M104 384c4-7 6-7 8 0s5 2 8-2 6-2 17 1M160 384c4-7 6-7 8 0s5 2 8-2 6-2 9 1 6 0 10-1 8-3 20 0M256 384c4-7 6-7 8 0s5 2 8-2 6-2 14 0M312 384c4-7 6-7 8 0s5 2 8-2 6-2 9 1 6 0 10-1 8-3 24 0"/>
+  </g>
+  <!-- монетка на полях -->
+  <ellipse cx="431" cy="374" rx="17" ry="17" fill="#c99a2e"/>
+  <circle cx="430" cy="371" r="17" fill="#f4c95a" stroke="#1d2440" stroke-width="2.400"/>
+  <circle cx="430" cy="371" r="11" fill="none" stroke="#b98a22" stroke-width="2.200"/>
+  <!-- рука с карандашом -->
+  <g fill="none">
+    <path d="M450.5 172 458 232 444 256" stroke="#1d2440" stroke-width="37"/>
+    <path d="M450.5 172 458 232 444 256" stroke="#2e46e6" stroke-width="31.5"/>
+    <circle cx="447" cy="166" r="19" fill="#2e46e6"/>
+  </g>
+  <g stroke="#1d2440" stroke-width="2.800">
+    <path d="M394 304 393.4 288.9 414.4 233.9 425.6 238.1 404.6 293.1Z" fill="#f0a35a"/>
+    <path d="M394 304 393.4 288.9 404.6 293.1Z" fill="#fbe7cf"/>
+    <path d="M428 256C418 258 410 266 407 276 405 283 410 287 415 284 413 291 419 295 424 291 432 291 442 284 448 272Z" fill="#e8b591"/>
+    <path d="M415 284 424 274" fill="none"/>
+    <path d="M424 250 452 270 446 279 418 259Z" fill="#2336bd"/>
+  </g>
+</svg>

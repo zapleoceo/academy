@@ -1,3 +1,4 @@
+import { readImage } from './image.ts';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import type { Plugin } from 'vite';
@@ -62,8 +63,10 @@ function indexModule(contentDir: string): string {
 function lessonModule(contentDir: string, id: string): string {
   const lesson = readLessons(contentDir).find((item) => item.meta.id === id);
   if (!lesson) throw new Error(`Урок ${id} не найден в content/lessons`);
+  if (!lesson.meta.open) throw new Error(`Урок ${id} закрыт`);
   const quiz = readQuiz(contentDir, id);
-  return `export const body = ${JSON.stringify(lesson.body)};\nexport const quiz = ${JSON.stringify(quiz)};`;
+  const image = `export const image = ${JSON.stringify(readImage(contentDir, id))};`;
+  return `${image}\nexport const body = ${JSON.stringify(lesson.body)};\nexport const quiz = ${JSON.stringify(quiz)};`;
 }
 
 function moduleTestModule(contentDir: string, module: string): string {
