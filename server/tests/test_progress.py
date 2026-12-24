@@ -1,0 +1,212 @@
+from __future__ import annotations
+
+import pytest
+from conftest import course, me
+
+from academy import progress
+from academy.courses import load_courses
+
+MATERIALS = "/api/courses/finance/materials"
+RIGHT, WRONG = [1, 1, 1], [0, 0, 1]
+
+
+def answer(browser, item, answers=RIGHT):
+    return browser.post(f"{MATERIALS}/{item}/answers", json={"answers": answers})
+
+
+def bring(browser, results, demo=None):
+    response = browser.post("/api/courses/finance/import", json={"results": results, "demo": demo})
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def qualify(academy, browser, start_lesson, version="v1"):
+    with academy.database.transaction() as db:
+        progress.record_qualification(
+            db, me(browser)["user"]["id"], load_courses(academy.settings.lessons)["finance"],
+            version=version, start_lesson=start_lesson, levels={"бюджет": "уверенно"},
+        )
+
+
+@pytest.mark.parametrize("item", ["0.1", "0.2", "module-0"])
+def test_guest_gets_nothing(academy, item):
+    guest = academy.browser()
+    assert guest.get(f"{MATERIALS}/{item}").status_code == 401
+    assert guest.post(f"{MATERIALS}/{item}/check", json={"question": 0, "option": 1}).status_code == 401
+    assert answer(guest, item).status_code == 401
+
+
+def test_closed_lesson_by_direct_request(academy):
+    browser = academy.member()
+    for item in ("0.2", "0.3", "module-0"):
+        for response in (
+            browser.get(f"{MATERIALS}/{item}"),
+            browser.post(f"{MATERIALS}/{item}/check", json={"question": 0, "option": 1}),
+            answer(browser, item),
+        ):
+            assert response.status_code == 403
+            assert "Текст" not in response.text and "СЕКРЕТ" not in response.text
+    assert course(browser)["open"] == ["0.1"]
+    assert course(browser)["results"] == {}
+
+
+def test_lessons_open_one_by_one(academy):
+    browser = academy.member()
+    assert answer(browser, "0.1").json()["course"]["open"] == ["0.1", "0.2"]
+    assert browser.get(f"{MATERIALS}/0.2").json()["body"] == "Текст 0.2"
+    # Прыжок через урок.
+    assert browser.get(f"{MATERIALS}/0.3").status_code == 403
+    answer(browser, "0.2")
+    assert answer(browser, "0.3").json()["course"]["open"] == ["0.1", "0.2", "0.3", "1.1", "module-0"]
+
+
+def test_failed_quiz_does_not_open_next_and_passed_stays_passed(academy):
+    browser = academy.member()
+    failed = answer(browser, "0.1", WRONG).json()
+    assert (failed["correct"], failed["total"], failed["passScore"]) == (1, 3, 2)
+    assert failed["course"]["open"] == ["0.1"]
+    answer(browser, "0.1")
+    again = answer(browser, "0.1", WRONG).json()["course"]
+    assert again["results"]["0.1"] == {"correct": 3, "total": 3, "passed": True}
+    assert "0.2" in again["open"]
+
+
+def test_answers_are_not_sent_with_lesson(academy):
+    browser = academy.member()
+    response = browser.get(f"{MATERIALS}/0.1")
+    assert response.json()["quiz"][0] == {"question": "В?", "options": ["а", "б"]}
+    assert "СЕКРЕТ" not in response.text
+    check = browser.post(f"{MATERIALS}/0.1/check", json={"question": 0, "option": 0})
+    assert check.json() == {"correct": 1, "explanation": "СЕКРЕТ нет"}
+    # Проверка отдельного ответа ничего не засчитывает.
+    assert course(browser)["results"] == {}
+
+
+def test_strange_answers(academy):
+    browser = academy.member()
+    assert answer(browser, "0.1", [1]).status_code == 409
+    assert answer(browser, "0.1", [-1, 1, 1]).status_code == 422
+    assert answer(browser, "0.1", ["1", 1, 1]).status_code == 422
+    assert browser.post(f"{MATERIALS}/0.1/check", json={"question": 9, "option": 0}).status_code == 404
+    assert browser.get(f"{MATERIALS}/9.9").status_code == 404
+    assert browser.get("/api/courses/other/materials/0.1").status_code == 404
+
+
+def test_qualification_opens_everything_up_to_its_lesson(academy):
+    browser = academy.member()
+    qualify(academy, browser, "1.1")
+    state = course(browser)
+    assert state["open"] == ["0.1", "0.2", "0.3", "1.1", "module-0"]
+    assert state["qualification"]["startLesson"] == "1.1"
+    assert state["qualification"]["version"] == "v1"
+    assert state["qualification"]["levels"] == {"бюджет": "уверенно"}
+    assert state["qualification"]["takenAt"] > 0
+    assert browser.get(f"{MATERIALS}/1.2").status_code == 403
+    assert "1.2" in answer(browser, "1.1").json()["course"]["open"]
+
+
+def test_lower_qualification_keeps_passed_lessons(academy):
+    browser = academy.member()
+    qualify(academy, browser, "1.1")
+    answer(browser, "1.1")
+    qualify(academy, browser, "0.1", "v2")
+    assert course(browser)["open"] == ["0.1", "1.1", "1.2"]
+
+
+def test_qualification_must_name_existing_lesson(academy):
+    with pytest.raises(ValueError, match="9.9"):
+        qualify(academy, academy.member(), "9.9")
+
+
+def test_student_cannot_set_own_level(academy):
+    """Ни один адрес, меняющий данные, не принимает уровень или зачёт."""
+    browser = academy.member()
+    for path in ("qualification", "placement", "results/0.1"):
+        for method in ("POST", "PUT", "PATCH"):
+            response = browser.request(method, f"/api/courses/finance/{path}", json={"startLesson": "1.2"})
+            assert response.status_code == 404
+    forged = {"results": {"0.1": {"correct": 3, "total": 3, "passed": True}}, "demo": None}
+    assert browser.post("/api/courses/finance/import", json=forged).status_code == 422
+    assert course(browser)["open"] == ["0.1"]
+
+
+def test_browser_score_is_kept_but_opens_nothing(academy):
+    browser = academy.member()
+    score = {"correct": 3, "total": 3}
+    bring(browser, {"0.1": score, "0.2": score, "1.1": score, "module-0": {"correct": 5, "total": 5}})
+    state = course(browser)
+    assert state["open"] == ["0.1"]
+    assert state["results"]["1.1"] == {**score, "passed": False}
+    assert len(state["results"]) == 4
+
+
+def test_browser_answers_are_checked_by_server(academy):
+    honest, forger, jumper = academy.member("1"), academy.member("2"), academy.member("3")
+    bring(honest, {"0.1": {"correct": 3, "total": 3, "answers": RIGHT}})
+    assert course(honest)["open"] == ["0.1", "0.2"]
+    bring(forger, {"0.1": {"correct": 3, "total": 3, "answers": WRONG}})
+    assert course(forger)["open"] == ["0.1"]
+    bring(jumper, {"0.3": {"correct": 3, "total": 3, "answers": RIGHT}})
+    assert course(jumper)["open"] == ["0.1"]
+
+
+def test_import_is_safe_to_repeat_and_never_worsens(academy):
+    browser = academy.member()
+    answer(browser, "0.1")
+    account = {"balance": 9000.5, "deals": 2, "profitable": 1, "playedSeeds": [1, 2]}
+    data = {"0.1": {"correct": 0, "total": 3}, "7.5": {"correct": 2, "total": 3}}
+    assert bring(browser, data, account) == {"demoTaken": True}
+    before = me(browser)
+    assert before["demo"] == {"version": 1, "account": account}
+    assert before["courses"]["finance"]["results"]["0.1"] == {"correct": 3, "total": 3, "passed": True}
+    assert bring(browser, data, {**account, "balance": 1}) == {"demoTaken": False}
+    assert me(browser) == before
+
+
+def test_progress_is_private(academy):
+    first, second = academy.member("1"), academy.member("2")
+    answer(first, "0.1")
+    assert course(second)["results"] == {}
+
+
+def test_demo_conflict_returns_fresh_account(academy):
+    phone, laptop = academy.member("1"), academy.member("1")
+    account = {"balance": 100, "deals": 0, "profitable": 0, "playedSeeds": []}
+    assert phone.put("/api/demo", json={"version": 0, "account": account}).json()["version"] == 1
+    assert phone.put("/api/demo", json={"version": 1, "account": {**account, "balance": 50}}).json()["version"] == 2
+    stale = laptop.put("/api/demo", json={"version": 1, "account": account})
+    assert stale.status_code == 409
+    assert stale.json() == {"version": 2, "account": {**account, "balance": 50}}
+
+
+@pytest.mark.parametrize(
+    "change", [{"balance": -1}, {"balance": "много"}, {"profitable": 5}, {"playedSeeds": [0.5]}, {"extra": 1}]
+)
+def test_broken_demo_is_rejected(academy, change):
+    account = {"balance": 100, "deals": 1, "profitable": 0, "playedSeeds": [], **change}
+    assert academy.member().put("/api/demo", json={"version": 0, "account": account}).status_code == 422
+
+
+def test_merge_keeps_best_of_both(academy):
+    google, telegram = academy.member("1", "google"), academy.member("9", "telegram")
+    answer(google, "0.1", WRONG)
+    answer(telegram, "0.1")
+    qualify(academy, telegram, "0.3")
+    few = {"balance": 1, "deals": 1, "profitable": 0, "playedSeeds": [1]}
+    many = {"balance": 2, "deals": 5, "profitable": 0, "playedSeeds": [2]}
+    google.put("/api/demo", json={"version": 0, "account": few})
+    telegram.put("/api/demo", json={"version": 0, "account": many})
+    academy.login(google, "9", "telegram", link=True)
+    assert google.post("/api/account/merge").status_code == 204
+    state = me(google)
+    assert state["demo"]["account"] == many
+    assert state["courses"]["finance"]["results"]["0.1"] == {"correct": 3, "total": 3, "passed": True}
+    assert state["courses"]["finance"]["qualification"]["startLesson"] == "0.3"
+
+
+def test_personal_answers_are_not_cached(academy):
+    assert academy.member().get("/api/me").headers["cache-control"] == "no-store"
+
+
+def test_health(academy):
+    assert academy.browser().get("/api/health").json() == {"status": "ok"}

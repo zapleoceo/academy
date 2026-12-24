@@ -1,23 +1,33 @@
 import type { CatalogLesson, CatalogModule } from '../content/catalog';
+import { lessonPassScore } from '../content/plan';
 import { isPassed, moduleTestKey, type LessonResult, type Progress } from '../content/progress';
 import type { ModuleTestEntry } from '../content/types';
 import { href } from '../lib/route';
-import { LOCKED_NOTE } from '../ui/Unavailable';
+import { useLockedNote } from '../ui/Unavailable';
 
-function describe({ id, status, entry }: CatalogLesson, progress: Progress): string {
-  const result = progress[id];
+/** Счёт из браузера виден, но уроков не открывает, пока сервер не проверил ответы. */
+function scoreNote(result: LessonResult, passScore: number): string {
+  const score = `${result.correct} из ${result.total}`;
+  if (isPassed(result, passScore)) return `Пройден, верно ${score}`;
+  return result.correct >= passScore ? `Верно ${score}, ответь ещё раз для зачёта` : `Верно ${score}, нужно ${passScore}`;
+}
+
+function describe({ status, entry }: CatalogLesson, result: LessonResult | undefined, lockedNote: string): string {
   if (status === 'preparing') return 'Урок готовится';
-  if (status === 'locked') return LOCKED_NOTE;
-  if (result) return `Пройден, верно ${result.correct} из ${result.total}`;
+  if (status === 'locked') return lockedNote;
+  if (result) return scoreNote(result, lessonPassScore(result.total));
   return entry?.meta.minutes ? `${entry.meta.minutes} мин` : 'Можно читать';
 }
 
 function LessonRow({ lesson, progress }: { lesson: CatalogLesson; progress: Progress }) {
+  const lockedNote = useLockedNote();
+  const result = progress[lesson.id];
+  const isDone = result !== undefined && isPassed(result, lessonPassScore(result.total));
   const content = (
     <>
       <span className="row-id">{lesson.id}</span>
       <span className="row-title">{lesson.title}</span>
-      <span className="row-note" data-done={Boolean(progress[lesson.id])}>{describe(lesson, progress)}</span>
+      <span className="row-note" data-done={isDone}>{describe(lesson, result, lockedNote)}</span>
     </>
   );
   return (
@@ -29,21 +39,20 @@ function LessonRow({ lesson, progress }: { lesson: CatalogLesson; progress: Prog
   );
 }
 
-function testNote({ load, count, passScore }: ModuleTestEntry, result: LessonResult | undefined): string {
-  if (!load) return LOCKED_NOTE;
-  if (!result) return `Вопросов: ${count}`;
-  const score = `верно ${result.correct} из ${result.total}`;
-  return isPassed(result, passScore) ? `Пройден, ${score}` : `Верно ${result.correct} из ${result.total}, нужно ${passScore}`;
+function testNote({ load, count, passScore }: ModuleTestEntry, result: LessonResult | undefined, lockedNote: string): string {
+  if (!load) return lockedNote;
+  return result ? scoreNote(result, passScore) : `Вопросов: ${count}`;
 }
 
 function TestRow({ test, progress }: { test: ModuleTestEntry; progress: Progress }) {
+  const lockedNote = useLockedNote();
   const result = progress[moduleTestKey(test.module)];
   const isDone = test.load !== null && result !== undefined && isPassed(result, test.passScore);
   const content = (
     <>
       <span className="row-id" aria-hidden="true">★</span>
       <span className="row-title">Итоговый тест модуля</span>
-      <span className="row-note" data-done={isDone}>{testNote(test, result)}</span>
+      <span className="row-note" data-done={isDone}>{testNote(test, result, lockedNote)}</span>
     </>
   );
   return (

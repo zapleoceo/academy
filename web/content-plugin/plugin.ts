@@ -53,10 +53,13 @@ export function readModuleTests(contentDir: string) {
   });
 }
 
+/** В публичную сборку от закрытого урока попадает только то, что видно в списке. */
+const publicMeta = (meta: LessonMeta): LessonMeta => (meta.open ? meta : { ...meta, goal: '', task: '', sources: [] });
+
 function indexModule(contentDir: string): string {
   const entries = readLessons(contentDir).map(({ meta }) => {
     const load = meta.open ? `() => import(${JSON.stringify(LESSON + meta.id)})` : 'null';
-    return `{ meta: ${JSON.stringify(meta)}, load: ${load} }`;
+    return `{ meta: ${JSON.stringify(publicMeta(meta))}, load: ${load} }`;
   });
   const tests = readModuleTests(contentDir).map(({ module, open, questions, passScore }) => {
     const meta = JSON.stringify({ module, count: questions.length, passScore });

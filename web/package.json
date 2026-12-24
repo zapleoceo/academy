@@ -8,6 +8,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "build": "tsc --noEmit && vite build",
+    "export": "node content-plugin/export.ts ../content",
     "preview": "vite preview"
   },
   "dependencies": {
