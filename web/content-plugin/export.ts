@@ -1,0 +1,32 @@
+/** Готовит уроки для сервера: node content-plugin/export.ts <каталог content> <файл>. В публичную сборку файл не входит. */
+import { writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { lessonPassScore, PLAN } from '../src/content/plan.ts';
+import { readImage } from './image.ts';
+import { readLessons, readModuleTests, readQuiz } from './plugin.ts';
+
+export function exportCourse(contentDir: string) {
+  const byId = new Map(readLessons(contentDir).map((lesson) => [lesson.meta.id, lesson]));
+  // Порядок программы и есть порядок прохождения.
+  const lessons = PLAN.flatMap((module) => module.lessons).flatMap(([id]) => {
+    const lesson = byId.get(id);
+    if (!lesson) return [];
+    const quiz = readQuiz(contentDir, id);
+    if (quiz.length === 0) throw new Error(`Урок ${id}: без вопросов его нельзя пройти, и следующий не откроется`);
+    return [{ id, ...lesson, image: readImage(contentDir, id), quiz, passScore: lessonPassScore(quiz.length) }];
+  });
+  const tests = readModuleTests(contentDir).flatMap(({ module, questions, passScore }) => {
+    const planned = PLAN.find((item) => item.id === module)?.lessons ?? [];
+    const lastLesson = planned.at(-1)?.[0];
+    const isComplete = lastLesson !== undefined && planned.every(([id]) => byId.has(id));
+    return isComplete ? [{ id: `module-${module}`, lastLesson, quiz: questions, passScore }] : [];
+  });
+  return { lessons, tests };
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const [contentDir, target] = process.argv.slice(2);
+  if (!contentDir || !target) throw new Error('Нужны два пути: каталог content и файл результата');
+  writeFileSync(target, JSON.stringify({ finance: exportCourse(contentDir) }));
+}

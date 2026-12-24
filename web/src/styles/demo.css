@@ -46,6 +46,7 @@
 
 .market {
   padding: 1rem;
+  border: var(--stroke);
   border-radius: var(--radius);
   background: var(--surface);
 }
@@ -86,7 +87,7 @@
 }
 
 .chart .grid {
-  stroke: #e8e8e2;
+  stroke: #dfe3f0;
 }
 
 .chart .tick {
@@ -238,7 +239,7 @@
   margin-top: 0.375rem;
   padding: 4px;
   border-radius: 12px;
-  background: #e2e3de;
+  background: var(--sky);
 }
 
 .segmented label {
@@ -265,7 +266,7 @@
 .segmented label:has(:checked) {
   background: var(--surface);
   color: var(--accent-dark);
-  box-shadow: 0 1px 3px rgb(13 17 23 / 0.18);
+  box-shadow: 0 1px 3px rgb(29 36 64 / 0.3);
 }
 
 .segmented label:has(:focus-visible) {
@@ -279,10 +280,7 @@
 
 .panel .net {
   margin-top: 0.25rem;
-  font-size: 2.5rem;
-  font-weight: 650;
-  line-height: 1.15;
-  letter-spacing: -0.03em;
+  font: 400 2.25rem/1.15 var(--display);
   font-variant-numeric: tabular-nums;
   animation: appear var(--slow) ease-out;
 }

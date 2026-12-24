@@ -1,0 +1,30 @@
+[project]
+name = "academy-server"
+version = "0.1.0"
+description = "Вход и учётные записи академии «Шаг к рынку»"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi>=0.121",
+  "httpx>=0.28",
+  "pyjwt[crypto]>=2.10",
+  "uvicorn>=0.34",
+]
+
+[dependency-groups]
+dev = ["mypy", "pytest", "ruff"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["B", "E", "F", "I", "S", "SIM", "UP"]
+per-file-ignores = { "tests/*" = ["S"] }
+
+[tool.mypy]
+strict = true
+packages = ["academy"]

@@ -1,0 +1,128 @@
+import type { Mood } from '../art/moods';
+import type { ThingName } from '../art/Thing';
+
+interface StepBase {
+  title: string;
+  /** Реплика ведущего, до 45 слов. Она же текст будущего видео. */
+  say: string;
+  /** Адрес ролика с ведущим. Пока его нет, ведущий нарисован. */
+  video?: string;
+}
+
+export interface GuessStep extends StepBase {
+  kind: 'guess';
+  label: string;
+  thing: ThingName;
+  answer: number;
+  /** Насколько можно ошибиться, чтобы услышать «почти точно». */
+  near: number;
+  max: number;
+  step: number;
+  initial: number;
+  /** Сколько тенге в одной монете столбика. */
+  coin: number;
+  less: string;
+  more: string;
+  close: string;
+}
+
+export interface MarkStep extends StepBase {
+  kind: 'mark';
+  items: { text: string; note: string; thing: ThingName; isRight: boolean }[];
+  after: string;
+}
+
+export interface SortStep extends StepBase {
+  kind: 'sort';
+  bins: string[];
+  /** amount: сумма, которая складывается в итог корзины. */
+  items: { text: string; bin: number; thing: ThingName; amount?: number }[];
+  after: string;
+}
+
+export interface Vessel {
+  label: string;
+  /** Уровень равен base + per × положение ползунка. */
+  base: number;
+  per: number;
+  color: 'coffee' | 'gold' | 'coral' | 'ink';
+}
+
+export interface SimulateStep extends StepBase {
+  kind: 'simulate';
+  control: { label: string; unit: string; max: number; step: number; initial: number };
+  vessels: Vessel[];
+  /** Сумма, при которой банка полна. */
+  top: number;
+  line?: { label: string; value: number };
+  preset: { label: string; value: number };
+  after: string;
+}
+
+export interface ChoiceOption {
+  text: string;
+  isRight: boolean;
+  mood: Mood;
+  /** Номера строк блокнота, которые останутся после этого решения. */
+  keeps: number[];
+  reply: string;
+}
+
+export interface ChoiceStep extends StepBase {
+  kind: 'choice';
+  board: { title: string; lines: string[] };
+  options: ChoiceOption[];
+  after: string;
+}
+
+export interface OrderStep extends StepBase {
+  kind: 'order';
+  /** Уже в верном порядке; на экране они перемешаны. */
+  items: { text: string; note: string; module: string }[];
+  wrong: string;
+  after: string;
+}
+
+export interface JournalStep extends StepBase {
+  kind: 'journal';
+  methods: { text: string; note: string; thing: ThingName }[];
+}
+
+export interface GoalStep extends StepBase {
+  kind: 'goal';
+  start: string;
+  goals: { text: string; note: string; thing: ThingName }[];
+}
+
+export interface FormulaStep extends StepBase {
+  kind: 'formula';
+  result: string;
+  fields: { key: string; label: string; sign: 1 | -1 }[];
+  presets: { label: string; values: number[] }[];
+  /** Дальше только после всех готовых примеров. */
+  isEveryPreset?: boolean;
+  /** Отрицательный результат означает ноль. */
+  isFloored: boolean;
+  plus: string;
+  zero: string;
+  minus: string;
+}
+
+/** Вопросы берутся из content/quiz/N.json. */
+export interface CheckStep extends StepBase {
+  kind: 'check';
+}
+
+export interface FinishStep extends StepBase {
+  kind: 'finish';
+  facts: { value: string; text: string }[];
+  reminder?: { days: number; title: string; text: string };
+}
+
+export type Step =
+  | GuessStep | MarkStep | SortStep | SimulateStep | ChoiceStep | OrderStep
+  | JournalStep | GoalStep | FormulaStep | CheckStep | FinishStep;
+
+export const STEP_KINDS: readonly Step['kind'][] = [
+  'guess', 'mark', 'sort', 'simulate', 'choice', 'order', 'journal', 'goal', 'formula', 'check', 'finish',
+];

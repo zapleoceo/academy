@@ -1,0 +1,124 @@
+.artem,
+.chek,
+.thing {
+  display: block;
+  overflow: visible;
+}
+
+.artem {
+  width: 100%;
+  height: auto;
+}
+
+.artem-head {
+  transform-origin: 0 30px;
+  animation: nod 5s ease-in-out infinite;
+}
+
+.artem-leg {
+  transform-origin: 0 122px;
+}
+
+.artem[data-walking='true'] {
+  animation: walk-in 1.6s 900ms ease-out backwards;
+}
+
+.artem[data-walking='true'] .artem-leg {
+  animation: stride 400ms 900ms ease-in-out 4 alternate;
+}
+
+.artem[data-walking='true'] .artem-leg.second {
+  animation-direction: alternate-reverse;
+}
+
+@keyframes nod {
+  0%, 72%, 100% { transform: none; }
+  80% { transform: rotate(3deg); }
+  90% { transform: rotate(-2deg); }
+}
+
+@keyframes walk-in {
+  from { translate: -90px 0; }
+}
+
+@keyframes stride {
+  from { transform: rotate(15deg); }
+  to { transform: rotate(-15deg); }
+}
+
+.chek {
+  width: 100%;
+  height: auto;
+}
+
+.chek-body { fill: var(--blue); }
+.chek-drawer { fill: var(--blue-dark); }
+.chek-sleeve { stroke: var(--blue); }
+
+.district-2 .chek-body { fill: var(--coral); }
+.district-2 .chek-drawer { fill: #c8481f; }
+.district-2 .chek-sleeve { stroke: var(--coral); }
+
+.chek-pupils {
+  transform: translate(var(--look-x, 0), var(--look-y, 0));
+  transition: transform 90ms linear;
+}
+
+.chek-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: blink 4.6s infinite;
+}
+
+.chek-head {
+  transform-origin: 0 20px;
+  animation: breathe 3.8s ease-in-out infinite;
+}
+
+.chek[data-mood='happy'] .chek-head { animation: hop 520ms var(--bounce); }
+.chek[data-mood='sad'] .chek-head { transform: rotate(-3deg) translateY(4px); animation: none; }
+.chek[data-mood='think'] .chek-head { transform: rotate(4deg); animation: none; }
+
+.chek-arm {
+  transform-origin: -120px 72px;
+}
+
+.chek[data-mood='happy'] .chek-arm,
+.chek[data-mood='wow'] .chek-arm {
+  animation: wave 360ms ease-in-out 4 alternate;
+}
+
+.chek-mouth {
+  transform-origin: 0 -22px;
+}
+
+.chek[data-talking='true'] .chek-mouth {
+  animation: talk 210ms ease-in-out infinite alternate;
+}
+
+@keyframes blink {
+  0%, 94%, 100% { transform: none; }
+  97% { transform: scaleY(0.08); }
+}
+
+@keyframes breathe {
+  50% { transform: translateY(-4px); }
+}
+
+@keyframes hop {
+  0% { transform: none; }
+  40% { transform: translateY(-20px) rotate(-3deg); }
+}
+
+@keyframes wave {
+  to { transform: rotate(13deg); }
+}
+
+@keyframes talk {
+  to { transform: scaleY(0.35); }
+}
+
+.thing {
+  width: 64px;
+  height: 64px;
+}

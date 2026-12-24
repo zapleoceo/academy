@@ -13,6 +13,7 @@ from typing import Any
 
 LESSONS_IN_MODULE = {0: 3, 1: 6, 2: 6, 6: 6, 7: 5}
 MODULE_PASS_SCORE = 4
+MAX_SAY_WORDS = 45
 OPEN_LESSON = "0.1"
 MIN_WORDS, MAX_WORDS = 600, 900
 TEXT_FIELDS = ("id", "title", "goal", "image_brief", "task")
@@ -177,6 +178,27 @@ def check_quiz(path: Path, quiz_id: str, count: int, pass_score: int | None) -> 
     return errors + check_text("\n".join(texts), data["checks"], data.get("scam_examples", []))
 
 
+def strings(value: Any) -> list[str]:
+    if isinstance(value, dict):
+        return [text for item in value.values() for text in strings(item)]
+    if isinstance(value, list):
+        return [text for item in value for text in strings(item)]
+    return [value] if isinstance(value, str) else []
+
+
+def check_steps(path: Path) -> list[str]:
+    """Ведущий говорит коротко, а равенства и формулировки проверяются как в уроке."""
+    steps = json.loads(path.read_text(encoding="utf-8")).get("steps")
+    if not isinstance(steps, list) or not steps:
+        return ["нужен непустой список steps"]
+    errors = [
+        f"шаг {number}: в реплике {words} слов, нужно не больше {MAX_SAY_WORDS}"
+        for number, step in enumerate(steps, 1)
+        if (words := len(re.findall(r"\w+(?:[-.,]\w+)*", join_digits(step.get("say", ""))))) > MAX_SAY_WORDS
+    ]
+    return errors + check_text("\n".join(strings(steps)), [], [])
+
+
 def check_image(path: Path, lessons_dir: Path) -> list[str]:
     if path.suffix != ".svg" or not (lessons_dir / f"{path.stem}.md").is_file():
         return ["картинка без урока: имя должно быть <номер урока>.svg"]
@@ -206,6 +228,8 @@ def main() -> int:
     quizzes = [(i, 3, None) for i in lessons]
     quizzes += [(f"module-{module}", 5, MODULE_PASS_SCORE) for module in LESSONS_IN_MODULE]
     results += [run(root / "quiz" / f"{name}.json", check_quiz, name, *rest) for name, *rest in quizzes]
+    steps = sorted((root / "steps").glob("*.json"))
+    results += [run(path, check_steps) for path in steps]
     images = sorted((root / "images").iterdir()) if (root / "images").is_dir() else []
     results += [run(path, check_image, root / "lessons") for path in images]
     print(f"Итог: {sum(results)} из {len(results)} файлов без ошибок")

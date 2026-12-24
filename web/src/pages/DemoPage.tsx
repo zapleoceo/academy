@@ -1,8 +1,9 @@
+import '../styles/demo.css';
 import { useCallback, useEffect, useState } from 'react';
 import { formatMoney, plural } from '../lib/number';
 import { href } from '../lib/route';
-import { browserStore } from '../lib/storage';
-import { loadAccount, newAccount, saveAccount, type Account } from '../sim/account';
+import type { AccountChange, DemoVault } from '../account/demoVault';
+import { newAccount, type Account } from '../sim/account';
 import type { OrderResult } from '../sim/order';
 import { parseSeed, randomSeed } from '../sim/scenario';
 import { openSession, revealAccount, settleOrder } from '../sim/session';
@@ -30,9 +31,10 @@ function AccountHistory({ account, onReset }: { account: Account; onReset: () =>
   );
 }
 
-export function DemoPage({ rawSeed }: { rawSeed: string | null }) {
+export function DemoPage({ rawSeed, vault }: { rawSeed: string | null; vault: DemoVault }) {
   const seed = rawSeed === null ? null : parseSeed(rawSeed);
-  const [session, setSession] = useState(() => openSession(loadAccount(browserStore)));
+  const [session, setSession] = useState(() => openSession(vault.current));
+  const [hasSaveFailed, setSaveFailed] = useState(false);
   const [resetCount, setResetCount] = useState(0);
 
   useEffect(() => {
@@ -45,16 +47,31 @@ export function DemoPage({ rawSeed }: { rawSeed: string | null }) {
   // Ушёл из сценария до последней свечи: показ окончен, счёт на экране догоняет настоящий.
   useEffect(() => reveal, [seed, reveal]);
 
+  const save = async (change?: AccountChange): Promise<void> => {
+    try {
+      const saved = await vault.save(change);
+      // Счёт мог измениться на другом устройстве; на экране он обновится после последней свечи.
+      setSession((current) => {
+        if (JSON.stringify(current.account) === JSON.stringify(saved)) return current;
+        return { account: saved, shown: current.shown === current.account ? saved : current.shown };
+      });
+      setSaveFailed(false);
+    } catch (error) {
+      console.error('Демосчёт не сохранён', error);
+      setSaveFailed(true);
+    }
+  };
+
   const settle = (playedSeed: number, result: OrderResult): void => {
-    const next = settleOrder(session, playedSeed, result);
+    const change: AccountChange = (account) => settleOrder(openSession(account), playedSeed, result).account;
     // Сохраняем до показа: закрытая на середине вкладка не отменяет убыток.
-    saveAccount(browserStore, next.account);
-    setSession(next);
+    void save(change);
+    setSession((current) => ({ ...current, account: change(current.account) }));
   };
 
   const resetAccount = (): void => {
     const fresh = newAccount();
-    saveAccount(browserStore, fresh);
+    void save(() => fresh);
     setSession(openSession(fresh));
     setResetCount((count) => count + 1);
   };
@@ -66,6 +83,12 @@ export function DemoPage({ rawSeed }: { rawSeed: string | null }) {
         <p><span className="muted">Счёт</span> <strong data-testid="balance">{formatMoney(session.shown.balance)}</strong></p>
         <p className="demo-label">Учебный случайный сценарий · виртуальные деньги</p>
       </div>
+      {hasSaveFailed && (
+        <p className="notice" role="alert">
+          Последнее изменение счёта не сохранено на сервере.{' '}
+          <button type="button" className="link-button" onClick={() => void save()}>Сохранить ещё раз</button>
+        </p>
+      )}
       {seed !== null && (
         <>
           <ScenarioPlayer key={`${seed}-${resetCount}`} seed={seed} account={session.account} onSettle={settle} onReveal={reveal}

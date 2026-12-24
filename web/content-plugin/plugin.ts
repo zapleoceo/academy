@@ -1,4 +1,5 @@
 import { readImage } from './image.ts';
+import { readSteps, stepIds } from './steps.ts';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import type { Plugin } from 'vite';
@@ -9,6 +10,10 @@ import { lessonIdFromName, parseLesson, parseModuleQuiz, parseQuiz } from './par
 const INDEX = 'virtual:academy-content';
 const LESSON = 'virtual:academy-lesson/';
 const MODULE_TEST = 'virtual:academy-module-test/';
+/** Интерактивный урок: шаги и вопросы. */
+const SCENE = 'virtual:academy-scene/';
+/** Полный текст урока, у которого есть интерактив. */
+const TEXT = 'virtual:academy-text/';
 
 interface LoadedLesson {
   meta: LessonMeta;
@@ -36,7 +41,8 @@ export function readQuiz(contentDir: string, id: string): QuizQuestion[] {
 }
 
 export function readModuleTests(contentDir: string) {
-  const openLessons = new Set(readLessons(contentDir).filter(({ meta }) => meta.open).map(({ meta }) => meta.id));
+  const playable = stepIds(contentDir);
+  const openLessons = new Set(readLessons(contentDir).filter(({ meta }) => meta.open || playable.includes(meta.id)).map(({ meta }) => meta.id));
   const dir = join(contentDir, 'quiz');
   if (!existsSync(dir)) return [];
   return readdirSync(dir).flatMap((name) => {
@@ -47,26 +53,42 @@ export function readModuleTests(contentDir: string) {
   });
 }
 
+/** В публичную сборку от закрытого урока попадает только то, что видно в списке. */
+const publicMeta = (meta: LessonMeta): LessonMeta => (meta.open ? meta : { ...meta, goal: '', task: '', sources: [] });
+
 function indexModule(contentDir: string): string {
   const entries = readLessons(contentDir).map(({ meta }) => {
     const load = meta.open ? `() => import(${JSON.stringify(LESSON + meta.id)})` : 'null';
-    return `{ meta: ${JSON.stringify(meta)}, load: ${load} }`;
+    return `{ meta: ${JSON.stringify(publicMeta(meta))}, load: ${load} }`;
   });
   const tests = readModuleTests(contentDir).map(({ module, open, questions, passScore }) => {
     const meta = JSON.stringify({ module, count: questions.length, passScore });
     const load = open ? `() => import(${JSON.stringify(MODULE_TEST + module)})` : 'null';
     return `{ ...${meta}, load: ${load} }`;
   });
-  return `export const lessons = [${entries.join(',\n')}];\nexport const moduleTests = [${tests.join(',\n')}];`;
+  const loaders = (prefix: string): string =>
+    stepIds(contentDir).map((id) => `${JSON.stringify(id)}: () => import(${JSON.stringify(prefix + id)})`).join(',\n');
+  return [
+    `export const lessons = [${entries.join(',\n')}];`,
+    `export const moduleTests = [${tests.join(',\n')}];`,
+    `export const scenes = {${loaders(SCENE)}};`,
+    `export const texts = {${loaders(TEXT)}};`,
+  ].join('\n');
+}
+
+function sceneModule(contentDir: string, id: string): string {
+  const quiz = readQuiz(contentDir, id);
+  if (quiz.length === 0) throw new Error(`Урок ${id}: интерактиву нужны вопросы в content/quiz`);
+  return `export const steps = ${JSON.stringify(readSteps(contentDir, id))};\nexport const quiz = ${JSON.stringify(quiz)};`;
 }
 
 function lessonModule(contentDir: string, id: string): string {
   const lesson = readLessons(contentDir).find((item) => item.meta.id === id);
   if (!lesson) throw new Error(`Урок ${id} не найден в content/lessons`);
-  if (!lesson.meta.open) throw new Error(`Урок ${id} закрыт`);
+  if (!lesson.meta.open && !stepIds(contentDir).includes(id)) throw new Error(`Урок ${id} закрыт`);
   const quiz = readQuiz(contentDir, id);
   const image = `export const image = ${JSON.stringify(readImage(contentDir, id))};`;
-  return `${image}\nexport const body = ${JSON.stringify(lesson.body)};\nexport const quiz = ${JSON.stringify(quiz)};`;
+  return `${image}\nexport const meta = ${JSON.stringify(lesson.meta)};\nexport const body = ${JSON.stringify(lesson.body)};\nexport const quiz = ${JSON.stringify(quiz)};`;
 }
 
 function moduleTestModule(contentDir: string, module: string): string {
@@ -79,10 +101,12 @@ function moduleTestModule(contentDir: string, module: string): string {
 export function academyContent(contentDir: string): Plugin {
   return {
     name: 'academy-content',
-    resolveId: (id) => (id === INDEX || id.startsWith(LESSON) || id.startsWith(MODULE_TEST) ? `\0${id}` : null),
+    resolveId: (id) => ([INDEX, LESSON, MODULE_TEST, SCENE, TEXT].some((prefix) => id.startsWith(prefix)) ? `\0${id}` : null),
     load(id) {
       if (id === `\0${INDEX}`) return indexModule(contentDir);
       if (id.startsWith(`\0${LESSON}`)) return lessonModule(contentDir, id.slice(LESSON.length + 1));
+      if (id.startsWith(`\0${TEXT}`)) return lessonModule(contentDir, id.slice(TEXT.length + 1));
+      if (id.startsWith(`\0${SCENE}`)) return sceneModule(contentDir, id.slice(SCENE.length + 1));
       if (id.startsWith(`\0${MODULE_TEST}`)) return moduleTestModule(contentDir, id.slice(MODULE_TEST.length + 1));
       return null;
     },

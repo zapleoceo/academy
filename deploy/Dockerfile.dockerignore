@@ -1,0 +1,9 @@
+*
+!content
+!server/requirements.txt
+!server/academy
+!web/package.json
+!web/package-lock.json
+!web/content-plugin
+!web/src/content
+**/__pycache__

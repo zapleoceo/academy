@@ -1,7 +1,7 @@
 import { PLAN } from './plan';
 import type { LessonEntry, ModuleTestEntry } from './types';
 
-/** Готов к чтению · ждёт появления входа · текста ещё нет. */
+/** Можно читать · закрыт для этого ученика · текста ещё нет. */
 export type LessonStatus = 'ready' | 'locked' | 'preparing';
 
 export interface CatalogLesson {
@@ -35,6 +35,12 @@ export function buildCatalog(entries: LessonEntry[], tests: ModuleTestEntry[] = 
 
 export function findLesson(catalog: CatalogModule[], id: string): CatalogLesson | null {
   return catalog.flatMap((module) => module.lessons).find((lesson) => lesson.id === id) ?? null;
+}
+
+export function nextLesson(catalog: CatalogModule[], id: string): CatalogLesson | null {
+  const lessons = catalog.flatMap((module) => module.lessons);
+  const index = lessons.findIndex((lesson) => lesson.id === id);
+  return (index >= 0 && lessons[index + 1]) || null;
 }
 
 /** Модуль, в котором этот урок последний и есть открытый итоговый тест. */

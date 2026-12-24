@@ -1,0 +1,36 @@
+"""Настройки берутся только из окружения. Имена перечислены в deploy/.env.example."""
+from __future__ import annotations
+
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from pathlib import Path
+
+
+@dataclass(frozen=True)
+class Credentials:
+    client_id: str
+    client_secret: str = field(repr=False)
+
+
+@dataclass(frozen=True)
+class Settings:
+    public_origin: str
+    database: Path
+    lessons: Path
+    credentials: Mapping[str, Credentials]
+
+    @classmethod
+    def from_env(cls, env: Mapping[str, str]) -> Settings:
+        credentials = {}
+        for provider in ("google", "telegram"):
+            client_id = env.get(f"{provider.upper()}_CLIENT_ID", "").strip()
+            client_secret = env.get(f"{provider.upper()}_CLIENT_SECRET", "").strip()
+            # Без полной пары ключей кнопка этого входа на сайте не появляется.
+            if client_id and client_secret:
+                credentials[provider] = Credentials(client_id, client_secret)
+        return cls(
+            public_origin=env["ACADEMY_PUBLIC_ORIGIN"].rstrip("/"),
+            database=Path(env["ACADEMY_DATABASE"]),
+            lessons=Path(env["ACADEMY_LESSONS"]),
+            credentials=credentials,
+        )
