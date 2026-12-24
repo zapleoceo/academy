@@ -160,7 +160,7 @@ function Lesson({ id, course, next, content: { steps, quiz } }: PlayerProps & { 
             ? <button type="button" className="button till-back" onClick={() => goTo(position - 1)}>Назад</button>
             : <a className="till-text" href={href.lessonText(id)}>Полный текст урока</a>}
           <div className="till-note" role="status" data-tone={reaction?.tone}>
-            {reaction && <p key={reaction.text}><strong>{verdictOf(reaction)}</strong>{keepNumbers(reaction.text)}</p>}
+            {reaction?.text && <p key={reaction.text}><strong>{verdictOf(reaction)}</strong>{keepNumbers(reaction.text)}</p>}
             {isFinish && saving === 'saving' && <p>Сохраняем…</p>}
             {isFinish && saving === 'saved' && <p><strong>Урок засчитан.</strong> {course.canQualify && 'Прогресс хранится в этом браузере.'}</p>}
             {isFinish && saving === 'failed' && <p><strong>Результат не сохранён.</strong> Проверь соединение.</p>}

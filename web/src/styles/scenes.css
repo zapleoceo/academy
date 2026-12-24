@@ -233,13 +233,6 @@
   from { opacity: 0; transform: rotate(-12deg) scale(2); }
 }
 
-.paper .button {
-  width: 100%;
-  margin-top: 0.75rem;
-  --go: var(--blue);
-  --on-go: #fff;
-}
-
 .mark-artem {
   display: none;
 }
@@ -968,23 +961,8 @@
     gap: 1rem;
   }
 
-  /* Много коробок: предмет слева, полка в два ряда справа. */
-  .sort[data-size='many'] {
-    grid-template-columns: minmax(12rem, 1fr) minmax(0, 3.4fr);
-    align-items: center;
-  }
-
   .sort[data-size='many'] .bins {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
-  .sort[data-size='many'] .sort-card {
-    grid-template-columns: 1fr;
-    justify-items: center;
-    width: 100%;
-    padding: 1.25rem 0.5rem;
-    font-size: 1.25rem;
-    text-align: center;
   }
 
   .bin-content {
@@ -1003,7 +981,7 @@
 
   .sort[data-size='many'] .bin-front {
     padding-inline: 0.25rem;
-    font-size: clamp(0.875rem, 1.15vw, 1.125rem);
+    font-size: clamp(0.8125rem, 1.15vw, 1.125rem);
   }
 
   .signs {
@@ -1049,7 +1027,7 @@
   }
 
   .chips {
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 
   .journal {
@@ -1116,5 +1094,118 @@
   .finish-side {
     max-width: 32rem;
     padding-bottom: 0.5rem;
+  }
+}
+
+/* Много коробок: предмет слева, полка в два ряда справа. На узком экране предмет остаётся сверху. */
+@media (min-width: 80rem) {
+  .sort[data-size='many'] {
+    grid-template-columns: minmax(12rem, 1fr) minmax(0, 3.4fr);
+    align-items: center;
+  }
+
+  .sort[data-size='many'] .sort-card {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    width: 100%;
+    padding: 1.25rem 0.5rem;
+    font-size: 1.25rem;
+    text-align: center;
+  }
+}
+
+@media (min-width: 64rem) and (max-width: 79.99rem) {
+  .chips .sign {
+    padding-inline: 0.5rem;
+    font-size: 1rem;
+  }
+
+  .chips .sign small {
+    font-size: 0.8125rem;
+  }
+
+  .sort[data-size='many'] {
+    gap: 0.75rem;
+  }
+
+  .sort[data-size='many'] .sort-top {
+    min-height: 9rem;
+  }
+
+  .sort[data-size='many'] .sort-card {
+    padding: 0.5rem 1.5rem;
+    font-size: 1.25rem;
+  }
+
+  .sort[data-size='many'] .sort-card .thing {
+    width: 72px;
+    height: 72px;
+  }
+}
+
+@media (min-width: 64rem) and (max-height: 53rem) {
+  .scene > div {
+    margin-top: 1rem;
+  }
+
+  .guess {
+    gap: 0.5rem;
+  }
+
+  .guess-side {
+    min-height: 0;
+  }
+
+  .guess-side .coins {
+    height: clamp(96px, 24vh, 200px);
+  }
+
+  .guess-thing {
+    width: 110px;
+    height: 110px;
+  }
+
+  .jar {
+    height: 22vh;
+  }
+
+  .paper-row {
+    min-height: 48px;
+    padding-block: 0.125rem;
+  }
+
+  .check .sign {
+    min-height: 5rem;
+    font-size: 1.125rem;
+  }
+}
+
+/* Невысокий телефон: ползунок ближе к первому экрану. */
+@media (max-width: 63.99rem) and (max-height: 46rem) {
+  .guess {
+    gap: 0.5rem;
+  }
+
+  .guess-side {
+    min-height: 9rem;
+  }
+
+  .guess-side .coins {
+    height: 64px;
+  }
+
+  .guess-side .coin {
+    height: 9px;
+    margin-top: -4px;
+  }
+
+  .guess-label {
+    min-height: 0;
+  }
+
+  .guess-thing {
+    width: 56px;
+    height: 56px;
+    margin-bottom: 0.5rem;
   }
 }

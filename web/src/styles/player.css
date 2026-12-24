@@ -19,6 +19,11 @@
   object-fit: cover;
 }
 
+/* Реплика видна целиком: уступает место рисунок, а не текст. */
+.host > * {
+  flex: none;
+}
+
 /* Чековая лента: рваный край сверху, снизу уходит в щель кассы. */
 .host-tape {
   position: relative;
@@ -35,7 +40,7 @@
   font-weight: 500;
   line-height: 1.42;
   clip-path: polygon(0 10px, 4% 0, 8% 10px, 12% 0, 16% 10px, 20% 0, 24% 10px, 28% 0, 32% 10px, 36% 0, 40% 10px, 44% 0, 48% 10px, 52% 0, 56% 10px, 60% 0, 64% 10px, 68% 0, 72% 10px, 76% 0, 80% 10px, 84% 0, 88% 10px, 92% 0, 96% 10px, 100% 0, 100% 100%, 0 100%);
-  animation: print 700ms steps(9);
+  animation: print 350ms steps(9);
 }
 
 @keyframes print {
@@ -44,6 +49,11 @@
 
 @keyframes print-down {
   from { transform: translateY(-100%); }
+}
+
+/* С клавиатуры прокручиваем так, чтобы кнопка не оказалась под прилавком. */
+html:has(.till) {
+  scroll-padding-bottom: 12rem;
 }
 
 .play {
@@ -345,5 +355,53 @@
 
   .till-inner > .button:not(.till-back, .till-next) {
     grid-column: 3;
+  }
+}
+
+/* Невысокое окно ноутбука: задание, реплика и прилавок помещаются вместе. */
+@media (min-width: 64rem) and (max-height: 53rem) {
+  html:has(.till) {
+    scroll-padding-bottom: 7rem;
+  }
+
+  .play-top .awning {
+    height: 30px;
+  }
+
+  .play-stage {
+    padding-top: 0.75rem;
+  }
+
+  .host .chek,
+  .host-video {
+    width: min(100%, 21rem, 36vh);
+  }
+
+  .host-tape p {
+    padding: 1.25rem 1rem 0.875rem;
+    font-size: 1rem;
+    line-height: 1.36;
+  }
+
+  .scene {
+    padding: 0.5rem 0 1rem;
+  }
+
+  .scene > h1 {
+    font-size: clamp(1.75rem, 2.5vw, 2.25rem);
+  }
+
+  .till-inner {
+    min-height: 84px;
+    padding-block: 0.5rem;
+  }
+
+  .till-note {
+    font-size: 1rem;
+    line-height: 1.3;
+  }
+
+  .till-note p {
+    padding: 0.5rem 0.875rem;
   }
 }

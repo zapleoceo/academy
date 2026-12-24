@@ -517,3 +517,21 @@ a.place-link:hover .shop-shutter {
     padding-left: 3rem;
   }
 }
+
+/* Лавки стоят тесно: номер над подписью, иначе она заходит на соседнюю. */
+@media (min-width: 64rem) and (max-width: 95.99rem) {
+  .street .district .place-plate {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+    min-height: 5.25rem;
+    font-size: 0.875rem;
+  }
+
+  .place-tag {
+    bottom: 5.75rem;
+    padding-inline: 0.5rem;
+    font-size: 0.8125rem;
+    white-space: nowrap;
+  }
+}
