@@ -94,7 +94,7 @@ export interface ChoiceStep extends StepBase {
 
 export interface OrderStep extends StepBase {
   kind: 'order';
-  /** Уже в верном порядке; на экране они перемешаны. */
+  /** Уже в верном порядке; на экране они перемешаны. module: цвет домика, номер квартала или «sky». */
   items: { text: string; note: string; module: string }[];
   wrong: string;
   after: string;

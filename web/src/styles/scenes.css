@@ -523,6 +523,12 @@
   align-items: flex-end;
 }
 
+/* Пятый домик: цветов кварталов пять, один из них уже занят фоном урока. */
+.plot.district-sky {
+  --ground: var(--sky);
+  --on: var(--ink);
+}
+
 .plot-empty,
 .plot-house {
   display: grid;
