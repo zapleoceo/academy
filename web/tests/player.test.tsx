@@ -14,8 +14,8 @@ const FINISH = '{"kind":"finish","title":"т","say":"т","facts":[]}';
 const CHECK = '{"kind":"check","title":"т","say":"т"}';
 
 describe('шаги уроков', () => {
-  it('первые четыре урока интерактивны, у каждого есть вопросы', () => {
-    expect(stepIds(CONTENT).sort()).toEqual(['0.1', '0.2', '0.3', '1.1']);
+  it('первые шесть уроков интерактивны, у каждого есть вопросы', () => {
+    expect(stepIds(CONTENT).sort()).toEqual(['0.1', '0.2', '0.3', '1.1', '1.2', '1.3']);
     for (const id of stepIds(CONTENT)) {
       expect(readSteps(CONTENT, id).length).toBeGreaterThanOrEqual(6);
       expect(readQuiz(CONTENT, id)).toHaveLength(3);
@@ -26,6 +26,9 @@ describe('шаги уроков', () => {
     expect(() => parseSteps('{"steps":[]}', 'x')).toThrow('непустой список');
     expect(() => parseSteps(`{"steps":[{"kind":"dance","title":"т","say":"т"},${CHECK},${FINISH}]}`, 'x')).toThrow('неизвестный вид');
     expect(() => parseSteps(`{"steps":[${FINISH},${CHECK}]}`, 'x')).toThrow('последние два шага');
+    const pie = (values: number[]) => `{"steps":[{"kind":"pie","title":"т","say":"т","parts":["а","б"],"variants":[{"values":[1,2]},{"values":${JSON.stringify(values)}}]},${CHECK},${FINISH}]}`;
+    expect(() => parseSteps(pie([1, 3]), 'x')).toThrow('разный доход');
+    expect(() => parseSteps(pie([3]), 'x')).toThrow('для каждой части');
   });
 
   it('у последовательностей в «Разложи» каждое место существует, ответ «Угадай» помещается на шкалу', () => {

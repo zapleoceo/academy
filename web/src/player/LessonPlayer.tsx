@@ -1,6 +1,7 @@
 import '../styles/player.css';
 import '../styles/scenes.css';
 import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
+import { isSignedOut } from '../account/api';
 import type { CatalogLesson } from '../content/catalog';
 import type { LessonResult } from '../content/progress';
 import type { Step } from '../content/steps';
@@ -24,6 +25,7 @@ import { GuessScene } from './scenes/GuessScene';
 import { JournalScene } from './scenes/JournalScene';
 import { MarkScene } from './scenes/MarkScene';
 import { OrderScene } from './scenes/OrderScene';
+import { PieScene } from './scenes/PieScene';
 import { SimulateScene } from './scenes/SimulateScene';
 import { SortScene } from './scenes/SortScene';
 import { isSoundOn, play, setSound } from './sound';
@@ -56,7 +58,7 @@ const VERDICTS: Record<Reaction['tone'], string> = { right: 'Верно. ', wron
 /** Многие объяснения сами начинаются с «Верно» или «Нет»: второй раз вердикт не пишем. */
 const verdictOf = ({ tone, text }: Reaction): string => (/^(да|верно|точно|нет|неверно)[.,:! ]/i.test(text) ? '' : VERDICTS[tone]);
 
-type Saving = 'idle' | 'saving' | 'saved' | 'failed';
+type Saving = 'idle' | 'saving' | 'saved' | 'failed' | 'signedOut';
 
 function Lesson({ id, course, next, content: { steps, quiz } }: PlayerProps & { content: SceneContent }) {
   const last = steps.length - 1;
@@ -70,6 +72,7 @@ function Lesson({ id, course, next, content: { steps, quiz } }: PlayerProps & { 
   const [saving, setSaving] = useState<Saving>('idle');
   const [hasSound, setHasSound] = useState(isSoundOn);
   const heading = useRef<HTMLHeadingElement>(null);
+  const till = useRef<HTMLElement>(null);
   const step = steps[position] as Step;
   const canGo = isDone || position < reached;
 
@@ -78,6 +81,23 @@ function Lesson({ id, course, next, content: { steps, quiz } }: PlayerProps & { 
     window.scrollTo(0, 0);
     document.title = `${step.title} · Урок ${id} · Шаг к рынку`;
   }, [position, step.title, id]);
+
+  // Нижняя панель растёт вместе с ответом: кнопка, на которой стоит ученик, не должна уйти под неё.
+  useEffect(() => {
+    const panel = till.current;
+    if (!panel) return;
+    const page = document.documentElement;
+    const watcher = new ResizeObserver(() => {
+      page.style.scrollPaddingBottom = `${panel.offsetHeight + 16}px`;
+      const focused = document.activeElement;
+      if (focused?.matches('.scene :is(button, input)')) focused.scrollIntoView({ block: 'nearest' });
+    });
+    watcher.observe(panel);
+    return () => {
+      watcher.disconnect();
+      page.style.scrollPaddingBottom = '';
+    };
+  }, []);
 
   const react = useCallback((next: Reaction | null): void => {
     setReaction(next);
@@ -103,7 +123,7 @@ function Lesson({ id, course, next, content: { steps, quiz } }: PlayerProps & { 
       play('open');
     } catch (error) {
       console.error('Результат урока не сохранён', error);
-      setSaving('failed');
+      setSaving(isSignedOut(error) ? 'signedOut' : 'failed');
     }
   };
 
@@ -120,6 +140,7 @@ function Lesson({ id, course, next, content: { steps, quiz } }: PlayerProps & { 
       case 'mark': return <MarkScene step={step} {...common} />;
       case 'sort': return <SortScene step={step} {...common} />;
       case 'simulate': return <SimulateScene step={step} {...common} />;
+      case 'pie': return <PieScene step={step} {...common} />;
       case 'choice': return <ChoiceScene step={step} {...common} />;
       case 'order': return <OrderScene step={step} {...common} />;
       case 'formula': return <FormulaScene step={step} {...common} />;
@@ -153,7 +174,7 @@ function Lesson({ id, course, next, content: { steps, quiz } }: PlayerProps & { 
           {scene()}
         </section>
       </div>
-      <footer className="till">
+      <footer className="till" ref={till}>
         <div className="till-inner">
           {position > 0 && !isFinish
             ? <button type="button" className="button till-back" onClick={() => goTo(position - 1)}>Назад</button>
@@ -162,11 +183,13 @@ function Lesson({ id, course, next, content: { steps, quiz } }: PlayerProps & { 
             {reaction?.text && <p key={reaction.text}><strong>{verdictOf(reaction)}</strong>{reaction.text}</p>}
             {isFinish && saving === 'saving' && <p>Сохраняем…</p>}
             {isFinish && saving === 'saved' && <p><strong>Урок засчитан.</strong> {course.canQualify && 'Прогресс хранится в этом браузере.'}</p>}
+            {isFinish && saving === 'signedOut' && <p><strong>Ты больше не в учётной записи.</strong> Войди ещё раз: ответы сохранены в этом браузере и перейдут в неё.</p>}
             {isFinish && saving === 'failed' && <p><strong>Результат не сохранён.</strong> Проверь соединение.</p>}
           </div>
           {!isFinish && (reaction?.action && !isDone
             ? <button type="button" className="button primary till-next" onClick={reaction.action.run}>{reaction.action.label}</button>
             : <button type="button" className="button primary till-next" disabled={!canGo} onClick={goNext}>Дальше</button>)}
+          {isFinish && saving === 'signedOut' && <a className="button primary till-next" href={href.login}>Войти</a>}
           {isFinish && saving === 'failed' && result && <button type="button" className="button primary till-next" onClick={() => void save(result)}>Сохранить ещё раз</button>}
           {isFinish && saving === 'saved' && (
             <>

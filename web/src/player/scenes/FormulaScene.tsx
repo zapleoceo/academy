@@ -1,17 +1,18 @@
 import { useState, type CSSProperties } from 'react';
 import type { FormulaStep } from '../../content/steps';
 import { formatNumber, parseNumber } from '../../lib/number';
-import { Amount } from '../money';
+import { Amount, fitTo } from '../money';
 import type { Reaction, SceneProps } from '../scene';
 
 const MAX_TILT = 9;
 
 export function FormulaScene({ step, onReact }: SceneProps<FormulaStep>) {
-  const { fields, presets, result, isFloored, isEveryPreset } = step;
+  const { fields, presets, result, isFloored, isEveryPreset, factor } = step;
+  const [times, setTimes] = useState(factor?.initial ?? 1);
   const [raw, setRaw] = useState(() => fields.map(() => ''));
   const [seen, setSeen] = useState<readonly number[]>([]);
   const parsed = raw.map((text) => parseNumber(text));
-  const values = parsed.map((item) => (item.ok ? Math.max(0, item.value) : 0));
+  const values = parsed.map((item, index) => (item.ok ? Math.max(0, item.value) * (index === 0 ? times : 1) : 0));
   const sum = fields.reduce((total, { sign }, index) => total + sign * (values[index] ?? 0), 0);
   const shown = isFloored ? Math.max(0, sum) : sum;
   const income = values[0] ?? 0;
@@ -19,10 +20,10 @@ export function FormulaScene({ step, onReact }: SceneProps<FormulaStep>) {
   const isFilled = raw.every((text) => text.trim() !== '');
   const tilt = income + outcome === 0 ? 0 : ((outcome - income) / (income + outcome)) * MAX_TILT;
 
-  const react = (next: string[], isDone: boolean): void => {
+  const react = (next: string[], isDone: boolean, by = times): void => {
     const numbers = next.map((text) => parseNumber(text));
     if (!numbers.every((item) => item.ok)) return onReact(null);
-    const total = fields.reduce((acc, { sign }, index) => acc + sign * (numbers[index]?.ok ? numbers[index].value : 0), 0);
+    const total = fields.reduce((acc, { sign }, index) => acc + sign * (numbers[index]?.ok ? numbers[index].value : 0) * (index === 0 ? by : 1), 0);
     const [text, mood]: [string, Reaction['mood']] = total > 0 ? [step.plus, 'happy'] : total === 0 ? [step.zero, 'think'] : [step.minus, 'wow'];
     onReact({ text: isDone ? text : `${text} Поставь на весы и второй пример.`, tone: 'note', mood, isDone });
   };
@@ -31,6 +32,11 @@ export function FormulaScene({ step, onReact }: SceneProps<FormulaStep>) {
     const next = raw.with(index, text);
     setRaw(next);
     react(next, !isEveryPreset || seen.length === presets.length);
+  };
+
+  const multiply = (by: number): void => {
+    setTimes(by);
+    if (isFilled) react(raw, !isEveryPreset || seen.length === presets.length, by);
   };
 
   const load = (index: number, numbers: number[]): void => {
@@ -43,7 +49,7 @@ export function FormulaScene({ step, onReact }: SceneProps<FormulaStep>) {
 
   return (
     <div className="formula">
-      <div className="balance" style={{ '--tilt': `${-tilt}deg` } as CSSProperties}>
+      <div className="balance" style={{ '--tilt': `${-tilt}deg`, ...fitTo(shown) } as CSSProperties}>
         <div className="balance-beam">
           <div className="pan"><div className="load" data-sign="1" style={{ '--h': weight(income, income, outcome) } as CSSProperties} /><span /></div>
           <div className="pan">
@@ -72,6 +78,14 @@ export function FormulaScene({ step, onReact }: SceneProps<FormulaStep>) {
             </label>
           );
         })}
+        {factor && (
+          <div className="factor" role="group" aria-label={factor.label}>
+            <span>{factor.label}</span>
+            {factor.options.map((option) => (
+              <button key={option} type="button" className="button" aria-pressed={times === option} onClick={() => multiply(option)}>{option}</button>
+            ))}
+          </div>
+        )}
         <p className="scale-note">{isFilled ? 'Числа остаются на этой странице и не сохраняются.' : 'Заполни все поля. Нет такой суммы, поставь 0.'}</p>
       </div>
     </div>

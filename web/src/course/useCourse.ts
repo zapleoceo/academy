@@ -1,4 +1,5 @@
 import { useCallback, useLayoutEffect, useMemo, useState } from 'react';
+import { isSignedOut } from '../account/api';
 import { memberStore } from '../account/memberData';
 import type { AccountActions, AccountState } from '../account/useAccount';
 import { loadProgress, saveProgress, withResult, type LessonResult, type Progress } from '../content/progress';
@@ -58,7 +59,13 @@ export function useCourse(account: AccountState, submit: AccountActions['submit'
       canQualify: !member,
       access: (id) => lessonAccess(id, open, done, current),
       saveResult: async (id, result) => {
-        if (member) return submit(id, result);
+        if (member) {
+          return submit(id, result).catch((error: unknown) => {
+            // Сеанс закончился посреди урока: ответы ждут этого же ученика и уйдут на сервер, когда он войдёт.
+            if (isSignedOut(error)) saveProgress(store, withResult(loadProgress(store), id, result));
+            throw error;
+          });
+        }
         const next = withResult(loadProgress(browserStore), id, result);
         saveProgress(browserStore, next);
         setGuestProgress(next);
@@ -68,5 +75,5 @@ export function useCourse(account: AccountState, submit: AccountActions['submit'
       saveTopics: (topics) => change((old) => ({ ...old, topics })),
       finishQualification: (topics) => change((old) => withPlacement(old, topics)),
     };
-  }, [member, guestProgress, device, change, submit]);
+  }, [member, guestProgress, device, store, change, submit]);
 }

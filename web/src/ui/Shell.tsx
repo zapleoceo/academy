@@ -56,6 +56,11 @@ export function Shell({ page, mainRef, persistent, account, onLogout, onRetryTra
             Сервер академии не отвечает: вход и закрытые уроки временно недоступны. Сохранённый прогресс цел, обнови страницу позже.
           </p>
         )}
+        {account.status === 'guest' && account.isExpired && page !== 'login' && (
+          <p className="notice site-notice" role="status">
+            Ты больше не в учётной записи: сеанс закончился или выход был в другой вкладке. <a href={href.login}>Войди ещё раз</a>, чтобы продолжить.
+          </p>
+        )}
         {account.status === 'member' && account.isTransferPending && <TransferNotice onRetry={onRetryTransfer} />}
         {!persistent && account.status !== 'member' && (
           <p className="notice site-notice" role="status">

@@ -17,7 +17,7 @@ export function SimulateScene({ step: { control, vessels, top, line, preset, aft
     <div className="simulate">
       <div className="vessels">
         {vessels.map(({ label, base, per, color }) => {
-          const amount = base + per * value;
+          const amount = Math.max(0, base + per * value);
           return (
             <div key={label} className="vessel" data-color={color}>
               <div className="jar" style={{ '--level': Math.min(1, amount / top) } as CSSProperties}>

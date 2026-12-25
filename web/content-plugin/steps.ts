@@ -13,6 +13,11 @@ export function parseSteps(raw: string, file: string): Step[] {
     if (!STEP_KINDS.includes(step.kind)) throw new Error(`${where}: неизвестный вид «${step.kind}»`);
     if (!step.title || !step.say) throw new Error(`${where}: нужны title и say`);
     if (step.kind === 'choice' && !step.options.some((option) => option.isRight)) throw new Error(`${where}: нет верного решения`);
+    if (step.kind === 'pie') {
+      const sums = step.variants.map(({ values }) => values.reduce((sum, value) => sum + value, 0));
+      if (step.variants.some(({ values }) => values.length !== step.parts.length)) throw new Error(`${where}: в каждом варианте нужна сумма для каждой части`);
+      if (new Set(sums).size !== 1) throw new Error(`${where}: варианты делят разный доход: ${sums.join(', ')}`);
+    }
     if (step.kind === 'sort' && step.items.some((item) => !(item.bin in step.bins))) throw new Error(`${where}: bin вне списка`);
   });
   const kinds = steps.map((step) => step.kind);

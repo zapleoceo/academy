@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import type { OrderStep } from '../../content/steps';
 import { districtClass } from '../../street/districts';
 import type { SceneProps } from '../scene';
@@ -29,7 +29,7 @@ export function OrderScene({ step: { items, wrong, after }, onReact }: SceneProp
   };
 
   return (
-    <div className="order">
+    <div className="order" style={{ '--count': items.length } as CSSProperties}>
       <ol className="plots">
         {items.map(({ text, module }, index) => (
           <li key={text} className={`plot ${districtClass(module)}`} data-built={index < built}>

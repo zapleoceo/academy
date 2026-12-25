@@ -107,7 +107,7 @@ export function App() {
     }
     if (userId) forgetPersonalData(memberStore(browserStore, userId));
     setLeaving(null);
-    await refresh();
+    await refresh(true);
   };
 
   /** Выход стирает личное с устройства. О том, чего нет на сервере, сначала спрашиваем. */
@@ -161,7 +161,7 @@ export function App() {
       case 'login':
         return <LoginPage notice={current.notice} returnTo={pageAfterLogin()} />;
       case 'account':
-        return <AccountPage notice={current.notice} onChange={refresh}
+        return <AccountPage notice={current.notice} onChange={() => refresh()}
           onLeave={(action) => void leave(action)} onDelete={() => void finishLeaving(api.deleteAccount, [])} />;
       case 'missing':
         return <MissingPage />;
