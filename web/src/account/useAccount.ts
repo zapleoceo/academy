@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import type { LessonResult } from '../content/progress';
+import { loadProgress, type LessonResult } from '../content/progress';
 import { browserStore, onOtherTab } from '../lib/storage';
 import { api, COURSE, onSignedOut, type CourseState, type DemoState, type ProviderId, type User } from './api';
 import { claimGuestData, memberStore } from './memberData';
@@ -14,7 +14,9 @@ export type AccountState =
   | { status: 'failed' }
   | { status: 'guest'; providers: ProviderId[];
       /** Только что был в учётной записи и сам в этой вкладке не выходил. */
-      isExpired?: boolean }
+      isExpired?: boolean;
+      /** Ответы, данные до конца сеанса, ждут в этом браузере: засчитаются после входа. */
+      hasSavedAnswers?: boolean }
   | { status: 'member'; providers: ProviderId[]; user: User; course: CourseState; demo: DemoState;
       /** Накопленное до входа ещё не попало на сервер: ученик может повторить перенос. */
       isTransferPending?: boolean };
@@ -57,8 +59,13 @@ export interface AccountActions {
   submit: (item: string, result: LessonResult) => Promise<void>;
 }
 
-const wasMember = (state: AccountState): boolean =>
-  state.status === 'member' || (state.status === 'guest' && state.isExpired === true);
+/** Чем гость отличается от обычного, если сеанс закончился сам. */
+function expiredFrom(state: AccountState): { isExpired: true; hasSavedAnswers: boolean } | null {
+  if (state.status === 'guest' && state.isExpired) return { isExpired: true, hasSavedAnswers: state.hasSavedAnswers === true };
+  if (state.status !== 'member') return null;
+  const answers = loadProgress(memberStore(browserStore, state.user.id));
+  return { isExpired: true, hasSavedAnswers: browserStore.persistent && Object.keys(answers).length > 0 };
+}
 
 export function useAccountState(): [AccountState, AccountActions] {
   const [state, setState] = useState<AccountState>({ status: 'loading' });
@@ -66,7 +73,7 @@ export function useAccountState(): [AccountState, AccountActions] {
   const refresh = useCallback(async (isLeaving = false) => {
     try {
       const next = await loadState();
-      setState((current) => (next.status === 'guest' && !isLeaving && wasMember(current) ? { ...next, isExpired: true } : next));
+      setState((current) => (next.status === 'guest' && !isLeaving ? { ...next, ...expiredFrom(current) } : next));
     } catch (error) {
       console.error('Сервер академии не ответил', error);
       setState({ status: browserStore.read(HAS_LOGIN_KEY) === true ? 'failed' : 'absent' });
