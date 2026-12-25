@@ -177,7 +177,7 @@ def check_lesson(page: Page, url: str, lesson: str, shots: Path | None, size: st
     page.goto(url)
     page.evaluate(
         "([key, value]) => { localStorage.clear(); localStorage.setItem(key, value) }",
-        [STORE, json.dumps({"start": "7.3", "topics": {}, "steps": {}, "notes": {}})],
+        [STORE, json.dumps({"start": "7.5", "topics": {}, "steps": {}, "notes": {}})],
     )
     page.goto(f"{url}#/lessons/{lesson}")
     page.reload()
