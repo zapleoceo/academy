@@ -128,7 +128,7 @@ def answers(page: Page, step: dict, quiz: list[dict]):
         page.locator(".scene .sign").nth(next(n for n, option in enumerate(step["options"]) if option["isRight"])).click()
     elif kind == "order":
         for item in step["items"]:
-            page.locator(".chips .sign", has_text=item["text"]).first.click()
+            page.locator(".chips .sign", has=page.get_by_text(item["text"], exact=True)).click()
     elif kind == "formula":
         for number in range(len(step["presets"])):
             page.locator(".presets .button").nth(number).click()
