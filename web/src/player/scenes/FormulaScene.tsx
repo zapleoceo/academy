@@ -1,50 +1,57 @@
 import { useState, type CSSProperties } from 'react';
 import type { FormulaStep } from '../../content/steps';
-import { formatNumber, parseNumber } from '../../lib/number';
+import { formatNumber } from '../../lib/number';
+import { MoneyFields, parseAll } from '../MoneyFields';
 import { Amount, fitTo } from '../money';
 import type { Reaction, SceneProps } from '../scene';
 
 const MAX_TILT = 9;
 
 export function FormulaScene({ step, onReact }: SceneProps<FormulaStep>) {
-  const { fields, presets, result, isFloored, isEveryPreset, factor } = step;
-  const [times, setTimes] = useState(factor?.initial ?? 1);
+  const { fields, presets, result, isFloored, isEveryPreset, factor, divisor, unit } = step;
+  /** Число месяцев: на него умножаем первое поле или делим результат. */
+  const period = factor ?? divisor;
+  const [months, setMonths] = useState(period?.initial ?? 1);
   const [raw, setRaw] = useState(() => fields.map(() => ''));
   const [seen, setSeen] = useState<readonly number[]>([]);
-  const parsed = raw.map((text) => parseNumber(text));
-  const values = parsed.map((item, index) => (item.ok ? Math.max(0, item.value) * (index === 0 ? times : 1) : 0));
-  const sum = fields.reduce((total, { sign }, index) => total + sign * (values[index] ?? 0), 0);
-  const shown = isFloored ? Math.max(0, sum) : sum;
+
+  const valuesOf = (texts: readonly string[], by: number): number[] =>
+    parseAll(texts).map((item, index) => (item.ok ? Math.max(0, item.value) * (factor && index === 0 ? by : 1) : 0));
+  const sumOf = (values: number[]): number => fields.reduce((total, { sign }, index) => total + sign * (values[index] ?? 0), 0);
+
+  const values = valuesOf(raw, months);
+  const sum = sumOf(values);
+  const floored = isFloored ? Math.max(0, sum) : sum;
+  // Округляем вверх: иначе к сроку не хватит нескольких тенге.
+  const shown = divisor ? Math.ceil(floored / months) : floored;
   const income = values[0] ?? 0;
   const outcome = income - sum;
-  const isFilled = raw.every((text) => text.trim() !== '');
   const tilt = income + outcome === 0 ? 0 : ((outcome - income) / (income + outcome)) * MAX_TILT;
 
-  const react = (next: string[], isDone: boolean, by = times): void => {
-    const numbers = next.map((text) => parseNumber(text));
-    if (!numbers.every((item) => item.ok)) return onReact(null);
-    const total = fields.reduce((acc, { sign }, index) => acc + sign * (numbers[index]?.ok ? numbers[index].value : 0) * (index === 0 ? by : 1), 0);
+  const react = (texts: string[], isDone: boolean, by = months): void => {
+    if (!parseAll(texts).every((item) => item.ok)) return onReact(null);
+    const total = sumOf(valuesOf(texts, by));
     const [text, mood]: [string, Reaction['mood']] = total > 0 ? [step.plus, 'happy'] : total === 0 ? [step.zero, 'think'] : [step.minus, 'wow'];
     onReact({ text: isDone ? text : `${text} Поставь на весы и второй пример.`, tone: 'note', mood, isDone });
   };
+  const isEnough = (all: readonly number[]): boolean => !isEveryPreset || all.length === presets.length;
 
   const type = (index: number, text: string): void => {
     const next = raw.with(index, text);
     setRaw(next);
-    react(next, !isEveryPreset || seen.length === presets.length);
+    react(next, isEnough(seen));
   };
 
-  const multiply = (by: number): void => {
-    setTimes(by);
-    if (isFilled) react(raw, !isEveryPreset || seen.length === presets.length, by);
+  const pickMonths = (by: number): void => {
+    setMonths(by);
+    if (raw.every((text) => text.trim() !== '')) react(raw, isEnough(seen), by);
   };
 
-  const load = (index: number, numbers: number[]): void => {
-    const next = numbers.map((value) => formatNumber(value, 0));
-    const all = seen.includes(index) ? seen : [...seen, index];
+  const load = (preset: number, next: string[]): void => {
+    const all = seen.includes(preset) ? seen : [...seen, preset];
     setRaw(next);
     setSeen(all);
-    react(next, !isEveryPreset || all.length === presets.length);
+    react(next, isEnough(all));
   };
 
   return (
@@ -60,34 +67,22 @@ export function FormulaScene({ step, onReact }: SceneProps<FormulaStep>) {
           </div>
         </div>
         <div className="balance-stand" />
-        <p className="balance-result"><span>{result}</span> <Amount className="big-number" value={shown} /></p>
+        <p className="balance-result">
+          <span>{result}</span>{' '}
+          {unit ? <strong className="big-number">{formatNumber(shown, 1)}{unit}</strong> : <Amount className="big-number" value={shown} />}
+        </p>
       </div>
-      <div className="formula-side">
-        <div className="presets">
-          {presets.map(({ label, values: numbers }, index) => (
-            <button key={label} type="button" className="button" aria-pressed={seen.includes(index)} onClick={() => load(index, numbers)}>{label}</button>
-          ))}
-        </div>
-        {fields.map(({ key, label, sign }, index) => {
-          const error = raw[index]?.trim() ? parsed[index] : null;
-          return (
-            <label key={key} className="formula-field">
-              <span><b aria-hidden="true" data-index={index - 1}>{index === 0 ? '' : sign > 0 ? '+' : '−'}</b>{label}</span>
-              <input id={`formula-${key}`} inputMode="decimal" autoComplete="off" placeholder="0" value={raw[index]}
-                aria-invalid={error ? !error.ok : undefined} onChange={(event) => type(index, event.target.value)} />
-            </label>
-          );
-        })}
-        {factor && (
-          <div className="factor" role="group" aria-label={factor.label}>
-            <span>{factor.label}</span>
-            {factor.options.map((option) => (
-              <button key={option} type="button" className="button" aria-pressed={times === option} onClick={() => multiply(option)}>{option}</button>
+      <MoneyFields raw={raw} presets={presets} isPressed={(preset) => seen.includes(preset)} onType={type} onPreset={load}
+        fields={fields.map(({ key, label, sign }, index) => ({ key, label, mark: index === 0 ? '' : sign > 0 ? '+' : '−' }))}>
+        {period && (
+          <div className="factor" role="group" aria-label={period.label}>
+            <span>{period.label}</span>
+            {period.options.map((option) => (
+              <button key={option} type="button" className="button" aria-pressed={months === option} onClick={() => pickMonths(option)}>{option}</button>
             ))}
           </div>
         )}
-        <p className="scale-note">{isFilled ? 'Числа остаются на этой странице и не сохраняются.' : 'Заполни все поля. Нет такой суммы, поставь 0.'}</p>
-      </div>
+      </MoneyFields>
     </div>
   );
 }

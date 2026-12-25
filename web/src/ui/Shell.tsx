@@ -23,12 +23,14 @@ interface ShellProps {
   account: AccountState;
   onLogout: () => void;
   onRetryTransfer: () => Promise<void>;
+  /** Выходил, когда сеанс уже закончился: личное с устройства всё равно стёрто. */
+  isErased?: boolean;
   /** Урок занимает весь экран: шапки и меню нет. */
   isImmersive?: boolean;
   children: ReactNode;
 }
 
-export function Shell({ page, mainRef, persistent, account, onLogout, onRetryTransfer, isImmersive = false, children }: ShellProps) {
+export function Shell({ page, mainRef, persistent, account, onLogout, onRetryTransfer, isErased = false, isImmersive = false, children }: ShellProps) {
   const skipToMain = (): void => mainRef.current?.focus();
   return (
     <div className="shell" data-page={page} data-immersive={isImmersive}>
@@ -56,7 +58,12 @@ export function Shell({ page, mainRef, persistent, account, onLogout, onRetryTra
             Сервер академии не отвечает: вход и закрытые уроки временно недоступны. Сохранённый прогресс цел, обнови страницу позже.
           </p>
         )}
-        {account.status === 'guest' && account.isExpired && page !== 'login' && (
+        {isErased && account.status !== 'member' && (
+          <p className="notice site-notice" role="status">
+            Ты уже вышел, на этом устройстве всё стёрто. Чтобы выйти и на остальных, войди и нажми «Выйти на всех устройствах» ещё раз.
+          </p>
+        )}
+        {!isErased && account.status === 'guest' && account.isExpired && page !== 'login' && (
           <p className="notice site-notice" role="status">
             Ты больше не в учётной записи: сеанс закончился или выход был в другой вкладке. <a href={href.login}>Войди ещё раз</a>, чтобы продолжить.
           </p>

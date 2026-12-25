@@ -376,6 +376,7 @@
 }
 
 .vessel {
+  container-type: inline-size;
   flex: 0 1 15rem;
   min-width: 0;
   text-align: center;
@@ -389,7 +390,7 @@
 
 .vessel .vessel-number {
   margin-top: 0.5rem;
-  font: 400 clamp(1.125rem, 0.8rem + 1.7vw, 2.25rem)/1.15 var(--display);
+  font: 400 min(clamp(1.125rem, 0.8rem + 1.7vw, 2.25rem), 100cqi / (var(--chars, 10) * 0.72))/1.15 var(--display);
   white-space: nowrap;
 }
 
@@ -815,6 +816,55 @@
 .formula-field b[data-index='1'] { background: #ff9a7a; }
 .formula-field b[data-index='2'] { background: #9fe0c1; }
 
+/* Общие расходы на двоих */
+.share {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.share-bar {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: calc(var(--part) * 100%) minmax(0, 1fr);
+  overflow: hidden;
+  height: clamp(4rem, 14vh, 8rem);
+  border: var(--stroke);
+  border-radius: 12px;
+  transition: grid-template-columns 620ms var(--bounce);
+}
+
+.share-bar i:first-child { background: var(--blue); }
+
+.share-bar i:last-child {
+  border-left: 3px solid var(--ink);
+  background: #f4b93a;
+}
+
+.share p {
+  display: grid;
+  gap: 0.25rem;
+  align-content: start;
+}
+
+.share p > span:first-child {
+  font-weight: 600;
+}
+
+/* Два числа рядом: каждому половина ширины. */
+.share .big-number {
+  font-size: min(clamp(1.25rem, 1rem + 2vw, 2.75rem), 46cqi / (var(--chars, 10) * 0.72));
+}
+
+.share + .formula-side b[data-index='-1'] { background: var(--blue); }
+.share + .formula-side b[data-index='0'] { background: #f4b93a; }
+.share + .formula-side b[data-index='1'] { background: var(--paper); }
+
+.share small {
+  font-size: 1rem;
+}
+
 /* Круг дохода */
 .pie-scene {
   display: grid;
@@ -847,6 +897,7 @@
 .pie-part[data-part='0'] { stroke: var(--blue); }
 .pie-part[data-part='1'] { stroke: #f4b93a; }
 .pie-part[data-part='2'] { stroke: #1f9468; }
+.pie-part[data-part='3'] { stroke: #e58aa8; }
 
 .pie p {
   position: absolute;
@@ -913,6 +964,7 @@
 .pie-legend i[data-part='0'] { background: var(--blue); }
 .pie-legend i[data-part='1'] { background: #f4b93a; }
 .pie-legend i[data-part='2'] { background: #1f9468; }
+.pie-legend i[data-part='3'] { background: #e58aa8; }
 
 .pie-legend dd {
   margin: 0;

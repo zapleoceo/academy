@@ -47,6 +47,8 @@ export interface Vessel {
   /** Уровень равен base + per × положение ползунка. */
   base: number;
   per: number;
+  /** Рост в процентах за шаг, проценты на проценты: base × (1 + rate / 100) в степени положения. */
+  rate?: number;
   color: 'coffee' | 'gold' | 'coral' | 'ink';
 }
 
@@ -113,6 +115,10 @@ export interface FormulaStep extends StepBase {
   fields: { key: string; label: string; sign: 1 | -1 }[];
   /** На сколько умножить первое поле: например, число месяцев запаса. */
   factor?: { label: string; options: number[]; initial: number };
+  /** На сколько разделить результат: например, на число месяцев до цели. */
+  divisor?: { label: string; options: number[]; initial: number };
+  /** По умолчанию тенге. */
+  unit?: '%';
   presets: { label: string; values: number[] }[];
   /** Дальше только после всех готовых примеров. */
   isEveryPreset?: boolean;
@@ -121,6 +127,18 @@ export interface FormulaStep extends StepBase {
   plus: string;
   zero: string;
   minus: string;
+}
+
+/** Общие расходы на двоих, пропорционально доходу. */
+export interface ShareStep extends StepBase {
+  kind: 'share';
+  people: [string, string];
+  /** Первый доход, второй доход, общие расходы. */
+  fields: [string, string, string];
+  presets: { label: string; values: number[] }[];
+  after: string;
+  /** Общие расходы больше двух доходов вместе. */
+  tooMuch: string;
 }
 
 /** Вопросы берутся из content/quiz/N.json. */
@@ -136,8 +154,8 @@ export interface FinishStep extends StepBase {
 
 export type Step =
   | GuessStep | MarkStep | SortStep | SimulateStep | PieStep | ChoiceStep | OrderStep
-  | JournalStep | GoalStep | FormulaStep | CheckStep | FinishStep;
+  | JournalStep | GoalStep | FormulaStep | ShareStep | CheckStep | FinishStep;
 
 export const STEP_KINDS: readonly Step['kind'][] = [
-  'guess', 'mark', 'sort', 'simulate', 'pie', 'choice', 'order', 'journal', 'goal', 'formula', 'check', 'finish',
+  'guess', 'mark', 'sort', 'simulate', 'pie', 'choice', 'order', 'journal', 'goal', 'formula', 'share', 'check', 'finish',
 ];

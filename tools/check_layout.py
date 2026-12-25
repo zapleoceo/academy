@@ -140,9 +140,19 @@ def answers(page: Page, step: dict, quiz: list[dict]):
         if step.get("factor"):
             page.locator(".factor .button").last.click()
             yield "много, наибольший множитель"
+        elif step.get("divisor"):
+            page.locator(".factor .button").first.click()
+            yield "много, меньший срок"
         page.locator(".formula-field input").first.fill("0")
         page.locator(".formula-field input").nth(1).fill(HUGE)
         yield "минус"
+        page.locator(".presets .button").first.click()
+    elif kind == "share":
+        for field in page.locator(".formula-field input").all():
+            field.fill(HUGE)
+        yield "много"
+        page.locator(".formula-field input").first.fill("0")
+        yield "один доход"
         page.locator(".presets .button").first.click()
     elif kind == "journal":
         page.locator(".object").first.click()

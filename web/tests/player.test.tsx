@@ -14,8 +14,8 @@ const FINISH = '{"kind":"finish","title":"т","say":"т","facts":[]}';
 const CHECK = '{"kind":"check","title":"т","say":"т"}';
 
 describe('шаги уроков', () => {
-  it('первые шесть уроков интерактивны, у каждого есть вопросы', () => {
-    expect(stepIds(CONTENT).sort()).toEqual(['0.1', '0.2', '0.3', '1.1', '1.2', '1.3']);
+  it('первые девять уроков интерактивны, у каждого есть вопросы', () => {
+    expect(stepIds(CONTENT).sort()).toEqual(['0.1', '0.2', '0.3', '1.1', '1.2', '1.3', '1.4', '1.5', '1.6']);
     for (const id of stepIds(CONTENT)) {
       expect(readSteps(CONTENT, id).length).toBeGreaterThanOrEqual(6);
       expect(readQuiz(CONTENT, id)).toHaveLength(3);

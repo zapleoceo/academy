@@ -13,7 +13,9 @@ export function LockedLesson({ lesson: { id, status, title }, course }: { lesson
   const isLocked = course.access(id) === 'locked';
   const current = course.current;
   /** Текст этого урока уже есть на сервере, но открывается он только в учётной записи. */
-  const hasTextAfterLogin = useAccount().status === 'guest' && status === 'locked';
+  const account = useAccount();
+  const hasTextAfterLogin = account.status === 'guest' && status === 'locked';
+  const hasSavedAnswers = isLocked && account.status === 'guest' && account.hasSavedAnswers === true;
   return (
     <div className={`locked-page ${districtClass(moduleOf(id))}`}>
       <Shop id={id} shutter={isLocked ? 0.72 : 0.5} />
@@ -23,17 +25,20 @@ export function LockedLesson({ lesson: { id, status, title }, course }: { lesson
         <h1>{title}</h1>
         <p className="lead">
           {isLocked
-            ? <><strong>Ставня пока опущена.</strong> Урок откроется после урока {lessonBefore(id)}.</>
+            ? <><strong>Ставня пока опущена.</strong>{!hasSavedAnswers && ` Урок откроется после урока ${lessonBefore(id)}.`}</>
             : <><strong>Ты дошёл сюда, но урок ещё собирают.</strong> Пройти его пока нельзя, и следующий он тоже не откроет.</>}
+          {hasSavedAnswers && ' Твои ответы сохранены в этом браузере и засчитаются после входа.'}
           {isLocked && status !== 'ready' && ' Сам урок ещё готовится.'}
           {hasTextAfterLogin && ' В учётной записи его можно будет пройти текстом, когда дойдёт очередь.'}
         </p>
         <div className="actions">
-          {isLocked && current !== id
-            ? <a className="button primary" href={href.lesson(current)}>Твой урок: {storefrontOf(current).sign}</a>
-            : <a className="button primary" href={href.demo}>Потренироваться в демо</a>}
+          {hasSavedAnswers
+            ? <a className="button primary" href={href.login}>Войти</a>
+            : isLocked && current !== id
+              ? <a className="button primary" href={href.lesson(current)}>Твой урок: {storefrontOf(current).sign}</a>
+              : <a className="button primary" href={href.demo}>Потренироваться в демо</a>}
           <a className="button" href={href.lessons}>На улицу</a>
-          {hasTextAfterLogin && <a className="button" href={href.login}>Войти</a>}
+          {hasTextAfterLogin && !hasSavedAnswers && <a className="button" href={href.login}>Войти</a>}
         </div>
       </div>
     </div>

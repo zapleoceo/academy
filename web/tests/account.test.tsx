@@ -6,6 +6,7 @@ import { academyContent, readLessons } from '../content-plugin/plugin';
 import { withAccess } from '../src/account/access';
 import { api, ApiError, isSignedOut, onSignedOut, type DemoState, type User } from '../src/account/api';
 import { serverVault } from '../src/account/demoVault';
+import { leaveAccount } from '../src/account/leave';
 import { claimGuestData, forgetPersonalData, memberStore, unsavedData } from '../src/account/memberData';
 import { transferBrowserData } from '../src/account/transfer';
 import { LESSON_IDS } from '../src/course/access';
@@ -17,9 +18,11 @@ import { checkAnswer } from '../src/content/check';
 import { loadProgress, saveProgress, withResult } from '../src/content/progress';
 import type { LessonEntry } from '../src/content/types';
 import { parseRoute } from '../src/lib/route';
+import type { Course } from '../src/course/useCourse';
 import { createStore, type Store } from '../src/lib/storage';
 import { AccountPage } from '../src/pages/AccountPage';
 import { LessonPage } from '../src/pages/LessonPage';
+import { LockedLesson } from '../src/ui/LockedLesson';
 import { LessonsPage } from '../src/pages/LessonsPage';
 import { LoginPage } from '../src/pages/LoginPage';
 import { applyDeal, loadAccount, newAccount, saveAccount, type Account } from '../src/sim/account';
@@ -302,6 +305,40 @@ describe('чьи данные в браузере', () => {
       </Shell>);
     expect(page(true)).toContain('Войди ещё раз');
     expect(page(false)).not.toContain('Войди ещё раз');
+  });
+
+  it('закрытая лавка после конца сеанса говорит, что ответы целы', () => {
+    const lesson = buildCatalog(entries)[0]!.lessons[1]!;
+    const course = { access: () => 'locked', current: '0.1' } as unknown as Course;
+    const page = (hasSavedAnswers: boolean) =>
+      show({ status: 'guest', providers: ['google'], isExpired: true, hasSavedAnswers }, <LockedLesson lesson={lesson} course={course} />);
+    expect(page(true)).toContain('Твои ответы сохранены в этом браузере и засчитаются после входа');
+    expect(page(true).match(/href="#\/login"/g)).toHaveLength(1);
+    expect(page(false)).not.toContain('ответы сохранены');
+  });
+
+  it('выход после конца сеанса стирает личное, сбой связи и удаление без сеанса не стирают', async () => {
+    const own = memberStore(guestBrowser(), 'u1');
+    const fill = (): void => saveProgress(own, answered);
+    const fail = (status: number) => () => Promise.reject(new ApiError(status, null));
+    fill();
+    await expect(leaveAccount(fail(502), own)).rejects.toThrow();
+    await expect(leaveAccount(fail(401), own, true)).rejects.toThrow();
+    expect(loadProgress(own)).toEqual(answered);
+    expect(await leaveAccount(fail(401), own)).toBe(true);
+    expect(loadProgress(own)).toEqual({});
+    fill();
+    expect(await leaveAccount(done, own)).toBe(false);
+    expect(loadProgress(own)).toEqual({});
+  });
+
+  it('уже вышедшему страница говорит правду, а не зовёт продолжить', () => {
+    const page = renderToStaticMarkup(
+      <Shell page="account" mainRef={{ current: null }} persistent isErased account={{ status: 'guest', providers: ['google'], isExpired: true }} onLogout={() => {}} onRetryTransfer={done}>
+        запись
+      </Shell>);
+    expect(page).toContain('Ты уже вышел, на этом устройстве всё стёрто');
+    expect(page).not.toContain('Войди ещё раз');
   });
 
   it('сорванный перенос виден на странице и его можно повторить', () => {

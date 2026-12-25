@@ -26,6 +26,7 @@ import { JournalScene } from './scenes/JournalScene';
 import { MarkScene } from './scenes/MarkScene';
 import { OrderScene } from './scenes/OrderScene';
 import { PieScene } from './scenes/PieScene';
+import { ShareScene } from './scenes/ShareScene';
 import { SimulateScene } from './scenes/SimulateScene';
 import { SortScene } from './scenes/SortScene';
 import { isSoundOn, play, setSound } from './sound';
@@ -144,6 +145,7 @@ function Lesson({ id, course, next, content: { steps, quiz } }: PlayerProps & { 
       case 'choice': return <ChoiceScene step={step} {...common} />;
       case 'order': return <OrderScene step={step} {...common} />;
       case 'formula': return <FormulaScene step={step} {...common} />;
+      case 'share': return <ShareScene step={step} {...common} />;
       case 'journal': return <JournalScene step={step} {...common} {...notes} />;
       case 'goal': return <GoalScene step={step} {...common} {...notes} />;
       case 'check': return <CheckScene step={step} {...common} questions={quiz} onResult={setResult} />;
