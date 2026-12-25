@@ -6,7 +6,7 @@ import { browserVault, serverVault } from './account/demoVault';
 import { leaveAccount } from './account/leave';
 import { memberStore, unsavedData } from './account/memberData';
 import { AccountContext, mayBeMember, useAccountState } from './account/useAccount';
-import { buildCatalog, findLesson, nextLesson } from './content/catalog';
+import { buildCatalog, findLesson, moduleEndingWith, nextLesson } from './content/catalog';
 import { FIRST_LESSON_ID, lessonPassScore } from './content/plan';
 import { isPassed, moduleTestKey } from './content/progress';
 import type { SceneContent } from './content/types';
@@ -157,7 +157,8 @@ export function App() {
         if (!lesson) return <MissingPage />;
         const scene = sceneOf(lesson.id);
         if (current.page === 'lesson' && scene) {
-          return <LessonPlayer key={lesson.id} id={lesson.id} load={scene} course={course} next={nextLesson(catalog, lesson.id)} />;
+          return <LessonPlayer key={lesson.id} id={lesson.id} load={scene} course={course} next={nextLesson(catalog, lesson.id)}
+            testModule={moduleEndingWith(catalog, lesson.id)?.id ?? null} />;
         }
         if (course.access(lesson.id) === 'locked' || lesson.status !== 'ready') return <LockedLesson lesson={lesson} course={course} />;
         return <LessonPage key={hash} id={lesson.id} catalog={catalog} result={course.progress[lesson.id] ?? null}

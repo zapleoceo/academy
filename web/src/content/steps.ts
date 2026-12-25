@@ -21,6 +21,8 @@ export interface GuessStep extends StepBase {
   initial: number;
   /** Сколько тенге в одной монете столбика. */
   coin: number;
+  /** По умолчанию тенге; иначе что считаем, в родительном падеже: «компаний». */
+  unit?: string;
   less: string;
   more: string;
   close: string;
@@ -127,6 +129,8 @@ export interface FormulaStep extends StepBase {
   plus: string;
   zero: string;
   minus: string;
+  /** Минус при нулевом первом поле, если обычный ответ там неверен. */
+  minusAtZero?: string;
 }
 
 /** Общие расходы на двоих, пропорционально доходу. */

@@ -188,7 +188,8 @@ def strings(value: Any) -> list[str]:
 
 def check_steps(path: Path) -> list[str]:
     """Ведущий говорит коротко, а равенства и формулировки проверяются как в уроке."""
-    steps = json.loads(path.read_text(encoding="utf-8")).get("steps")
+    data = json.loads(path.read_text(encoding="utf-8"))
+    steps = data.get("steps")
     if not isinstance(steps, list) or not steps:
         return ["нужен непустой список steps"]
     errors = [
@@ -196,7 +197,7 @@ def check_steps(path: Path) -> list[str]:
         for number, step in enumerate(steps, 1)
         if (words := len(re.findall(r"\w+(?:[-.,]\w+)*", join_digits(step.get("say", ""))))) > MAX_SAY_WORDS
     ]
-    return errors + check_text("\n".join(strings(steps)), [], [])
+    return errors + check_text("\n".join(strings(steps)), [], data.get("scam_examples", []))
 
 
 def check_image(path: Path, lessons_dir: Path) -> list[str]:
