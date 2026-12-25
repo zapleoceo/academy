@@ -40,10 +40,12 @@
 
 .district-0 {
   --ground: var(--yellow);
+  --on: var(--ink);
 }
 
 .district-1 {
   --ground: var(--coral);
+  --on: var(--ink);
   --go: var(--ink);
 }
 

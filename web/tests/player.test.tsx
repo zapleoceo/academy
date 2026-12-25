@@ -6,6 +6,7 @@ import { parseSteps, readSteps, stepIds } from '../content-plugin/steps';
 import { buildCatalog } from '../src/content/catalog';
 import { lessonAccess, LESSON_IDS } from '../src/course/access';
 import { LessonsPage } from '../src/pages/LessonsPage';
+import { FinishScene } from '../src/player/scenes/FinishScene';
 import { reminderFile } from '../src/player/reminder';
 import { pictureOf, STOREFRONTS } from '../src/street/storefronts';
 
@@ -14,8 +15,8 @@ const FINISH = '{"kind":"finish","title":"т","say":"т","facts":[]}';
 const CHECK = '{"kind":"check","title":"т","say":"т"}';
 
 describe('шаги уроков', () => {
-  it('первые девять уроков интерактивны, у каждого есть вопросы', () => {
-    expect(stepIds(CONTENT).sort()).toEqual(['0.1', '0.2', '0.3', '1.1', '1.2', '1.3', '1.4', '1.5', '1.6']);
+  it('первые двенадцать уроков интерактивны, у каждого есть вопросы', () => {
+    expect(stepIds(CONTENT).sort()).toEqual(['0.1', '0.2', '0.3', '1.1', '1.2', '1.3', '1.4', '1.5', '1.6', '2.1', '2.2', '2.3']);
     for (const id of stepIds(CONTENT)) {
       expect(readSteps(CONTENT, id).length).toBeGreaterThanOrEqual(6);
       expect(readQuiz(CONTENT, id)).toHaveLength(3);
@@ -61,6 +62,13 @@ describe('улица', () => {
     expect(html).toContain('Откроется после 1.2');
     expect(html).not.toContain('Войти в урок 1.2');
   });
+});
+
+it('последний урок модуля называет открытый итоговый тест', () => {
+  const finish = (testModule: string | null) => renderToStaticMarkup(
+    <FinishScene step={{ kind: 'finish', title: 'т', say: 'т', facts: [] }} lessonId="1.6" nextId="2.1" isNextReady testModule={testModule} notes={{}} />);
+  expect(finish('1')).toContain('Открылся итоговый тест модуля 1');
+  expect(finish(null)).not.toContain('итоговый тест');
 });
 
 it('напоминание: событие на весь день через нужный срок', () => {

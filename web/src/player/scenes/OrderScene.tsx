@@ -29,7 +29,7 @@ export function OrderScene({ step: { items, wrong, after }, onReact }: SceneProp
   };
 
   return (
-    <div className="order" style={{ '--count': items.length } as CSSProperties}>
+    <div className="order" style={{ '--count': items.length, '--columns': items.length > 5 ? 3 : items.length } as CSSProperties}>
       <ol className="plots">
         {items.map(({ text, module }, index) => (
           <li key={text} className={`plot ${districtClass(module)}`} data-built={index < built}>

@@ -37,6 +37,8 @@ interface PlayerProps {
   course: Course;
   /** Следующий урок и есть ли в нём что проходить. */
   next: CatalogLesson | null;
+  /** Модуль, итоговый тест которого открыл этот урок. */
+  testModule: string | null;
 }
 
 export function LessonPlayer(props: PlayerProps) {
@@ -61,7 +63,7 @@ const verdictOf = ({ tone, text }: Reaction): string => (/^(да|верно|то
 
 type Saving = 'idle' | 'saving' | 'saved' | 'failed' | 'signedOut';
 
-function Lesson({ id, course, next, content: { steps, quiz } }: PlayerProps & { content: SceneContent }) {
+function Lesson({ id, course, next, testModule, content: { steps, quiz } }: PlayerProps & { content: SceneContent }) {
   const last = steps.length - 1;
   const isRepeat = course.done.includes(id);
   /** Самый дальний шаг, до которого ученик уже дошёл. На финиш попадают только через проверку. */
@@ -149,7 +151,7 @@ function Lesson({ id, course, next, content: { steps, quiz } }: PlayerProps & { 
       case 'journal': return <JournalScene step={step} {...common} {...notes} />;
       case 'goal': return <GoalScene step={step} {...common} {...notes} />;
       case 'check': return <CheckScene step={step} {...common} questions={quiz} onResult={setResult} />;
-      case 'finish': return <FinishScene step={step} lessonId={id} nextId={lessonAfter(id)} isNextReady={next?.status === 'ready'} notes={course.notes} />;
+      case 'finish': return <FinishScene step={step} lessonId={id} nextId={lessonAfter(id)} isNextReady={next?.status === 'ready'} testModule={testModule} notes={course.notes} />;
     }
   };
 
@@ -195,8 +197,12 @@ function Lesson({ id, course, next, content: { steps, quiz } }: PlayerProps & { 
           {isFinish && saving === 'failed' && result && <button type="button" className="button primary till-next" onClick={() => void save(result)}>Сохранить ещё раз</button>}
           {isFinish && saving === 'saved' && (
             <>
-              {nextId && <a className="button" href={href.lesson(nextId)}>Сразу к уроку {nextId}</a>}
-              <a className="button primary till-next" href={href.lessons}>Выйти на улицу</a>
+              {testModule
+                ? <a className="button" href={href.lessons}>На улицу</a>
+                : nextId && <a className="button" href={href.lesson(nextId)}>Сразу к уроку {nextId}</a>}
+              {testModule
+                ? <a className="button primary till-next" href={href.moduleTest(testModule)}>К итоговому тесту</a>
+                : <a className="button primary till-next" href={href.lessons}>Выйти на улицу</a>}
             </>
           )}
         </div>

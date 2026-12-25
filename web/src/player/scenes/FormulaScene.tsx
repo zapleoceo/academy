@@ -30,8 +30,10 @@ export function FormulaScene({ step, onReact }: SceneProps<FormulaStep>) {
 
   const react = (texts: string[], isDone: boolean, by = months): void => {
     if (!parseAll(texts).every((item) => item.ok)) return onReact(null);
-    const total = sumOf(valuesOf(texts, by));
-    const [text, mood]: [string, Reaction['mood']] = total > 0 ? [step.plus, 'happy'] : total === 0 ? [step.zero, 'think'] : [step.minus, 'wow'];
+    const numbers = valuesOf(texts, by);
+    const total = sumOf(numbers);
+    const minus = numbers[0] === 0 ? step.minusAtZero ?? step.minus : step.minus;
+    const [text, mood]: [string, Reaction['mood']] = total > 0 ? [step.plus, 'happy'] : total === 0 ? [step.zero, 'think'] : [minus, 'wow'];
     onReact({ text: isDone ? text : `${text} Поставь на весы и второй пример.`, tone: 'note', mood, isDone });
   };
   const isEnough = (all: readonly number[]): boolean => !isEveryPreset || all.length === presets.length;

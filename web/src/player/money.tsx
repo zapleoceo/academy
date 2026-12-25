@@ -9,8 +9,8 @@ export const tenge = (value: number): string => `${formatNumber(value, 0)}${NBSP
 export const fitTo = (...sums: number[]): CSSProperties =>
   ({ '--chars': Math.max(...sums.map((sum) => tenge(sum).length)) }) as CSSProperties;
 
-export function Amount({ value, className }: { value: number; className?: string }) {
-  return <span className={className}>{tenge(useCount(value))}</span>;
+export function Amount({ value, className, format = tenge }: { value: number; className?: string; format?: (value: number) => string }) {
+  return <span className={className}>{format(useCount(value))}</span>;
 }
 
 const PER_COLUMN = 10;
