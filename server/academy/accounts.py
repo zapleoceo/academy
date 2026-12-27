@@ -63,6 +63,13 @@ def take_attempt(db: sqlite3.Connection, provider: str, state: str, browser_key:
     return Attempt(row["nonce"], row["verifier"], row["return_to"], row["link_user_id"])
 
 
+def use_signature(db: sqlite3.Connection, signature: str, expires_at: int) -> bool:
+    """False: по этой подписи Telegram уже входили. Ссылка возврата из истории браузера второй раз не работает."""
+    db.execute("DELETE FROM used_signatures WHERE expires_at <= ?", (int(time.time()),))
+    added = db.execute("INSERT OR IGNORE INTO used_signatures VALUES (?, ?)", (digest(signature), expires_at))
+    return added.rowcount == 1
+
+
 def owner_of(db: sqlite3.Connection, provider: str, subject: str) -> str | None:
     row = db.execute(
         "SELECT user_id FROM identities WHERE provider = ? AND subject = ?", (provider, subject)
