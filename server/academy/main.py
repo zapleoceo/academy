@@ -10,7 +10,7 @@ from typing import Annotated, Any, Literal
 
 import httpx
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
-from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from pydantic import Field
 
 from . import accounts, progress
@@ -18,8 +18,9 @@ from .accounts import Session
 from .config import Settings
 from .courses import Course, Material, load_courses
 from .database import Database
-from .oidc import PROVIDERS, LoginError, OidcClient, Secrets
+from .oidc import GOOGLE, LoginError, OidcClient, Secrets
 from .progress import Payload
+from .telegram import WIDGET_HEADERS, WidgetClient
 
 log = logging.getLogger("uvicorn.error")
 
@@ -29,6 +30,7 @@ ATTEMPT_COOKIE = "__Host-academy_login"
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 # Вернуть после входа можно только на страницу этого же сайта.
 RETURN_PATTERN = re.compile(r"#/[A-Za-z0-9/._-]{0,100}")
+STATE_PATTERN = re.compile(r"[A-Za-z0-9_-]{1,128}")
 
 ProviderId = Literal["google", "telegram"]
 
@@ -58,12 +60,12 @@ def drop_cookie(response: Response, name: str) -> None:
 def create_app(settings: Settings, http: httpx.Client) -> FastAPI:
     database = Database(settings.database)
     courses = load_courses(settings.lessons)
-    clients = {
-        provider: OidcClient(
-            PROVIDERS[provider], credentials, f"{settings.public_origin}/api/auth/{provider}/callback", http
+    clients: dict[str, OidcClient | WidgetClient] = {}
+    for provider, credentials in settings.credentials.items():
+        clients[provider] = (
+            WidgetClient(credentials, settings.public_origin) if provider == "telegram"
+            else OidcClient(GOOGLE, credentials, f"{settings.public_origin}/api/auth/google/callback", http)
         )
-        for provider, credentials in settings.credentials.items()
-    }
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
     @app.middleware("http")
@@ -107,7 +109,7 @@ def create_app(settings: Settings, http: httpx.Client) -> FastAPI:
         with database.transaction() as db:
             yield db, required_session(db, request)
 
-    def client_for(provider: str) -> OidcClient:
+    def client_for(provider: str) -> OidcClient | WidgetClient:
         if provider not in clients:
             raise HTTPException(404, "Этот вход не настроен")
         return clients[provider]
@@ -135,9 +137,20 @@ def create_app(settings: Settings, http: httpx.Client) -> FastAPI:
         with database.transaction() as db:
             link_user_id = required_session(db, request).user_id if body.link else None
             browser_key = accounts.start_attempt(db, provider, attempt, return_to, link_user_id)
-        response = JSONResponse({"url": client.authorization_url(attempt)})
+        if isinstance(client, WidgetClient):
+            url = client.authorization_url(attempt.state)
+        else:
+            url = client.authorization_url(attempt)
+        response = JSONResponse({"url": url})
         set_cookie(response, ATTEMPT_COOKIE, browser_key, accounts.ATTEMPT_LIFETIME)
         return response
+
+    @app.get("/api/auth/telegram/widget")
+    def telegram_widget(state: str = "") -> Response:
+        client = client_for("telegram")
+        if not isinstance(client, WidgetClient) or not STATE_PATTERN.fullmatch(state):
+            return RedirectResponse(f"{settings.public_origin}/#/login/expired", 303)
+        return HTMLResponse(client.page(state), headers=WIDGET_HEADERS)
 
     @app.get("/api/auth/{provider}/callback")
     def finish_login(
@@ -155,15 +168,25 @@ def create_app(settings: Settings, http: httpx.Client) -> FastAPI:
         if attempt is None:
             return back("#/login/expired")
         failure_page = "#/account" if attempt.link_user_id else "#/login"
-        if error or not code:
-            return back(f"{failure_page}/cancelled")
+        confirmed = None
         try:
-            person = client.fetch_person(code, nonce=attempt.nonce, verifier=attempt.verifier)
+            if isinstance(client, WidgetClient):
+                # Всё, кроме state, прислал виджет, и всё это подписано.
+                confirmed = client.confirm({name: value for name, value in request.query_params.items()
+                                            if name != "state"})
+                person = confirmed.person
+            elif error or not code:
+                return back(f"{failure_page}/cancelled")
+            else:
+                person = client.fetch_person(code, nonce=attempt.nonce, verifier=attempt.verifier)
         except LoginError as reason:
             log.warning("Вход через %s не удался: %s", provider, reason)
             return back(f"{failure_page}/failed")
 
         with database.transaction() as db:
+            if confirmed and not accounts.use_signature(db, confirmed.signature, confirmed.expires_at):
+                log.warning("Вход через telegram не удался: подпись уже использована")
+                return back(f"{failure_page}/failed")
             session = session_from(db, request)
             if attempt.link_user_id:
                 # За время привязки ученик мог выйти или войти в другую учётную запись.

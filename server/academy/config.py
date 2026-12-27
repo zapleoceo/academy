@@ -22,9 +22,13 @@ class Settings:
     @classmethod
     def from_env(cls, env: Mapping[str, str]) -> Settings:
         credentials = {}
-        for provider in ("google", "telegram"):
-            client_id = env.get(f"{provider.upper()}_CLIENT_ID", "").strip()
-            client_secret = env.get(f"{provider.upper()}_CLIENT_SECRET", "").strip()
+        # У Telegram вместо пары OAuth имя бота и его токен: ими работает виджет входа.
+        for provider, id_name, secret_name in (
+            ("google", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"),
+            ("telegram", "TELEGRAM_BOT_NAME", "TELEGRAM_BOT_TOKEN"),
+        ):
+            client_id = env.get(id_name, "").strip()
+            client_secret = env.get(secret_name, "").strip()
             # Без полной пары ключей кнопка этого входа на сайте не появляется.
             if client_id and client_secret:
                 credentials[provider] = Credentials(client_id, client_secret)

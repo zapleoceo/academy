@@ -77,6 +77,12 @@ MIGRATIONS = (
         account TEXT NOT NULL
     ) STRICT;
     """,
+    """
+    CREATE TABLE used_signatures (
+        signature_hash TEXT PRIMARY KEY,
+        expires_at INTEGER NOT NULL
+    ) STRICT;
+    """,
 )
 
 

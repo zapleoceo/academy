@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import hmac
+import itertools
 import json
 import time
 from collections.abc import Callable, Iterator
@@ -18,7 +20,7 @@ from fastapi.testclient import TestClient
 from academy.config import Credentials, Settings
 from academy.database import Database
 from academy.main import create_app
-from academy.oidc import PROVIDERS
+from academy.oidc import GOOGLE
 
 ORIGIN = "https://academy.test"
 
@@ -48,7 +50,7 @@ COURSES = {
 
 
 class FakeProvider:
-    """Отвечает за Google и Telegram: выдаёт коды, проверяет PKCE и подписывает токены."""
+    """Отвечает за Google: выдаёт коды, проверяет PKCE и подписывает токены."""
 
     def __init__(self) -> None:
         self.key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
@@ -66,8 +68,8 @@ class FakeProvider:
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
         self.requests.append(request)
-        provider = next(item for item in PROVIDERS.values() if str(request.url) in (item.token_url, item.keys_url))
-        if str(request.url) == provider.keys_url:
+        assert str(request.url) in (GOOGLE.token_url, GOOGLE.keys_url)
+        if str(request.url) == GOOGLE.keys_url:
             key = json.loads(jwt.algorithms.RSAAlgorithm.to_jwk(self.key.public_key()))
             return httpx.Response(200, json={"keys": [{**key, "kid": "k1", "alg": "RS256"}]})
         form = {name: values[0] for name, values in parse_qs(request.content.decode()).items()}
@@ -80,12 +82,30 @@ class FakeProvider:
         assert query["redirect_uri"] == form["redirect_uri"]
         now = int(time.time())
         claims = {
-            "iss": provider.issuers[0], "aud": query["client_id"], "iat": now, "exp": now + 3600,
+            "iss": GOOGLE.issuers[0], "aud": query["client_id"], "iat": now, "exp": now + 3600,
             "nonce": query["nonce"], **grant["person"], **self.overrides,
         }
         claims = {name: value for name, value in claims.items() if value is not None}
         token = jwt.encode(claims, self.signing_key, algorithm="RS256", headers={"kid": "k1"})
         return httpx.Response(200, json={"id_token": token})
+
+
+BOT_TOKEN = "123456:test-token-of-a-bot-that-does-not-exist"
+
+
+# Настоящие входы разнесены по времени, а в тесте идут в одну секунду: без этого подписи совпали бы.
+# Шаг больше, чем длится тест: иначе сдвиг часов на секунду вернул бы прежний auth_date.
+_AGES = itertools.cycle(range(10, 500, 10))
+
+
+def widget_data(url: str, person: dict[str, Any], token: str = BOT_TOKEN) -> dict[str, str]:
+    """Ученик нажал кнопку виджета: что Telegram добавит к data-auth-url страницы."""
+    fields = {name: str(value) for name, value in person.items()}
+    fields.setdefault("auth_date", str(int(time.time()) - next(_AGES)))
+    signed = "\n".join(f"{name}={fields[name]}" for name in sorted(fields))
+    secret = hashlib.sha256(token.encode()).digest()
+    fields["hash"] = hmac.new(secret, signed.encode(), hashlib.sha256).hexdigest()
+    return {"state": dict(parse_qsl(urlsplit(url).query))["state"], **fields}
 
 
 class Academy:
@@ -111,10 +131,12 @@ class Academy:
         return location.removeprefix(f"{ORIGIN}/")
 
     def login(self, browser: TestClient, subject: str = "1", provider: str = "google", **body: Any) -> str:
-        person = {"sub": subject, "name": "Аня"}
-        person |= {"email": f"{subject}@example.org", "preferred_username": f"tg{subject}"}
         url = self.start(browser, provider, **body)
-        return self.finish(browser, self.provider.approve(url, person), provider)
+        if provider == "telegram":
+            person = {"id": subject, "first_name": "Аня", "username": f"tg{subject}"}
+            return self.finish(browser, widget_data(url, person), provider)
+        claims = {"sub": subject, "name": "Аня", "email": f"{subject}@example.org"}
+        return self.finish(browser, self.provider.approve(url, claims), provider)
 
     def member(self, subject: str = "1", provider: str = "google") -> TestClient:
         browser = self.browser()
@@ -142,7 +164,8 @@ def make(tmp_path: Path, provider: FakeProvider) -> Callable[..., Academy]:
     lessons.write_text(json.dumps(COURSES), "utf-8")
 
     def build(*providers: str) -> Academy:
-        credentials = {name: Credentials(f"{name}-client", "secret") for name in providers}
+        known = {"google": Credentials("google-client", "secret"), "telegram": Credentials("test_login_bot", BOT_TOKEN)}
+        credentials = {name: known[name] for name in providers}
         return Academy(Settings(ORIGIN, tmp_path / "academy.db", lessons, credentials), provider)
 
     return build

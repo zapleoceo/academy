@@ -1,7 +1,6 @@
-"""Вход через Google и Telegram: OpenID Connect, code flow с PKCE, state и nonce.
+"""Вход через Google: OpenID Connect, code flow с PKCE, state и nonce.
 
-Адреса взяты из https://accounts.google.com/.well-known/openid-configuration
-и https://oauth.telegram.org/.well-known/openid-configuration.
+Адреса взяты из https://accounts.google.com/.well-known/openid-configuration.
 """
 from __future__ import annotations
 
@@ -40,7 +39,6 @@ class Provider:
     scope: str
     algorithms: tuple[str, ...]
     label_claim: str
-    requires_nonce: bool
     extra: Mapping[str, str]
 
 
@@ -53,25 +51,8 @@ GOOGLE = Provider(
     scope="openid email profile",
     algorithms=("RS256",),
     label_claim="email",
-    requires_nonce=True,
     extra={"prompt": "select_account"},
 )
-TELEGRAM = Provider(
-    id="telegram",
-    authorize_url="https://oauth.telegram.org/auth",
-    token_url="https://oauth.telegram.org/token",  # noqa: S106 - это адрес
-    keys_url="https://oauth.telegram.org/.well-known/jwks.json",
-    issuers=("https://oauth.telegram.org",),
-    scope="openid profile",
-    algorithms=("RS256", "ES256"),
-    label_claim="preferred_username",
-    # Telegram описывает nonce только для своей JS-библиотеки. Если он вернулся, он обязан совпасть;
-    # если нет, повтор и подмену кода останавливают одноразовый state и PKCE.
-    requires_nonce=False,
-    extra={},
-)
-PROVIDERS = {provider.id: provider for provider in (GOOGLE, TELEGRAM)}
-
 
 @dataclass(frozen=True)
 class Person:
@@ -187,8 +168,6 @@ class OidcClient:
         if time.time() - claims["iat"] > MAX_TOKEN_AGE + CLOCK_SKEW:
             raise LoginError("токен выдан слишком давно")
         received = claims.get("nonce")
-        if received is None and not self._provider.requires_nonce:
-            return claims
         if not isinstance(received, str) or not secrets.compare_digest(received.encode(), nonce.encode()):
             raise LoginError("nonce не совпал")
         return claims

@@ -5,7 +5,7 @@ import time
 from urllib.parse import parse_qsl, urlsplit
 
 import pytest
-from conftest import ORIGIN, me
+from conftest import ORIGIN, me, widget_data
 from cryptography.hazmat.primitives.asymmetric import rsa
 
 from academy.config import Settings
@@ -29,8 +29,6 @@ def test_authorization_url_asks_only_for_what_is_needed(academy):
     assert google["code_challenge_method"] == "S256"
     assert google["redirect_uri"] == f"{ORIGIN}/api/auth/google/callback"
     assert len({google["state"], google["nonce"], google["code_challenge"]}) == 3
-    telegram = dict(parse_qsl(urlsplit(academy.start(academy.browser(), "telegram")).query))
-    assert telegram["scope"] == "openid profile"
 
 
 def test_cookies_are_protected_and_database_keeps_only_hashes(academy):
@@ -89,7 +87,6 @@ def test_attempt_expires(academy, later):
     assert academy.finish(browser, params) == "#/login/expired"
 
 
-@pytest.mark.parametrize("service", ["google", "telegram"])
 @pytest.mark.parametrize(
     ("claims", "reason"),
     [
@@ -99,30 +96,28 @@ def test_attempt_expires(academy, later):
         ({"iss": "https://evil.example"}, "InvalidIssuerError"),
         ({"sub": None}, "MissingRequiredClaimError"),
         ({"exp": int(time.time()) - 3600}, "ExpiredSignatureError"),
-        # Замена auth_date из старого виджета: токен подписан верно, но выдан давно.
+        # Токен подписан верно, но выдан давно.
         ({"iat": int(time.time()) - 3600}, "слишком давно"),
         ({"iat": int(time.time()) + 3600}, "ImmatureSignatureError"),
     ],
 )
-def test_wrong_token_is_rejected(academy, caplog, service, claims, reason):
+def test_wrong_token_is_rejected(academy, caplog, claims, reason):
     academy.provider.overrides = claims
     browser = academy.browser()
-    assert academy.login(browser, provider=service) == "#/login/failed"
+    assert academy.login(browser) == "#/login/failed"
     assert me(browser)["user"] is None
     assert reason in caplog.text
 
 
-@pytest.mark.parametrize("service", ["google", "telegram"])
-def test_forged_signature_is_rejected(academy, caplog, service):
+def test_forged_signature_is_rejected(academy, caplog):
     academy.provider.signing_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-    assert academy.login(academy.browser(), provider=service) == "#/login/failed"
+    assert academy.login(academy.browser()) == "#/login/failed"
     assert "InvalidSignatureError" in caplog.text
 
 
-def test_missing_nonce_is_allowed_only_for_telegram(academy):
+def test_missing_nonce_is_rejected(academy):
     academy.provider.overrides = {"nonce": None}
-    assert academy.login(academy.browser(), provider="google") == "#/login/failed"
-    assert academy.login(academy.browser(), provider="telegram") == "#/"
+    assert academy.login(academy.browser()) == "#/login/failed"
 
 
 def test_code_of_another_login_does_not_pass_pkce(academy):
@@ -204,7 +199,7 @@ def test_session_expires(academy, later):
 
 
 def test_same_email_does_not_join_accounts(academy):
-    academy.provider.overrides = {"email": "same@example.org", "preferred_username": "same@example.org"}
+    academy.provider.overrides = {"email": "same@example.org"}
     google, telegram = academy.member("1", "google"), academy.member("1", "telegram")
     assert me(google)["user"]["id"] != me(telegram)["user"]["id"]
 
@@ -220,7 +215,7 @@ def test_link_requires_session_of_the_same_user(academy):
     guest = academy.browser()
     assert guest.post("/api/auth/google/start", json={"link": True}).status_code == 401
     browser = academy.member("1")
-    params = academy.provider.approve(academy.start(browser, "telegram", link=True), {"sub": "9"})
+    params = widget_data(academy.start(browser, "telegram", link=True), {"id": "9"})
     browser.post("/api/logout")
     assert academy.finish(browser, params, "telegram") == "#/login/expired"
 
@@ -257,7 +252,7 @@ def test_merge_offer_expires(academy, later):
 
 def test_link_is_dropped_after_switching_account(academy):
     browser = academy.member("1")
-    params = academy.provider.approve(academy.start(browser, "telegram", link=True), {"sub": "9"})
+    params = widget_data(academy.start(browser, "telegram", link=True), {"id": "9"})
     attempt = browser.cookies[ATTEMPT_COOKIE]
     academy.login(browser, "2")
     browser.cookies.set(ATTEMPT_COOKIE, attempt, domain="academy.test", path="/")
@@ -295,7 +290,7 @@ def test_provider_without_keys_is_hidden(make):
 
 def test_settings_need_both_keys(tmp_path):
     env = {"ACADEMY_PUBLIC_ORIGIN": ORIGIN + "/", "ACADEMY_DATABASE": "a", "ACADEMY_LESSONS": "b"}
-    keys = {"GOOGLE_CLIENT_ID": "id", "TELEGRAM_CLIENT_ID": "1", "TELEGRAM_CLIENT_SECRET": "s"}
+    keys = {"GOOGLE_CLIENT_ID": "id", "TELEGRAM_BOT_NAME": "test_bot", "TELEGRAM_BOT_TOKEN": "1:s"}
     settings = Settings.from_env({**env, **keys})
     assert list(settings.credentials) == ["telegram"]
     assert settings.public_origin == ORIGIN
