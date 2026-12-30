@@ -47,7 +47,7 @@ function Place({ lesson: { id, status, title }, result, course, hasScene, isOpen
     if (isWaiting) return isCurrent ? 'Твой следующий, ещё готовим' : 'Ещё готовим';
     if (access === 'locked') return course && before ? `Откроется после ${before}` : accountNote;
     if (isCurrent) return course?.steps[id] ? 'Продолжить урок' : 'Твой урок сейчас';
-    return 'Открыт для повтора';
+    return course?.steps[id] ? 'Продолжить урок' : 'Можно пройти';
   };
 
   return (

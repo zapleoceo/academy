@@ -293,6 +293,14 @@
   color: var(--bad);
 }
 
+.panel details summary {
+  min-height: 44px;
+  padding-block: 0.75rem;
+  font-weight: 650;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .panel .breakdown {
   margin-top: 0.5rem;
 }

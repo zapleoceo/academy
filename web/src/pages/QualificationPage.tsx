@@ -4,9 +4,9 @@ import { useEffect, useRef, useState } from 'react';
 import { Artem } from '../art/Artem';
 import type { Mood } from '../art/moods';
 import { findLesson, type CatalogModule } from '../content/catalog';
-import { spareLesson } from '../course/access';
+import { frontier, spareLesson } from '../course/access';
 import {
-  CRITERIA_VERSION, nextQuestion, shuffled, startLesson, TOPICS, type TopicResults, type Verdict,
+  CRITERIA_VERSION, laterLesson, nextQuestion, shuffled, startLesson, TOPICS, type TopicResults, type Verdict,
 } from '../course/qualification';
 import type { Course } from '../course/useCourse';
 import { href } from '../lib/route';
@@ -16,7 +16,7 @@ import { districtClass, moduleOf } from '../street/districts';
 import { Shop } from '../street/Shop';
 import { storefrontOf } from '../street/storefronts';
 
-const HELLO = 'Привет! Здесь до двенадцати коротких вопросов о деньгах, оценок нет. По ответам программа откроет урок, с которого тебе полезно начать. Это вопросы с вариантами, а не разговор с ИИ: он появится позже. Не знаешь, так и скажи.';
+const HELLO = 'Подберём урок за несколько вопросов. Можно ответить «Не знаю» или пропустить подбор.';
 
 const UNKNOWN = 'Не знаю';
 
@@ -44,6 +44,13 @@ function Outcome({ course, catalog, onAgain }: { course: Course; catalog: Catalo
   const picked = startLesson(course.topics);
   const id = course.current;
   const isPicked = id === picked;
+  const allKnown = TOPICS.every((topic) => course.topics[topic.id]?.verdict === 'yes');
+  const canOpenPicked = !isPicked && course.access(picked) !== 'locked' && findLesson(catalog, picked)?.status === 'ready';
+  const title = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    title.current?.focus({ preventScroll: true });
+  }, []);
   const isReady = findLesson(catalog, id)?.status === 'ready';
   const spare = isReady ? null : spareLesson(catalog, course, course.progress);
   return (
@@ -53,15 +60,18 @@ function Outcome({ course, catalog, onAgain }: { course: Course; catalog: Catalo
         <Artem crop="full" mood="happy" />
       </div>
       <div>
-        <h1>{isPicked ? 'Твоя лавка' : 'Ты уже дальше'}: {storefrontOf(id).sign}</h1>
+        <h1 ref={title} tabIndex={-1}>{storefrontOf(id).sign}</h1>
         <p className="lead">
-          {isPicked
-            ? 'Это первая тема, в которой пока нет уверенности. Всё, что стоит раньше, открыто для повтора.'
-            : `По ответам подошёл бы урок ${picked}, но открытое не закрывается. Он доступен для повтора.`}
+          {allKnown
+            ? `Тебе знакомы все ${TOPICS.length} тем. Следующий шаг по программе — урок ${id}.`
+            : isPicked
+              ? 'С этой темой стоит разобраться в первую очередь. Предыдущие уроки тоже доступны.'
+              : `По ответам стоит разобрать урок ${picked}. Твой прогресс сохранён, можно продолжить с урока ${id}.`}
           {!isReady && ' Урок в ней ещё собирают, пройти его пока нельзя.'}
         </p>
         <div className="actions">
           {isReady && <a className="button primary" href={href.lesson(id)}>Открыть урок {id}</a>}
+          {canOpenPicked && <a className="button" href={href.lesson(picked)}>Разобрать урок {picked}</a>}
           {spare && <a className="button primary" href={href.lesson(spare.id)}>Пока пройти урок {spare.id}</a>}
           <a className="button" href={href.lessons}>Посмотреть улицу</a>
         </div>
@@ -95,7 +105,7 @@ export function QualificationPage({ course, catalog }: { course: Course; catalog
   if (!course.canQualify) {
     return (
       <div className="quest district-0"><div className="quest-stage">
-        <Host say="В учётной записи уровень определит разговор с ИИ-наставником. Он появится позже. Пока уроки открываются по порядку, один за другим." mood="calm" />
+        <Host say="В учётной записи уроки открываются по порядку. Зачёты сохраняются, а номер шага внутри урока остаётся в этом браузере." mood="calm" />
         <div className="quest-question">
           <h1>Твой следующий урок: {storefrontOf(course.current).sign}</h1>
           <div className="actions"><a className="button primary" href={href.lesson(course.current)}>Открыть урок {course.current}</a></div>
@@ -126,6 +136,7 @@ export function QualificationPage({ course, catalog }: { course: Course; catalog
   };
 
   const count = Object.keys(topics).length;
+  const skipTarget = frontier(laterLesson(course.start, startLesson({})), course.done);
   return (
     <div className={`quest ${districtClass(question ? moduleOf(question.topic.id) : '0')}`}>
       {question ? (
@@ -140,7 +151,7 @@ export function QualificationPage({ course, catalog }: { course: Course; catalog
               ))}
               <button type="button" className="sign quiet" onClick={() => answer(UNKNOWN, 'no')}>{UNKNOWN}</button>
             </div>
-            <button type="button" className="link-button" onClick={skip}>Пропустить и начать с начала</button>
+            <button type="button" className="link-button" onClick={skip}>Пропустить и перейти к {skipTarget}</button>
           </div>
         </div>
       ) : <Outcome course={course} catalog={catalog} onAgain={() => saveTopics({})} />}

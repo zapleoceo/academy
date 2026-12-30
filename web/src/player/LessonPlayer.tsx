@@ -161,6 +161,7 @@ function Lesson({ id, course, next, testModule, content: { steps, quiz } }: Play
   };
 
   const isFinish = step.kind === 'finish';
+  const showDemo = isFinish && id === '0.1' && saving === 'saved';
   const score = step.kind === 'check' && isDone ? result : null;
   const nextId = next?.status === 'ready' ? next.id : null;
   return (
@@ -185,14 +186,14 @@ function Lesson({ id, course, next, testModule, content: { steps, quiz } }: Play
         </section>
       </div>
       <footer className="till" ref={till}>
-        <div className="till-inner">
+        <div className="till-inner" data-demo={showDemo}>
           {position > 0 && !isFinish
             ? <button type="button" className="button till-back" onClick={() => goTo(position - 1)}>Назад</button>
             : <a className="till-text" href={href.lessonText(id)}>Полный текст урока</a>}
           <div className="till-note" role="status" data-tone={reaction?.tone}>
             {reaction?.text && <p key={reaction.text}>{score && <strong>Зачёт · {score.correct} из {score.total}. </strong>}<strong>{verdictOf(reaction)}</strong>{reaction.text}</p>}
             {isFinish && saving === 'saving' && <p>Сохраняем…</p>}
-            {isFinish && saving === 'saved' && <p><strong>Урок засчитан.</strong> {course.canQualify && 'Прогресс хранится в этом браузере.'}</p>}
+            {isFinish && saving === 'saved' && <p><strong>Урок засчитан.</strong> {showDemo ? 'В демо можно увидеть, как комиссия меняет результат. Деньги виртуальные, возможен убыток.' : course.canQualify && 'Прогресс хранится в этом браузере.'}</p>}
             {isFinish && saving === 'signedOut' && <p><strong>Ты больше не в учётной записи.</strong> Войди ещё раз: ответы сохранены в этом браузере и перейдут в неё.</p>}
             {isFinish && saving === 'failed' && <p><strong>Результат не сохранён.</strong> Проверь соединение.</p>}
           </div>
@@ -209,6 +210,7 @@ function Lesson({ id, course, next, testModule, content: { steps, quiz } }: Play
               {testModule
                 ? <a className="button" href={href.lessons}>На улицу</a>
                 : nextId && <a className="button" href={href.lesson(nextId)}>Сразу к уроку {nextId}</a>}
+              {showDemo && <a className="button till-demo" href={href.demo}>Попробовать демо</a>}
               {testModule
                 ? <a className="button primary till-next" href={href.moduleTest(testModule)}>К итоговому тесту</a>
                 : <a className="button primary till-next" href={href.lessons}>Выйти на улицу</a>}

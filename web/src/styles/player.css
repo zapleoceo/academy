@@ -285,6 +285,17 @@ html:has(.till) {
     height: 20px;
   }
 
+  .till-inner[data-demo='true'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .till-inner[data-demo='true'] .button {
+    height: 100%;
+    padding: 0.5rem;
+    font-size: 1rem;
+  }
+
   .till-fix {
     grid-row: 2;
     grid-column: 1 / -1;
@@ -358,7 +369,20 @@ html:has(.till) {
     font-size: 1.1875rem;
   }
 
-  .till-inner > .button:not(.till-back, .till-next) {
+  .till-inner[data-demo='true'] {
+    grid-template-columns: auto minmax(0, 1fr) repeat(3, minmax(8rem, 11rem));
+  }
+
+  .till-inner[data-demo='true'] .button {
+    min-width: 0;
+    padding-inline: 0.625rem;
+  }
+
+  .till-demo {
+    grid-column: 4;
+  }
+
+  .till-inner > .button:not(.till-back, .till-next, .till-demo) {
     grid-column: 3;
   }
 }
