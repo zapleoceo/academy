@@ -17,6 +17,8 @@ services:
       # Ключи Google и Telegram, см. .env.example. Без файла сайт работает без входа.
       - path: ${ACADEMY_ENV_FILE:-/var/www/academy/secrets/auth.env}
         required: false
+      - path: ${ACADEMY_MENTOR_FILE:-/var/www/academy/secrets/mentor.env}
+        required: false
     volumes:
       - data:/data
     mem_limit: 128m

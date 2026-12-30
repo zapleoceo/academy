@@ -37,7 +37,7 @@ jobs:
 
   image:
     runs-on: ubuntu-latest
-    env: { ACADEMY_ENV_FILE: /tmp/auth.env }
+    env: { ACADEMY_ENV_FILE: /tmp/auth.env, ACADEMY_MENTOR_FILE: /tmp/academy-mentor.env }
     steps:
       - uses: actions/checkout@v4
       - run: docker compose -f deploy/compose.yml up -d --build --wait --wait-timeout 60
@@ -49,6 +49,15 @@ jobs:
         run: |
           printf '%s\n' 1-test.apps.googleusercontent.com test-secret-for-ci-only | bash deploy/set-keys.sh google
           docker compose -f deploy/compose.yml up -d --wait --wait-timeout 60
+          curl -fsS http://127.0.0.1:8011/api/me | grep -q '"providers":\["google"\]'
+      - name: Настройка наставника на тестовом ключе
+        run: |
+          fake="aib_prj_$(printf '%043d' 0)"
+          printf '%s\n' "$fake" | bash deploy/set-mentor.sh > /tmp/mentor-test.log 2>&1
+          if grep -qF "$fake" /tmp/mentor-test.log; then exit 1; fi
+          test "$(stat -c %a "$ACADEMY_MENTOR_FILE")" = 600
+          if echo invalid | bash deploy/set-mentor.sh; then exit 1; fi
+          grep -qxF "ACADEMY_MENTOR_PROJECT_KEY=$fake" "$ACADEMY_MENTOR_FILE"
           curl -fsS http://127.0.0.1:8011/api/me | grep -q '"providers":\["google"\]'
       - name: Память под нагрузкой меньше 128 МБ
         run: |
