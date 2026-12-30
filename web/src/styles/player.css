@@ -124,10 +124,69 @@ html:has(.till) {
   transition: fill var(--slow) ease-out;
 }
 
+.step-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 1rem;
+}
+
+.lesson-help-open {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 650 1rem var(--sans);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.lesson-help {
+  margin: auto 0 0;
+  width: 100%;
+  max-width: 100%;
+  max-height: 85dvh;
+  padding: 1rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom));
+  border: var(--stroke);
+  border-radius: 20px 20px 0 0;
+  background: var(--paper);
+  color: var(--ink);
+  --focus: var(--blue);
+}
+
+.lesson-help::backdrop {
+  background: rgb(20 27 50 / 55%);
+}
+
+.lesson-help form {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.lesson-help h2 {
+  margin-block: 0.75rem;
+  font-size: 1.5rem;
+}
+
+.lesson-help section {
+  margin-bottom: 1rem;
+}
+
+.lesson-help summary {
+  min-height: 44px;
+  padding-block: 0.625rem;
+  cursor: pointer;
+}
+
+.help-state {
+  margin-top: 1rem;
+  font-size: 0.9375rem;
+}
+
 .play-count {
-  position: absolute;
-  right: 1rem;
-  bottom: -1.5rem;
   font-size: 0.9375rem;
   font-weight: 650;
 }
@@ -215,7 +274,7 @@ html:has(.till) {
     grid-template-columns: 76px 1fr;
     align-content: start;
     gap: 0 0.875rem;
-    padding-top: 1.625rem;
+    padding-top: 0;
   }
 
   .play .chek,
@@ -319,16 +378,26 @@ html:has(.till) {
     height: 44px;
   }
 
+  .lesson-help {
+    margin: 0 0 0 auto;
+    width: 28rem;
+    max-height: 100dvh;
+    height: 100dvh;
+    border-radius: 20px 0 0 20px;
+  }
+
+  .step-tools {
+    padding-inline: 2rem;
+  }
+
   .play-count {
-    right: 2rem;
-    bottom: -2rem;
     font-size: 1.0625rem;
   }
 
   .play-stage {
     grid-template-columns: minmax(18rem, 27%) minmax(0, 1fr);
     gap: clamp(2rem, 4vw, 5rem);
-    padding: 1.5rem clamp(2rem, 4vw, 5rem) 0;
+    padding: 0 clamp(2rem, 4vw, 5rem) 0;
   }
 
   /* Касса стоит на прилавке: нижний край совпадает с его кромкой. */

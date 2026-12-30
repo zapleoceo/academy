@@ -15,6 +15,7 @@ import { Awning } from '../street/Shop';
 import { storefrontOf } from '../street/storefronts';
 import { useLoaded } from '../ui/useLoaded';
 import { Host } from './Host';
+import { LessonHelp } from './LessonHelp';
 import type { Reaction } from './scene';
 import { CheckScene } from './scenes/CheckScene';
 import { ChoiceScene } from './scenes/ChoiceScene';
@@ -175,8 +176,11 @@ function Lesson({ id, course, next, testModule, content: { steps, quiz } }: Play
           </button>
         </div>
         <Awning count={steps.length} colors={(index) => (index <= position ? '#ffdf57' : index % 2 ? '#fffdf6' : '#c9d3f5')} />
-        <p className="play-count" role="progressbar" aria-valuemin={1} aria-valuemax={steps.length} aria-valuenow={position + 1}
-          aria-label="Шаг урока">{position + 1} из {steps.length}</p>
+        <div className="step-tools">
+          <LessonHelp key={position} lessonId={id} step={step} reaction={reaction} />
+          <p className="play-count" role="progressbar" aria-valuemin={1} aria-valuemax={steps.length} aria-valuenow={position + 1}
+            aria-label="Шаг урока">{position + 1} из {steps.length}</p>
+        </div>
       </header>
       <div className="play-stage" key={position}>
         <Host say={step.say} mood={reaction?.mood ?? (isFinish ? 'happy' : 'calm')} video={step.video} />

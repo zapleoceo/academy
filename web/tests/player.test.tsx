@@ -15,6 +15,8 @@ import type { Course } from '../src/course/useCourse';
 import { QualificationPage } from '../src/pages/QualificationPage';
 import { LessonsPage } from '../src/pages/LessonsPage';
 import { FinishScene } from '../src/player/scenes/FinishScene';
+import { LessonHelp } from '../src/player/LessonHelp';
+import { lessonHint } from '../src/player/lessonHint';
 import { guessFeedback } from '../src/player/scenes/GuessScene';
 import { reminderFile } from '../src/player/reminder';
 import { pictureOf, STOREFRONTS } from '../src/street/storefronts';
@@ -48,6 +50,33 @@ describe('шаги уроков', () => {
         if (step.kind === 'simulate') expect(Math.max(...step.vessels.map(({ base, per }) => Math.max(base, base + per * step.control.max)))).toBeLessThanOrEqual(step.top);
       }
     }
+  });
+});
+
+describe('подсказки из курса', () => {
+  it('каждый шаг во всех уроках имеет текст без подключения модели', () => {
+    const kinds = new Set<string>();
+    for (const id of stepIds(CONTENT)) {
+      for (const step of readSteps(CONTENT, id)) {
+        kinds.add(step.kind);
+        const text = lessonHint(step);
+        expect(text.trim().length).toBeGreaterThan(10);
+        expect(text).not.toMatch(/undefined|\[object Object\]/);
+        const html = renderToStaticMarkup(<LessonHelp lessonId={id} step={step} reaction={null} />);
+        expect(html).toContain('AI-наставник пока не подключён');
+        expect(html).not.toContain('Где ошибка');
+      }
+    }
+    expect(kinds.size).toBe(13);
+  });
+
+  it('разбор опирается на уже полученное объяснение ошибки', () => {
+    const step = readSteps(CONTENT, '0.1').find((item) => item.kind === 'check');
+    if (!step) throw new Error('Нет проверки');
+    const html = renderToStaticMarkup(<LessonHelp lessonId="0.1" step={step}
+      reaction={{ text: 'Разбор выбранного ответа', tone: 'wrong' }} />);
+    expect(html).toContain('Где ошибка');
+    expect(html).toContain('Разбор выбранного ответа');
   });
 });
 
