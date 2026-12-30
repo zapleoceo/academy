@@ -1,40 +1,72 @@
 <!doctype html>
 <html lang="ru">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Шаг к рынку · исследовательский прототип v3</title>
+<title>Шаг к рынку · одна задача про деньги</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f5f2e9;color:#202b29;font:18px/1.6 system-ui,sans-serif}main{max-width:760px;margin:auto;padding:24px}header{border-bottom:2px solid #28644b}button,a{font:inherit}button{display:block;width:100%;margin:12px 0;padding:14px;text-align:left;background:#fff;border:2px solid #28644b;border-radius:12px;color:#163d2c;min-height:48px;cursor:pointer}button:focus-visible,a:focus-visible{outline:4px solid #ad5800;outline-offset:3px}h1{font-size:clamp(26px,6vw,38px);line-height:1.2}small{display:block}section{padding:12px 0}a{color:#21583f}p,button{overflow-wrap:anywhere}.label{font-weight:bold;color:#6b4312}
+@font-face{font-family:Onest;src:url(fonts/onest-cyrillic-wght-normal.woff2);font-weight:100 900;unicode-range:U+0400-045F,U+0490-0491,U+2116}
+@font-face{font-family:Onest;src:url(fonts/onest-latin-wght-normal.woff2);font-weight:100 900;unicode-range:U+0000-00FF}
+*{box-sizing:border-box}body{margin:0;background:#e3e7f5;color:#1d2440;font:17px/1.48 Onest,system-ui,sans-serif}
+main{max-width:720px;margin:clamp(12px,5vh,64px) auto;padding:0 14px}
+header,footer,.line{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header{font-weight:800;margin-bottom:16px}header span{font-size:14px;font-weight:500}
+article{background:#fffdf6;overflow:hidden;border:3px solid;border-radius:22px;box-shadow:0 6px #1d2440}
+.awning{height:20px;background:repeating-linear-gradient(90deg,#ffdf57 0 36px,#fffdf6 36px 72px);border-bottom:3px solid}
+section{padding:clamp(16px,4vw,34px)}.line{font-weight:700;font-size:14px;color:#2336bd}h1{font-size:clamp(25px,5vw,37px);line-height:1.13;letter-spacing:-.035em;margin:16px 0 10px;text-wrap:balance}
+p{margin:10px 0 18px}button{font:inherit;font-weight:600;min-height:48px;padding:13px 16px;border:2px solid #1d2440;border-radius:14px;text-align:left;color:inherit;background:white;width:100%;cursor:pointer;display:flex;align-items:center;gap:10px;margin-top:10px}
+button:hover{background:#eef0f9}button:focus-visible{outline:4px solid #2e46e6;outline-offset:3px}
+button.primary{color:white;background:#2e46e6}button.primary:hover{background:#2336bd}
+button span{background:#ffdf57;border-radius:8px;width:32px;height:32px;display:grid;place-items:center;flex-shrink:0;font-size:16px}
+aside{background:#fff;border:1px dashed #737a96;border-radius:12px;padding:12px 14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font-size:15px}aside b{font-size:18px}
+footer{margin:17px 0;color:#424d6e;font-size:14px}footer button{font-size:14px;background:transparent;width:auto;margin:0;padding:10px 4px;border:0;text-decoration:underline}h1:focus{outline:none}
+summary{cursor:pointer;min-height:48px;padding:12px 0;font-weight:700;color:#2336bd}small{display:block;color:#424d6e;font-size:14px}main,button,p,h1{overflow-wrap:anywhere}
 </style>
+</head>
+<body>
 <main>
-<header><p class="label">Исследовательский прототип v3 · не действующий курс</p><p>«Шаг к рынку». Бесплатная основная программа. Учимся понимать расходы и риск; результат сделки не обещаем.</p></header>
-<section id="screen" aria-labelledby="title"></section>
-<p><button id="restart" type="button">Начать заново</button></p>
-<small>Без регистрации и сохранения данных. Ответы живут только до обновления страницы. SIM, реальные сделки, платежи и отправка контактов здесь не подключены.</small>
+<header>ШАГ К РЫНКУ <span>Пробное занятие · бесплатно</span></header>
+<article><div class="awning"></div><section id="screen" aria-labelledby="title"></section></article>
+<footer><span>Прототип · ответы не сохраняются</span><button id="restart" type="button">Начать заново</button></footer>
+<small>Все суммы учебные. Здесь нет переводов денег, регистрации и зачёта за урок.</small>
 </main>
 <script type="module">
-import { initial, advance } from './research-v3.mjs';
+import { initial, advance, routes } from './research-v3.mjs';
 let state = initial();
 const screen = document.querySelector('#screen');
-const screens = {
- goal: ['Что хочешь понять сначала?', 'Начнём с одной задачи. Выбор цели не проверяет знания и не открывает уроки действующего курса.', [['budget','Как управлять бюджетом'],['safety','Как защитить деньги'],['market','Как устроены сделки и риск']]],
- practice: ['Первое занятие: решение до сделки', 'Артём платит за чат с сигналами 20 000 ₸ в месяц — 240 000 ₸ в год. Результат сделок заранее неизвестен. Что поможет ему принимать самостоятельные решения?', [['signals','Повторять сигналы из чата'],['study','Сначала разобраться в своих деньгах и риске'],['charts','Сразу перейти к графикам']]],
- feedback: ['Разберём выбор', 'Сигналы не объясняют решение, а график не показывает, нужны ли деньги на жизнь. Известный расход на чат остаётся даже при убытке. Попробуй выбрать следующий шаг с учётом этого.', [['retry','Попробовать ещё раз']]],
- transfer: ['Новая ситуация', 'Деньги понадобятся на аренду через месяц. Можно ли использовать их для учебной сделки на реальном счёте?', [['needed','Нет: деньги нужны к сроку, цена может упасть'],['spare','Да: за месяц можно успеть заработать']]],
- 'transfer-feedback': ['Срок важнее ожидания прибыли', 'Цена может упасть именно к дате аренды. Для эксперимента достаточно виртуальных денег. Попробуй ответить снова.', [['retry','Вернуться к вопросу']]],
- summary: ['Что получилось', 'Ты отделил известный расход от неизвестного результата и защитил деньги на обязательный платёж. Это учебная проба, а не зачёт урока. В курсе остаются 26 уроков; новичок проходит 0.1 и затем 0.2.', [['demo','Посмотреть учебное демо']]],
- demo: ['Демо: пример результата', 'Это фиксированная иллюстрация, не работающий симулятор: куплено 10 единиц по 100, продано по 98, условная комиссия 2. Итог: 10 × (98 − 100) − 2 = −22. Все деньги виртуальные. В настоящем демо сценарий случаен и не зависит от решения ученика.', [['explain','Почему получился убыток?']]],
- mentor: ['AI-наставник · образец объяснения', 'Это заранее написанный ответ, модель не подключена. Цена снизилась на 2 за единицу: потеря 20, ещё 2 — комиссия. Удачный результат одной сделки тоже не доказывает понимание риска. Можно вернуться к уроку и повторить задачу.', [['next','Что дальше?']]],
- next: ['Следующий шаг без спешки', 'В существующей Академии: урок 0.2, затем бюджет и защита денег. Подбор по знаниям остаётся отдельной возможностью. Связь с живым ментором добровольна; условия и комиссионная модель ещё не подтверждены. В прототипе нет формы и передачи контактов.', []]
-};
-function render(){
- const [title, body, buttons] = screens[state.stage];
- screen.replaceChildren();
- const h=document.createElement('h1'); h.id='title'; h.tabIndex=-1; h.textContent=title;
- const p=document.createElement('p'); p.textContent=body; screen.append(h,p);
- for(const [action,label] of buttons){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>{state=advance(state,action);render();};screen.append(b);}
- h.focus();
+function node(tag,text,cls=''){
+ const el=document.createElement(tag); el.textContent=text; el.className=cls; return el;
 }
-document.querySelector('#restart').onclick=()=>{state=initial();render();};render();
+function render(){
+ const r=routes[state.goal], s=state.stage;
+ const pages={
+ goal:['Выбери задачу','Что хочется понять сегодня?','Возьми один пример из жизни Артёма. Сначала реши сам, затем проверь себя в новой ситуации.',Object.entries(routes).map(([k,v])=>[k,v.name])],
+ practice:['1 / 3 · '+r?.tag,r?.ask,r?.intro,r?.options,r?.ticket],
+ feedback:['1 / 3 · Ещё одна попытка','Где тут ловушка?',r?.[state.wrong],[['retry','Решить ещё раз']]],
+ transfer:['2 / 3 · Другая ситуация',r?.transfer,r?.example,r?.choices],
+ 'transfer-feedback':['2 / 3 · Разбор','Что изменилось?',r?.reason,[['retry','Вернуться к вопросу']]],
+ summary:['3 / 3 · Твой вывод','Как бы ты объяснил выбор другу?',r?.recap,[['skip','Перейти к следующему шагу'],['demo','Разобрать виртуальную сделку']],['Вторая задача',state.transferAttempts===1?'С первой попытки':'После разбора']],
+ demo:['По желанию · виртуальные деньги','Почему баланс снизился на 22 ₸?','Артём купил 10 единиц по 100 ₸ и продал по 98 ₸. За обе операции вместе заплатил 2 ₸. Попробуй объяснить, из чего сложился убыток.',[['explain','Проверить объяснение']],['Фиксированный пример','−22 ₸']],
+ mentor:['AI-наставник · заготовленный ответ','20 ₸ на цене и 2 ₸ на комиссии','Каждая единица подешевела на 2 ₸. За десять единиц потеря составила 20 ₸. Остаётся вычесть комиссию из результата по цене. Получаем 10 × (98 − 100) − 2 = −22 ₸. Других расходов в примере нет. Модель здесь не подключена.',[['next','Что дальше?']]],
+ next:['Занятие закончено','Что попробовать завтра?',({budget:'Перед следующей подпиской пересчитай плату за год и проверь, когда понадобится эта сумма.',safety:'Если кто-то торопит с переводом, остановись и найди официальный канал связи самостоятельно.',market:'Разбери на бумаге сделку, где цена выросла, но комиссия больше прироста.'})[state.goal]+' В Академии начни с 0.1 или подбери урок по знаниям. После зачёта 0.1 тебя ждёт 0.2 о доходах, целях и долгах.',[['restart','Выбрать другую задачу']]]
+ };
+ const [label,title,body,options,ticket]=pages[s];
+ const h=node('h1',title);h.id='title';h.tabIndex=-1;
+ screen.replaceChildren(node('div',label,'line'),h);
+ if(ticket){const a=node('aside','');a.append(node('span',ticket[0]),node('b',ticket[1]));screen.append(a)}
+ if(s==='summary'){
+   const details=node('details','');details.append(node('summary','Сверить свой ответ'),node('p',body));
+   screen.append(node('p','Скажи своими словами, что в задаче известно точно и что нужно проверить.'),details);
+ }else screen.append(node('p',body));
+ for(const [index,[action,text]] of options.entries()){
+   const b=node('button',text); b.type='button'; b.dataset.action=action;
+   if(['goal','practice','transfer'].includes(s)){const n=node('span',String(index+1));n.setAttribute('aria-hidden','true');b.prepend(n)}
+   else if(!index)b.className='primary';
+   b.onclick=()=>{state=advance(state,action);render()};screen.append(b)
+ }
+ h.focus({preventScroll:true}); window.scrollTo(0,0);
+}
+document.querySelector('#restart').onclick=()=>{state=initial();render()};render();
 </script>
+</body>
 </html>

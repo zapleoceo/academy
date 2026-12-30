@@ -27,7 +27,11 @@ def test_prototype_flow_and_recovery(goal):
         pytest.skip('Node отсутствует: переходы прототипа не проверены')
     script = r"""
 import assert from 'node:assert/strict';
-import {initial, advance} from './docs/prototype/research-v3.mjs';
+import {initial, advance, routes} from './docs/prototype/research-v3.mjs';
+assert.equal(new Set(Object.values(routes).map(r=>r.ask)).size,3);
+assert.equal(new Set(Object.values(routes).map(r=>r.example)).size,3);
+assert.ok(routes[GOAL].options.some(([action])=>action==='study'));
+assert.ok(routes[GOAL].choices.some(([action])=>action==='needed'));
 let s = initial();
 assert.equal(advance(s, 'demo'), s); // нельзя перепрыгнуть занятие
 s = advance(s, GOAL);
@@ -42,6 +46,8 @@ s = advance(s, 'study'); assert.equal(s.stage, 'transfer');
 s = advance(s, 'spare'); assert.equal(s.stage, 'transfer-feedback');
 s = advance(s, 'retry'); assert.equal(s.stage, 'transfer');
 s = advance(s, 'needed'); assert.equal(s.stage, 'summary');
+assert.equal(s.transferAttempts, 2);
+assert.equal(advance(s,'skip').stage,'next');
 s = advance(s, 'demo'); assert.equal(s.stage, 'demo');
 s = advance(s, 'explain'); assert.equal(s.stage, 'mentor');
 s = advance(s, 'next'); assert.equal(s.stage, 'next');
