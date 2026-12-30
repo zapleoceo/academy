@@ -28,6 +28,7 @@ class Material:
     pass_score: int
     # Готовый ответ ученику. Верных вариантов и пояснений в нём нет.
     public: bytes
+    mentor_steps: tuple[str, ...] = ()
 
     def count_correct(self, answers: Sequence[int]) -> int:
         return sum(question.correct == answer for question, answer in zip(self.questions, answers, strict=True))
@@ -104,11 +105,12 @@ def _material(source: dict[str, Any]) -> Material:
     questions = source["quiz"]
     hidden = {"correct", "explainCorrect", "explainWrong"}
     public = {
-        **{key: value for key, value in source.items() if key != "lastLesson"},
+        **{key: value for key, value in source.items() if key not in {"lastLesson", "mentorSteps"}},
         "quiz": [{key: value for key, value in question.items() if key not in hidden} for question in questions],
     }
     return Material(
         id=source["id"],
+        mentor_steps=tuple(f"{step['title']} {step['say']}" for step in source.get("mentorSteps", [])),
         questions=[Question(item["correct"], item["explainCorrect"], item["explainWrong"]) for item in questions],
         pass_score=source["passScore"],
         public=json.dumps(public, ensure_ascii=False).encode(),

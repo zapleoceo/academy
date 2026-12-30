@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { lessonPassScore, PLAN } from '../src/content/plan.ts';
 import { ALL_KNOWN_OPENS, CRITERIA_VERSION, MAX_CONTROLS, TOPICS } from '../src/content/topics.ts';
+import { readSteps } from './steps.ts';
 import { readImage } from './image.ts';
 import { readLessons, readModuleTests, readQuiz } from './plugin.ts';
 
@@ -15,7 +16,8 @@ export function exportCourse(contentDir: string) {
     if (!lesson) return [];
     const quiz = readQuiz(contentDir, id);
     if (quiz.length === 0) throw new Error(`Урок ${id}: без вопросов его нельзя пройти, и следующий не откроется`);
-    return [{ id, ...lesson, image: readImage(contentDir, id), quiz, passScore: lessonPassScore(quiz.length) }];
+    const mentorSteps = readSteps(contentDir, id).map(({ title, say }) => ({ title, say }));
+    return [{ id, ...lesson, mentorSteps, image: readImage(contentDir, id), quiz, passScore: lessonPassScore(quiz.length) }];
   });
   const tests = readModuleTests(contentDir).flatMap(({ module, questions, passScore }) => {
     const planned = PLAN.find((item) => item.id === module)?.lessons ?? [];

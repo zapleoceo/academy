@@ -1,4 +1,5 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
+import { api } from '../account/api';
 import type { Step } from '../content/steps';
 import { lessonHint } from './lessonHint';
 import type { Reaction } from './scene';
@@ -7,10 +8,40 @@ interface LessonHelpProps {
   lessonId: string;
   step: Step;
   reaction: Reaction | null;
+  mentorStep?: number;
 }
 
-/** Локальный разбор работает и без подключения модели, ничего не отправляет. */
-export function LessonHelp({ lessonId, step, reaction }: LessonHelpProps) {
+function Mentor({ lessonId, position }: { lessonId: string; position: number }) {
+  const [pending, setPending] = useState(false);
+  const [reply, setReply] = useState<string | null>(null);
+  const ask = async (intent: 'idea' | 'example'): Promise<void> => {
+    if (pending) return;
+    setPending(true);
+    const fallback = 'Подходящий отрывок не найден или связь прервалась. Подсказка выше остаётся доступной.';
+    try {
+      const { passage } = await api.mentor(lessonId, position, intent);
+      setReply(passage || fallback);
+    } catch {
+      setReply(fallback);
+    } finally {
+      setPending(false);
+    }
+  };
+  return (
+    <section className="help-state">
+      <h3>AI-наставник</h3>
+      <p>AI подбирает отрывок из этого урока и может ошибиться. По нажатию кнопки сервер получит номер шага и тип вопроса. Модель увидит только учебный текст и задачу подбора. Твои ответы и записи остаются вне запроса.</p>
+      <div className="actions">
+        <button type="button" className="button small" disabled={pending} onClick={() => void ask('idea')}>Объяснить мысль</button>
+        <button type="button" className="button small" disabled={pending} onClick={() => void ask('example')}>Найти пример</button>
+      </div>
+      <p role="status">{pending ? 'Ищу в уроке…' : reply}</p>
+    </section>
+  );
+}
+
+/** Основное пояснение и разбор ошибки доступны отдельно от запроса в брокер. */
+export function LessonHelp({ lessonId, step, reaction, mentorStep }: LessonHelpProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const mistake = reaction?.tone === 'wrong';
   return (
@@ -34,7 +65,9 @@ export function LessonHelp({ lessonId, step, reaction }: LessonHelpProps) {
           <p>{lessonHint(step)}</p>
         </section>
         <details><summary>Прочитать условие ещё раз</summary><p>{step.say}</p></details>
-        <p className="help-state">AI-наставник пока не подключён. Эти пояснения подготовлены для урока и доступны без микрофона.</p>
+        {mentorStep === undefined
+          ? <p className="help-state">AI-наставник пока не подключён. Эти пояснения подготовлены для урока и доступны без микрофона.</p>
+          : <Mentor lessonId={lessonId} position={mentorStep} />}
       </dialog>
     </>
   );

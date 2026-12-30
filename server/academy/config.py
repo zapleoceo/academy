@@ -18,6 +18,7 @@ class Settings:
     database: Path
     lessons: Path
     credentials: Mapping[str, Credentials]
+    mentor_key: str = field(default="", repr=False)
 
     @classmethod
     def from_env(cls, env: Mapping[str, str]) -> Settings:
@@ -37,4 +38,5 @@ class Settings:
             database=Path(env["ACADEMY_DATABASE"]),
             lessons=Path(env["ACADEMY_LESSONS"]),
             credentials=credentials,
+            mentor_key=env.get("ACADEMY_MENTOR_PROJECT_KEY", "").strip(),
         )

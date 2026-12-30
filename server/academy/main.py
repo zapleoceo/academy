@@ -18,6 +18,7 @@ from .accounts import Session
 from .config import Settings
 from .courses import Course, Material, load_courses
 from .database import Database
+from .mentor import Intent, Mentor
 from .oidc import GOOGLE, LoginError, OidcClient, Secrets
 from .progress import Payload
 from .telegram import WIDGET_HEADERS, WidgetClient
@@ -45,6 +46,11 @@ class Answer(Payload):
     option: Annotated[int, Field(ge=0)]
 
 
+class MentorRequest(Payload):
+    step: Annotated[int, Field(ge=0)]
+    intent: Intent
+
+
 class Answers(Payload):
     answers: progress.AnswerList
 
@@ -60,6 +66,7 @@ def drop_cookie(response: Response, name: str) -> None:
 def create_app(settings: Settings, http: httpx.Client) -> FastAPI:
     database = Database(settings.database)
     courses = load_courses(settings.lessons)
+    mentor = Mentor(http, settings.mentor_key) if settings.mentor_key else None
     clients: dict[str, OidcClient | WidgetClient] = {}
     for provider, credentials in settings.credentials.items():
         clients[provider] = (
@@ -124,6 +131,7 @@ def create_app(settings: Settings, http: httpx.Client) -> FastAPI:
         session = session_from(db, request)
         return {
             "providers": list(clients),
+            **({"mentor": True} if session and mentor else {}),
             "user": accounts.describe(db, session) if session else None,
             "courses": progress.load_courses(db, session.user_id, courses) if session else None,
             "demo": progress.load_demo(db, session.user_id) if session else None,
@@ -255,6 +263,16 @@ def create_app(settings: Settings, http: httpx.Client) -> FastAPI:
     @app.get("/api/courses/{course}/materials/{item}")
     def read_material(course: KnownCourse, item: str, db: Reading, session: Reader) -> Response:
         return Response(open_material(db, session, course, item).public, media_type="application/json")
+
+    @app.post("/api/courses/{course}/materials/{item}/mentor")
+    def ask_mentor(course: KnownCourse, item: str, body: MentorRequest, request: Request) -> dict[str, str | None]:
+        # До запроса в брокер отпускаем соединение. Доступ проверяем и при попадании в кэш.
+        with database.reading() as db:
+            material = open_material(db, required_session(db, request), course, item)
+        if item not in course.lessons or body.step >= len(material.mentor_steps):
+            raise HTTPException(404)
+        answer = mentor.suggest(course.id, material, body.step, body.intent) if mentor else None
+        return {"passage": answer}
 
     @app.post("/api/courses/{course}/materials/{item}/check")
     def check_answer(course: KnownCourse, item: str, body: Answer, db: Reading, session: Reader) -> dict[str, Any]:
