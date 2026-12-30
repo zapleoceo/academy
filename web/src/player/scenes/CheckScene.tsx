@@ -42,13 +42,12 @@ export function CheckScene({ questions, onReact, onResult }: CheckSceneProps) {
     onReact({
       text: isCorrect ? question.explainCorrect : question.explainWrong,
       tone: isCorrect ? 'right' : 'wrong', mood: isCorrect ? 'happy' : 'think', isDone: isPassed,
-      action: { label: queue.length > 1 ? 'Следующий вопрос' : 'Ответить ещё раз', run: () => advance(next) },
+      action: correct === questions.length ? undefined : {
+        label: isPassed ? 'Исправить ошибку' : queue.length > 1 ? 'Следующий вопрос' : 'Ответить ещё раз',
+        run: () => advance(next),
+      },
     });
   };
-
-  /** Урок уже засчитан, но вопрос с ошибкой ещё ждёт: ответить можно по желанию. */
-  const canFix = picked !== null && answers.every((answer) => answer !== null) && answers.filter(isRight).length < questions.length
-    && answers.filter(isRight).length >= lessonPassScore(questions.length);
 
   return (
     <div className="check">
@@ -67,7 +66,6 @@ export function CheckScene({ questions, onReact, onResult }: CheckSceneProps) {
               );
             })}
           </div>
-          {canFix && <button type="button" className="button" onClick={() => advance(answers)}>Исправить вопрос с ошибкой</button>}
         </>
       )}
     </div>
