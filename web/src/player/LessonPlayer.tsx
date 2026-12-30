@@ -177,7 +177,8 @@ function Lesson({ id, course, next, testModule, content: { steps, quiz } }: Play
         </div>
         <Awning count={steps.length} colors={(index) => (index <= position ? '#ffdf57' : index % 2 ? '#fffdf6' : '#c9d3f5')} />
         <div className="step-tools">
-          <LessonHelp key={position} lessonId={id} step={step} reaction={reaction} />
+          <LessonHelp key={position} lessonId={id} step={step} reaction={reaction}
+            mentorStep={course.hasMentor ? position : undefined} />
           <p className="play-count" role="progressbar" aria-valuemin={1} aria-valuemax={steps.length} aria-valuenow={position + 1}
             aria-label="Шаг урока">{position + 1} из {steps.length}</p>
         </div>

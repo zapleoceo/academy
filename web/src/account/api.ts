@@ -33,7 +33,7 @@ export interface DemoState {
   account: Account | null;
 }
 
-export type Me = { providers: ProviderId[] } & (
+export type Me = { providers: ProviderId[]; mentor?: boolean } & (
   | { user: null; courses: null; demo: null }
   | { user: User; courses: Record<string, CourseState>; demo: DemoState }
 );
@@ -105,6 +105,8 @@ export const api = {
   cancelMerge: () => call<null>('DELETE', 'account/merge'),
   importBrowserData: (data: BrowserData) => call<{ demoTaken: boolean }>('POST', `courses/${COURSE}/import`, data),
   saveDemo: (version: number, account: Account) => call<DemoState>('PUT', 'demo', { version, account }),
+  mentor: (item: string, step: number, intent: 'example' | 'idea') =>
+    call<{ passage: string | null }>('POST', `${material(item)}/mentor`, { step, intent }),
   material: (item: string) => call<LessonContent>('GET', material(item)),
   check: (item: string, question: number, option: number) =>
     call<QuizVerdict>('POST', `${material(item)}/check`, { question, option }),

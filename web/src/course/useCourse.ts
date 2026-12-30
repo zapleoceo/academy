@@ -17,6 +17,7 @@ export interface Course extends DeviceState {
   current: string;
   /** Подбор урока без сервера возможен только без входа: в учётную запись уровень пишет сервер. */
   canQualify: boolean;
+  hasMentor?: boolean;
   access: (id: string) => LessonAccess;
   saveResult: (id: string, result: LessonResult) => Promise<void>;
   saveStep: (id: string, step: number) => void;
@@ -57,6 +58,7 @@ export function useCourse(account: AccountState, submit: AccountActions['submit'
       ...device,
       start, progress, done, open, current,
       canQualify: !member,
+      hasMentor: member?.mentor === true,
       access: (id) => lessonAccess(id, open, done, current),
       saveResult: async (id, result) => {
         if (member) {
