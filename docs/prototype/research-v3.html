@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Шаг к рынку · исследовательский прототип v3</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f2e9;color:#202b29;font:18px/1.6 system-ui,sans-serif}main{max-width:760px;margin:auto;padding:24px}header{border-bottom:2px solid #28644b}button,a{font:inherit}button{display:block;width:100%;margin:12px 0;padding:14px;text-align:left;background:#fff;border:2px solid #28644b;border-radius:12px;color:#163d2c;min-height:48px;cursor:pointer}button:focus-visible,a:focus-visible{outline:4px solid #ad5800;outline-offset:3px}h1{font-size:clamp(26px,6vw,38px);line-height:1.2}small{display:block}section{padding:12px 0}a{color:#21583f}p,button{overflow-wrap:anywhere}.label{font-weight:bold;color:#6b4312}
+</style>
+<main>
+<header><p class="label">Исследовательский прототип v3 · не действующий курс</p><p>«Шаг к рынку». Бесплатная основная программа. Учимся понимать расходы и риск; результат сделки не обещаем.</p></header>
+<section id="screen" aria-labelledby="title"></section>
+<p><button id="restart" type="button">Начать заново</button></p>
+<small>Без регистрации и сохранения данных. Ответы живут только до обновления страницы. SIM, реальные сделки, платежи и отправка контактов здесь не подключены.</small>
+</main>
+<script type="module">
+import { initial, advance } from './research-v3.mjs';
+let state = initial();
+const screen = document.querySelector('#screen');
+const screens = {
+ goal: ['Что хочешь понять сначала?', 'Начнём с одной задачи. Выбор цели не проверяет знания и не открывает уроки действующего курса.', [['budget','Как управлять бюджетом'],['safety','Как защитить деньги'],['market','Как устроены сделки и риск']]],
+ practice: ['Первое занятие: решение до сделки', 'Артём платит за чат с сигналами 20 000 ₸ в месяц — 240 000 ₸ в год. Результат сделок заранее неизвестен. Что поможет ему принимать самостоятельные решения?', [['signals','Повторять сигналы из чата'],['study','Сначала разобраться в своих деньгах и риске'],['charts','Сразу перейти к графикам']]],
+ feedback: ['Разберём выбор', 'Сигналы не объясняют решение, а график не показывает, нужны ли деньги на жизнь. Известный расход на чат остаётся даже при убытке. Попробуй выбрать следующий шаг с учётом этого.', [['retry','Попробовать ещё раз']]],
+ transfer: ['Новая ситуация', 'Деньги понадобятся на аренду через месяц. Можно ли использовать их для учебной сделки на реальном счёте?', [['needed','Нет: деньги нужны к сроку, цена может упасть'],['spare','Да: за месяц можно успеть заработать']]],
+ 'transfer-feedback': ['Срок важнее ожидания прибыли', 'Цена может упасть именно к дате аренды. Для эксперимента достаточно виртуальных денег. Попробуй ответить снова.', [['retry','Вернуться к вопросу']]],
+ summary: ['Что получилось', 'Ты отделил известный расход от неизвестного результата и защитил деньги на обязательный платёж. Это учебная проба, а не зачёт урока. В курсе остаются 26 уроков; новичок проходит 0.1 и затем 0.2.', [['demo','Посмотреть учебное демо']]],
+ demo: ['Демо: пример результата', 'Это фиксированная иллюстрация, не работающий симулятор: куплено 10 единиц по 100, продано по 98, условная комиссия 2. Итог: 10 × (98 − 100) − 2 = −22. Все деньги виртуальные. В настоящем демо сценарий случаен и не зависит от решения ученика.', [['explain','Почему получился убыток?']]],
+ mentor: ['ИИ-наставник · образец объяснения', 'Это заранее написанный ответ, модель не подключена. Цена снизилась на 2 за единицу: потеря 20, ещё 2 — комиссия. Удачный результат одной сделки тоже не доказывает понимание риска. Можно вернуться к уроку и повторить задачу.', [['next','Что дальше?']]],
+ next: ['Следующий шаг без спешки', 'В существующей Академии: урок 0.2, затем бюджет и защита денег. Подбор по знаниям остаётся отдельной возможностью. Связь с живым ментором добровольна; условия и комиссионная модель ещё не подтверждены. В прототипе нет формы и передачи контактов.', []]
+};
+function render(){
+ const [title, body, buttons] = screens[state.stage];
+ screen.replaceChildren();
+ const h=document.createElement('h1'); h.id='title'; h.tabIndex=-1; h.textContent=title;
+ const p=document.createElement('p'); p.textContent=body; screen.append(h,p);
+ for(const [action,label] of buttons){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>{state=advance(state,action);render();};screen.append(b);}
+ h.focus();
+}
+document.querySelector('#restart').onclick=()=>{state=initial();render();};render();
+</script>
+</html>
