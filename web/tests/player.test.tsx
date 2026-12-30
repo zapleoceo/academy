@@ -5,6 +5,14 @@ import { readLessons, readQuiz } from '../content-plugin/plugin';
 import { parseSteps, readSteps, stepIds } from '../content-plugin/steps';
 import { buildCatalog } from '../src/content/catalog';
 import { lessonAccess, LESSON_IDS } from '../src/course/access';
+import { formatMoney, formatSigned } from '../src/lib/number';
+import { href } from '../src/lib/route';
+import { marketOrder, runOrder } from '../src/sim/order';
+import { generateScenario } from '../src/sim/scenario';
+import { OrderReport } from '../src/ui/OrderReport';
+import { TOPICS, type TopicResults } from '../src/course/qualification';
+import type { Course } from '../src/course/useCourse';
+import { QualificationPage } from '../src/pages/QualificationPage';
 import { LessonsPage } from '../src/pages/LessonsPage';
 import { FinishScene } from '../src/player/scenes/FinishScene';
 import { guessFeedback } from '../src/player/scenes/GuessScene';
@@ -68,6 +76,31 @@ describe('оценка догадки', () => {
 describe('улица', () => {
   const catalog = buildCatalog(readLessons(CONTENT).map(({ meta }) => ({ meta, load: null })), []);
 
+  it('подбор честно объясняет результат и сохраняет доступ при повторном выборе', () => {
+    const available = buildCatalog(readLessons(CONTENT).map(({ meta }) => ({
+      meta, load: async () => ({ body: '', quiz: [], image: null }),
+    })));
+    const answers = (known: boolean): TopicResults => Object.fromEntries(
+      TOPICS.slice(0, known ? TOPICS.length : 2).map(({ id }) => [id, {
+        verdict: known ? 'yes' : 'no', by: 'Ответ', source: 'quick', criteria: 1, at: '2026-12-30',
+      }]),
+    );
+    const render = (topics: TopicResults, start: string | null) => {
+      const course: Course = {
+        topics, start, current: start ?? '0.1', done: [], open: LESSON_IDS, steps: {}, notes: {}, placed: {}, progress: {},
+        access: () => 'review', canQualify: true, saveResult: async () => {}, saveStep() {}, saveNotes() {},
+        saveTopics() {}, finishQualification() {},
+      };
+      return renderToStaticMarkup(<QualificationPage course={course} catalog={available} />);
+    };
+    expect(render({}, null)).toContain('Пропустить и перейти к 0.2');
+    expect(render({}, '7.3')).toContain('Пропустить и перейти к 7.3');
+    expect(render(answers(true), '7.3')).toContain('Тебе знакомы все 10 тем');
+    const second = render(answers(false), '7.3');
+    expect(second).toContain('Открыть урок 7.3');
+    expect(second).toContain('Разобрать урок 0.2');
+  });
+
   it('у каждого урока своя лавка и картинка', () => {
     expect(Object.keys(STOREFRONTS).sort()).toEqual([...LESSON_IDS].sort());
     for (const id of LESSON_IDS) expect(pictureOf(id), id).toBeTruthy();
@@ -92,6 +125,24 @@ it('последний урок модуля называет открытый �
     <FinishScene step={{ kind: 'finish', title: 'т', say: 'т', facts: [] }} lessonId="1.6" nextId="2.1" isNextReady testModule={testModule} notes={{}} />);
   expect(finish('1')).toContain('Открылся итоговый тест модуля 1');
   expect(finish(null)).not.toContain('итоговый тест');
+});
+
+it('разбор демо показывает расчёт с обеими издержками и путь к урокам', () => {
+  const scenario = generateScenario(42);
+  const report = (limit: number | null) => {
+    const result = runOrder(scenario, { ...marketOrder('buy'), limit });
+    const html = renderToStaticMarkup(<OrderReport scenario={scenario} result={result} isRepeat={false}
+      onNewScenario={() => {}} onRepeat={() => {}} />);
+    return { html, deal: result.trade?.deal };
+  };
+  const { html, deal } = report(null);
+  if (!deal) throw new Error('Рыночная заявка не исполнена');
+  expect(html).toContain(`${formatSigned(deal.priceResult)} − ${formatMoney(deal.spreadCost)} − ${formatMoney(deal.feeCost)} = ${formatSigned(deal.net)}`);
+  expect(html).toContain(href.lessons);
+  const unfilled = report(0.000001);
+  expect(unfilled.deal).toBeUndefined();
+  expect(unfilled.html).not.toContain('Как получился итог');
+  expect(unfilled.html).toContain(href.lessons);
 });
 
 it('напоминание: событие на весь день через нужный срок', () => {
