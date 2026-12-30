@@ -92,6 +92,11 @@ function Lesson({ id, course, next, testModule, content: { steps, quiz } }: Play
     const page = document.documentElement;
     const watcher = new ResizeObserver(() => {
       page.style.scrollPaddingBottom = `${panel.offsetHeight + 16}px`;
+      // После проверки ползунок исчезает, а пояснение может перекрыть обе суммы.
+      const piles = panel.parentElement?.querySelector('.guess[data-checked="true"] .guess-piles');
+      if (piles && piles.getBoundingClientRect().bottom > panel.getBoundingClientRect().top) {
+        piles.scrollIntoView({ block: 'end' });
+      }
       const focused = document.activeElement;
       if (focused?.matches('.scene :is(button, input)')) focused.scrollIntoView({ block: 'nearest' });
     });
@@ -156,6 +161,7 @@ function Lesson({ id, course, next, testModule, content: { steps, quiz } }: Play
   };
 
   const isFinish = step.kind === 'finish';
+  const score = step.kind === 'check' && isDone ? result : null;
   const nextId = next?.status === 'ready' ? next.id : null;
   return (
     <div className={`play ${districtClass(moduleOf(id))}`} data-kind={step.kind}>
@@ -184,15 +190,18 @@ function Lesson({ id, course, next, testModule, content: { steps, quiz } }: Play
             ? <button type="button" className="button till-back" onClick={() => goTo(position - 1)}>Назад</button>
             : <a className="till-text" href={href.lessonText(id)}>Полный текст урока</a>}
           <div className="till-note" role="status" data-tone={reaction?.tone}>
-            {reaction?.text && <p key={reaction.text}><strong>{verdictOf(reaction)}</strong>{reaction.text}</p>}
+            {reaction?.text && <p key={reaction.text}>{score && <strong>Зачёт · {score.correct} из {score.total}. </strong>}<strong>{verdictOf(reaction)}</strong>{reaction.text}</p>}
             {isFinish && saving === 'saving' && <p>Сохраняем…</p>}
             {isFinish && saving === 'saved' && <p><strong>Урок засчитан.</strong> {course.canQualify && 'Прогресс хранится в этом браузере.'}</p>}
             {isFinish && saving === 'signedOut' && <p><strong>Ты больше не в учётной записи.</strong> Войди ещё раз: ответы сохранены в этом браузере и перейдут в неё.</p>}
             {isFinish && saving === 'failed' && <p><strong>Результат не сохранён.</strong> Проверь соединение.</p>}
           </div>
+          {score && reaction?.action && (
+            <button type="button" className="button till-fix" onClick={reaction.action.run}>{reaction.action.label}</button>
+          )}
           {!isFinish && (reaction?.action && !isDone
             ? <button type="button" className="button primary till-next" onClick={reaction.action.run}>{reaction.action.label}</button>
-            : <button type="button" className="button primary till-next" disabled={!canGo} onClick={goNext}>Дальше</button>)}
+            : <button type="button" className="button primary till-next" disabled={!canGo} onClick={goNext}>{score ? 'Завершить урок' : 'Дальше'}</button>)}
           {isFinish && saving === 'signedOut' && <a className="button primary till-next" href={href.login}>Войти</a>}
           {isFinish && saving === 'failed' && result && <button type="button" className="button primary till-next" onClick={() => void save(result)}>Сохранить ещё раз</button>}
           {isFinish && saving === 'saved' && (

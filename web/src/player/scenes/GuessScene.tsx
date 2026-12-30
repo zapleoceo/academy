@@ -3,7 +3,17 @@ import { Thing } from '../../art/Thing';
 import type { GuessStep } from '../../content/steps';
 import { formatNumber } from '../../lib/number';
 import { Amount, CoinPile, CoinSlider, fitTo, tenge } from '../money';
-import type { SceneProps } from '../scene';
+import type { Reaction, SceneProps } from '../scene';
+
+export function guessFeedback(step: GuessStep, guess: number): Reaction {
+  const gap = guess - step.answer;
+  if (gap === 0) {
+    return { text: step.close.replace(/^Почти точно/, 'Точно'), tone: 'right', mood: 'happy', isDone: true };
+  }
+  const explanation = gap < 0 ? step.less : step.more;
+  const text = Math.abs(gap) <= step.near ? `Близко. ${explanation}` : explanation;
+  return { text, tone: 'note', mood: 'wow', isDone: true };
+}
 
 export function GuessScene({ step, onReact }: SceneProps<GuessStep>) {
   const [guess, setGuess] = useState(step.initial);
@@ -13,13 +23,8 @@ export function GuessScene({ step, onReact }: SceneProps<GuessStep>) {
   const coins = (value: number): number => Math.round(value / step.coin);
 
   const check = (): void => {
-    const gap = guess - step.answer;
-    const isClose = Math.abs(gap) <= step.near;
     setChecked(true);
-    onReact({
-      text: isClose ? step.close : gap < 0 ? step.less : step.more,
-      tone: isClose ? 'right' : 'note', mood: isClose ? 'happy' : 'wow', isDone: true,
-    });
+    onReact(guessFeedback(step, guess));
   };
 
   useEffect(() => {

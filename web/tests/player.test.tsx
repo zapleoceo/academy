@@ -7,6 +7,7 @@ import { buildCatalog } from '../src/content/catalog';
 import { lessonAccess, LESSON_IDS } from '../src/course/access';
 import { LessonsPage } from '../src/pages/LessonsPage';
 import { FinishScene } from '../src/player/scenes/FinishScene';
+import { guessFeedback } from '../src/player/scenes/GuessScene';
 import { reminderFile } from '../src/player/reminder';
 import { pictureOf, STOREFRONTS } from '../src/street/storefronts';
 
@@ -37,6 +38,28 @@ describe('шаги уроков', () => {
       for (const step of readSteps(CONTENT, id)) {
         if (step.kind === 'guess') expect(step.answer).toBeLessThanOrEqual(step.max);
         if (step.kind === 'simulate') expect(Math.max(...step.vessels.map(({ base, per }) => Math.max(base, base + per * step.control.max)))).toBeLessThanOrEqual(step.top);
+      }
+    }
+  });
+});
+
+describe('оценка догадки', () => {
+  const first = readSteps(CONTENT, '0.1')[0];
+  if (first?.kind !== 'guess') throw new Error('Вступительный шаг изменился');
+
+  it('засчитывает как точный только верный расчёт', () => {
+    expect(guessFeedback(first, 240000)).toMatchObject({ text: first.close, tone: 'right', isDone: true });
+    expect(guessFeedback(first, 220000)).toMatchObject({ text: `Близко. ${first.less}`, tone: 'note' });
+    expect(guessFeedback(first, 260000)).toMatchObject({ text: `Близко. ${first.more}`, tone: 'note' });
+    expect(guessFeedback(first, 210000).text).toBe(first.less);
+    expect(guessFeedback(first, 270000).text).toBe(first.more);
+  });
+
+  it('не называет точное совпадение приблизительным в других уроках', () => {
+    for (const id of stepIds(CONTENT)) {
+      for (const step of readSteps(CONTENT, id)) {
+        if (step.kind !== 'guess') continue;
+        expect(guessFeedback(step, step.answer).text).not.toMatch(/^Почти точно/);
       }
     }
   });
