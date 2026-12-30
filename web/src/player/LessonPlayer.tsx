@@ -92,6 +92,11 @@ function Lesson({ id, course, next, testModule, content: { steps, quiz } }: Play
     const page = document.documentElement;
     const watcher = new ResizeObserver(() => {
       page.style.scrollPaddingBottom = `${panel.offsetHeight + 16}px`;
+      // После проверки ползунок исчезает, а пояснение может перекрыть обе суммы.
+      const piles = panel.parentElement?.querySelector('.guess[data-checked="true"] .guess-piles');
+      if (piles && piles.getBoundingClientRect().bottom > panel.getBoundingClientRect().top) {
+        piles.scrollIntoView({ block: 'end' });
+      }
       const focused = document.activeElement;
       if (focused?.matches('.scene :is(button, input)')) focused.scrollIntoView({ block: 'nearest' });
     });
