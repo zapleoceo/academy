@@ -1,4 +1,4 @@
-export const VERSION = 'academy-product-research-v3-20261230.1';
+export const VERSION = 'v3.1';
 export const initial = () => ({ stage: 'goal', goal: null, attempts: 0, corrected: false });
 export function advance(state, action) {
   if (action === 'restart') return initial();
