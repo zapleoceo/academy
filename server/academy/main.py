@@ -6,6 +6,7 @@ import re
 import sqlite3
 from collections.abc import Awaitable, Callable, Iterator
 from contextlib import contextmanager
+from functools import partial
 from typing import Annotated, Any, Literal
 
 import httpx
@@ -22,7 +23,7 @@ from .mentor import Intent, Mentor
 from .oidc import GOOGLE, LoginError, OidcClient, Secrets
 from .progress import Payload
 from .teacher_passport import PassportBridge
-from .teacher_transport import Connect, TeacherRelay, connect_broker
+from .teacher_transport import Connect, TeacherRelay, connect_broker, voice_url_allowed
 from .teacher_voice import VoiceTime, voice_open
 from .telegram import WIDGET_HEADERS, WidgetClient
 
@@ -66,7 +67,7 @@ def drop_cookie(response: Response, name: str) -> None:
     response.delete_cookie(name, path="/", secure=True, httponly=True, samesite="lax")
 
 
-def create_app(settings: Settings, http: httpx.Client, *, teacher_connect: Connect = connect_broker) -> FastAPI:
+def create_app(settings: Settings, http: httpx.Client, *, teacher_connect: Connect | None = None) -> FastAPI:
     database = Database(settings.database)
     courses = load_courses(settings.lessons)
     mentor = Mentor(http, settings.mentor_key) if settings.mentor_key else None
@@ -78,9 +79,10 @@ def create_app(settings: Settings, http: httpx.Client, *, teacher_connect: Conne
         )
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     teacher = (
-        TeacherRelay(VoiceTime(database, courses), settings.teacher_voice_key, teacher_connect,
+        TeacherRelay(VoiceTime(database, courses), settings.teacher_voice_key,
+                     teacher_connect or partial(connect_broker, settings.teacher_voice_url),
                      settings.teacher_voice_users, PassportBridge.from_settings(settings, http))
-        if settings.teacher_voice_key and settings.teacher_voice_key != settings.mentor_key
+        if settings.teacher_voice_key and voice_url_allowed(settings.teacher_voice_url)
         else None
     )
 

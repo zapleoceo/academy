@@ -20,6 +20,7 @@ class Settings:
     credentials: Mapping[str, Credentials]
     mentor_key: str = field(default="", repr=False)
     teacher_voice_key: str = field(default="", repr=False)
+    teacher_voice_url: str = "ws://aibroker-api:8000/v1/live"
     # Telegram ID аккаунтов, которым открыт голос; "all" открывает всем вошедшим, пусто - никому.
     teacher_voice_users: frozenset[str] = frozenset()
     teacher_passport_key: str = field(default="", repr=False)
@@ -45,6 +46,7 @@ class Settings:
             credentials=credentials,
             mentor_key=env.get("ACADEMY_MENTOR_PROJECT_KEY", "").strip(),
             teacher_voice_key=env.get("ACADEMY_TEACHER_LIVE_PROJECT_KEY", "").strip(),
+            teacher_voice_url=env.get("ACADEMY_TEACHER_LIVE_URL", "").strip() or cls.teacher_voice_url,
             teacher_voice_users=frozenset(env.get("ACADEMY_TEACHER_VOICE_USERS", "").replace(",", " ").split()),
             teacher_passport_key=env.get("ACADEMY_TEACHER_PASSPORT_KEY", "").strip(),
             teacher_passport_origin=env.get("ACADEMY_TEACHER_PASSPORT_ORIGIN", "").strip(),

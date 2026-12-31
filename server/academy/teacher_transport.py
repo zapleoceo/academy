@@ -9,6 +9,7 @@ from collections.abc import Awaitable, Callable, Coroutine
 from contextlib import suppress
 from dataclasses import replace
 from typing import Any, Protocol
+from urllib.parse import urlsplit
 
 from fastapi import WebSocket, WebSocketDisconnect
 from websockets.asyncio.client import connect
@@ -18,7 +19,8 @@ from . import accounts
 from .teacher_passport import PassportBridge
 from .teacher_voice import VoiceLease, VoiceTime, VoiceUnavailable, voice_open
 
-BROKER_LIVE_URL = "wss://aib.zapleo.com/v1/live"
+# The Broker container on the shared Docker network of the same server: the only place for plain ws.
+PRIVATE_BROKER = "aibroker-api"
 BROKER_MAX_SECONDS = 540
 START_TIMEOUT = 5
 CHECK_INTERVAL = 1.0
@@ -47,9 +49,19 @@ class DirectConnect(connect):
         return exc
 
 
-async def connect_broker(key: str) -> BrokerSocket:
+def voice_url_allowed(url: str) -> bool:
+    """The project key and the student's voice leave this server only over TLS."""
+    try:
+        parts = urlsplit(url)
+        host = parts.hostname
+    except ValueError:
+        return False
+    return parts.scheme == "wss" and bool(host) or parts.scheme == "ws" and host == PRIVATE_BROKER
+
+
+async def connect_broker(url: str, key: str) -> BrokerSocket:
     return await DirectConnect(
-        BROKER_LIVE_URL, additional_headers={"X-Project-Key": key}, proxy=None,
+        url, additional_headers={"X-Project-Key": key}, proxy=None,
         open_timeout=8, close_timeout=1, max_size=MAX_BROKER_FRAME, max_queue=4, compression=None,
     )
 

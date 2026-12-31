@@ -14,6 +14,7 @@ from academy import accounts, main
 from academy.config import Settings
 from academy.database import Database
 from academy.main import SESSION_COOKIE, create_app
+from academy.teacher_transport import voice_url_allowed
 from academy.teacher_voice import VoiceTime, voice_open
 
 PATH = "/api/teacher/live"
@@ -61,7 +62,8 @@ def teacher(tmp_path, monkeypatch):
             ],
         )
     material.write_text(json.dumps(courses), encoding="utf-8")
-    settings = Settings(ORIGIN, tmp_path / "academy.db", material, {}, teacher_voice_key="live-fixture",
+    settings = Settings(ORIGIN, tmp_path / "academy.db", material, {}, mentor_key="live-fixture",
+                        teacher_voice_key="live-fixture",
                         teacher_voice_users=frozenset({"1001"}))
     database = Database(settings.database)
     with database.transaction() as db:
@@ -105,6 +107,14 @@ def test_teacher_requires_login_and_exact_origin_before_broker(teacher, valid_or
     ):
         pytest.fail("The handshake should be refused")
     assert not dialed
+
+
+def test_plain_socket_is_only_for_the_private_broker():
+    assert voice_url_allowed("ws://aibroker-api:8000/v1/live")
+    assert voice_url_allowed("wss://broker.test/v1/live")
+    for url in ("ws://aib.zapleo.com/v1/live", "ws://aibroker-api@evil.test/", "ws://aibroker-api.evil.test/",
+                "http://aibroker-api:8000/v1/live", "wss://", "ws://[", ""):
+        assert not voice_url_allowed(url)
 
 
 def test_voice_is_closed_to_logins_outside_the_list(teacher):

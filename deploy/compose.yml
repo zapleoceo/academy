@@ -13,12 +13,14 @@ services:
       - "127.0.0.1:8011:8000"
     environment:
       ACADEMY_PUBLIC_ORIGIN: https://academy.zapleo.com
+      ACADEMY_TEACHER_LIVE_URL: ws://aibroker-api:8000/v1/live
     env_file:
       # Ключи Google и Telegram, см. .env.example. Без файла сайт работает без входа.
       - path: ${ACADEMY_ENV_FILE:-/var/www/academy/secrets/auth.env}
         required: false
       - path: ${ACADEMY_MENTOR_FILE:-/var/www/academy/secrets/mentor.env}
         required: false
+    networks: [default, broker]
     volumes:
       - data:/data
     mem_limit: 128m
@@ -31,6 +33,13 @@ services:
     logging:
       driver: json-file
       options: { max-size: 5m, max-file: "2" }
+
+networks:
+  default: {}
+  # Внутренняя сеть Брокера на том же сервере, её создаёт выкладка AIbroker.
+  broker:
+    name: aibroker_clients
+    external: true
 
 volumes:
   data:
