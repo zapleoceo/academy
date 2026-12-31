@@ -8,7 +8,7 @@ import time
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from . import progress
+from . import progress, teacher_voice
 from .courses import Course
 from .oidc import Person, Secrets
 
@@ -103,18 +103,23 @@ def open_session(db: sqlite3.Connection, user_id: str) -> str:
     return key
 
 
-def find_session(db: sqlite3.Connection, key: str) -> Session | None:
+def find_session(db: sqlite3.Connection, key: str, *, now: int | None = None) -> Session | None:
+    if now is None:
+        now = int(time.time())
     row = db.execute(
-        "SELECT key_hash, user_id FROM sessions WHERE key_hash = ? AND expires_at > ?", (digest(key), int(time.time()))
+        "SELECT key_hash, user_id FROM sessions WHERE key_hash = ? AND expires_at > ?", (digest(key), now)
     ).fetchone()
     return Session(row["key_hash"], row["user_id"]) if row else None
 
 
 def close_session(db: sqlite3.Connection, key: str) -> None:
-    db.execute("DELETE FROM sessions WHERE key_hash = ?", (digest(key),))
+    key_hash = digest(key)
+    teacher_voice.close_for_login(db, key_hash, int(time.time()))
+    db.execute("DELETE FROM sessions WHERE key_hash = ?", (key_hash,))
 
 
 def close_all_sessions(db: sqlite3.Connection, user_id: str) -> None:
+    teacher_voice.close_for_user(db, user_id, int(time.time()))
     db.execute("DELETE FROM sessions WHERE user_id = ?", (user_id,))
 
 
@@ -154,6 +159,7 @@ def merge(db: sqlite3.Connection, session: Session, courses: Mapping[str, Course
     if offer is None:
         return False
     other = offer["user_id"]
+    teacher_voice.merge_usage(db, other, session.user_id, int(time.time()))
     progress.merge(db, courses, source=other, target=session.user_id)
     db.execute("UPDATE identities SET user_id = ? WHERE user_id = ?", (session.user_id, other))
     delete_user(db, other)
