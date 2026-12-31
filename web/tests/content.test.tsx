@@ -101,7 +101,7 @@ describe('каталог content/', () => {
 
     const load = academyContent(dir).load as (id: string) => string;
     expect(load('\0virtual:academy-lesson/0.1')).toContain('"alt":"Карта"');
-    expect(load('\0virtual:academy-lesson/0.2')).toContain('image = null');
+    expect(() => load('\0virtual:academy-lesson/0.2')).toThrow('закрыт');
     expect(load('\0virtual:academy-content')).not.toMatch(/Секрет|academy-lesson\/1\.1/);
     expect(() => load('\0virtual:academy-lesson/1.1')).toThrow('закрыт');
   });

@@ -49,10 +49,10 @@ describe('чтение итоговых тестов', () => {
     expect(() => load('\0virtual:academy-module-test/0')).toThrow('закрыт');
   });
 
-  it('модуль со всеми открытыми уроками отдаёт вопросы отдельным куском', () => {
+  it('даже модуль со всеми open-флагами требует серверного доступа', () => {
     const load = content(['0.1', '0.2', '0.3']);
-    expect(load('\0virtual:academy-content')).toContain('import("virtual:academy-module-test/0")');
-    expect(load('\0virtual:academy-module-test/0')).toContain('"explainWrong":"нет"');
+    expect(load('\0virtual:academy-content')).not.toContain('academy-module-test/');
+    expect(() => load('\0virtual:academy-module-test/0')).toThrow('закрыт');
   });
 
   it('берёт только module-N.json и проверяет порог зачёта', () => {

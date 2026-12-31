@@ -2,9 +2,10 @@ import { useCallback, useLayoutEffect, useMemo, useState } from 'react';
 import { isSignedOut } from '../account/api';
 import { memberStore } from '../account/memberData';
 import type { AccountActions, AccountState } from '../account/useAccount';
+import { FIRST_LESSON_ID } from '../content/plan';
 import { loadProgress, saveProgress, withResult, type LessonResult, type Progress } from '../content/progress';
 import { browserStore } from '../lib/storage';
-import { doneLessons, frontier, lessonAccess, openItems, type LessonAccess } from './access';
+import { doneLessons, frontier, lessonAccess, type LessonAccess } from './access';
 import { loadDevice, saveDevice, withPlacement, type DeviceState, type Notes } from './deviceState';
 import type { TopicResults } from './qualification';
 
@@ -52,14 +53,14 @@ export function useCourse(account: AccountState, submit: AccountActions['submit'
     const progress = member ? member.course.results : guestProgress;
     const start = member ? member.course.qualification?.startLesson ?? null : device.start;
     const done = doneLessons(progress);
-    const open = member ? member.course.open : openItems(start, done);
-    const current = frontier(start, done);
+    const open = member ? member.course.open : [FIRST_LESSON_ID];
+    const current = member ? frontier(start, done) : FIRST_LESSON_ID;
     return {
       ...device,
       start, progress, done, open, current,
       canQualify: !member,
       hasMentor: member?.mentor === true,
-      access: (id) => lessonAccess(id, open, done, current),
+      access: (id) => open.includes(id) ? lessonAccess(id, open, done, current) : 'locked',
       saveResult: async (id, result) => {
         if (member) {
           return submit(id, result).catch((error: unknown) => {

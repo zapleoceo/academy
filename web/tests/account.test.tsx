@@ -18,8 +18,8 @@ import { checkAnswer } from '../src/content/check';
 import { loadProgress, saveProgress, withResult } from '../src/content/progress';
 import type { LessonEntry } from '../src/content/types';
 import { parseRoute } from '../src/lib/route';
-import type { Course } from '../src/course/useCourse';
-import { createStore, type Store } from '../src/lib/storage';
+import { useCourse, type Course } from '../src/course/useCourse';
+import { browserStore, createStore, type Store } from '../src/lib/storage';
 import { AccountPage } from '../src/pages/AccountPage';
 import { LessonPage } from '../src/pages/LessonPage';
 import { LockedLesson } from '../src/ui/LockedLesson';
@@ -76,6 +76,7 @@ describe('закрытые уроки', () => {
     for (const { opens } of placement.topics) expect(LESSON_IDS).toContain(opens);
     expect(lessons.map(({ id }) => id).slice(0, 4)).toEqual(['0.1', '0.2', '0.3', '1.1']);
     expect(lessons).toHaveLength(readLessons(contentDir).length);
+    for (const lesson of lessons) expect(lesson.steps.length).toBeGreaterThanOrEqual(6);
     for (const { quiz, passScore } of lessons) expect([quiz.length, passScore]).toEqual([3, 2]);
     expect(tests.map(({ id, lastLesson }) => [id, lastLesson])).toEqual(
       [['module-0', '0.3'], ['module-1', '1.6'], ['module-2', '2.6'], ['module-6', '6.6'], ['module-7', '7.5']],
@@ -385,5 +386,51 @@ describe('демосчёт на сервере', () => {
     expect(vault.current.deals).toBe(1);
     isDown = false;
     expect(await vault.save()).toMatchObject({ deals: 1, balance: 10_005 });
+  });
+});
+
+
+describe('гостевой доступ после локального прогресса и подбора', () => {
+  afterEach(() => {
+    browserStore.remove('progress');
+    browserStore.remove('course');
+  });
+
+  it('старые зачёты и уровень не открывают уроки или тесты без входа', () => {
+    saveProgress(browserStore, Object.fromEntries(LESSON_IDS.map((id) => [id, { correct: 3, total: 3 }])));
+    saveDevice(browserStore, { ...loadDevice(browserStore), start: '7.5' });
+    function Probe() {
+      const course = useCourse(guest, async () => {});
+      expect(course.open).toEqual(['0.1']);
+      expect(course.current).toBe('0.1');
+      for (const id of [...LESSON_IDS.slice(1), 'module-0', 'module-7']) expect(course.access(id)).toBe('locked');
+      expect(course.progress['7.5']).toBeDefined();
+      return null;
+    }
+    renderToStaticMarkup(<Probe />);
+  });
+
+  it('вошедший получает доступ согласно ответу сервера', () => {
+    function Probe() {
+      const course = useCourse(member, async () => {});
+      expect(course.access('0.2')).not.toBe('locked');
+      expect(course.access('0.3')).toBe('locked');
+      return null;
+    }
+    renderToStaticMarkup(<Probe />);
+  });
+
+  it('все сцены после 0.1 выдаются сервером, прямой импорт запрещён', () => {
+    const load = academyContent(contentDir).load as (id: string) => string;
+    const index = load('\0virtual:academy-content');
+    expect(index).toContain('import("virtual:academy-scene/0.1")');
+    for (const id of LESSON_IDS.slice(1)) {
+      expect(index).not.toContain(`import("virtual:academy-scene/${id}")`);
+      expect(index).not.toContain(`import("virtual:academy-text/${id}")`);
+      expect(index).toContain(`api.scene("${id}")`);
+      expect(() => load(`\0virtual:academy-scene/${id}`)).toThrow('закрыт');
+      expect(() => load(`\0virtual:academy-text/${id}`)).toThrow('закрыт');
+    }
+    expect(LESSON_IDS).toHaveLength(26);
   });
 });

@@ -36,7 +36,7 @@ const QualificationPage = lazy(() => import('./pages/QualificationPage').then((m
 const SCENE_IDS: ReadonlySet<string> = new Set(Object.keys(scenes));
 const PUBLIC_PAGES: Route['page'][] = ['home', 'calculators', 'calculator', 'missing'];
 const guestVault = browserVault(browserStore);
-/** Уроки с интерактивом целиком лежат в сборке, поэтому работают и без сервера. */
+/** В сборке только 0.1; остальные загрузчики обращаются к серверу. */
 const bundled = lessons.map((entry) => ({ ...entry, load: entry.load ?? texts[entry.meta.id] ?? null }));
 
 type Action = () => Promise<unknown>;

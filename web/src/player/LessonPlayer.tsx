@@ -1,6 +1,7 @@
 import '../styles/player.css';
 import '../styles/scenes.css';
 import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
+import { useAccount } from '../account/useAccount';
 import { isSignedOut } from '../account/api';
 import type { CatalogLesson } from '../content/catalog';
 import type { LessonResult } from '../content/progress';
@@ -65,6 +66,7 @@ const verdictOf = ({ tone, text }: Reaction): string => (/^(да|верно|то
 type Saving = 'idle' | 'saving' | 'saved' | 'failed' | 'signedOut';
 
 function Lesson({ id, course, next, testModule, content: { steps, quiz } }: PlayerProps & { content: SceneContent }) {
+  const isGuest = useAccount().status !== 'member';
   const last = steps.length - 1;
   const isRepeat = course.done.includes(id);
   /** Самый дальний шаг, до которого ученик уже дошёл. На финиш попадают только через проверку. */
@@ -127,7 +129,7 @@ function Lesson({ id, course, next, testModule, content: { steps, quiz } }: Play
     try {
       await course.saveResult(id, passed);
       course.saveStep(id, 0);
-      if (!isRepeat && next) rememberOpened(next.id);
+      if (!isGuest && !isRepeat && next) rememberOpened(next.id);
       setSaving('saved');
       play('open');
     } catch (error) {
@@ -156,8 +158,8 @@ function Lesson({ id, course, next, testModule, content: { steps, quiz } }: Play
       case 'share': return <ShareScene step={step} {...common} />;
       case 'journal': return <JournalScene step={step} {...common} {...notes} />;
       case 'goal': return <GoalScene step={step} {...common} {...notes} />;
-      case 'check': return <CheckScene step={step} {...common} questions={quiz} onResult={setResult} />;
-      case 'finish': return <FinishScene step={step} lessonId={id} nextId={lessonAfter(id)} isNextReady={next?.status === 'ready'} testModule={testModule} notes={course.notes} />;
+      case 'check': return <CheckScene item={id} step={step} {...common} questions={quiz} onResult={setResult} />;
+      case 'finish': return <FinishScene step={step} lessonId={id} nextId={isGuest ? null : lessonAfter(id)} isNextReady={next?.status === 'ready'} testModule={testModule} notes={course.notes} />;
     }
   };
 
@@ -212,9 +214,10 @@ function Lesson({ id, course, next, testModule, content: { steps, quiz } }: Play
           {isFinish && saving === 'failed' && result && <button type="button" className="button primary till-next" onClick={() => void save(result)}>Сохранить ещё раз</button>}
           {isFinish && saving === 'saved' && (
             <>
-              {testModule
+              {isGuest && <a className="button" href={href.login}>Войти и продолжить</a>}
+              {!isGuest && (testModule
                 ? <a className="button" href={href.lessons}>На улицу</a>
-                : nextId && <a className="button" href={href.lesson(nextId)}>Сразу к уроку {nextId}</a>}
+                : nextId && <a className="button" href={href.lesson(nextId)}>Сразу к уроку {nextId}</a>)}
               {showDemo && <a className="button till-demo" href={href.demo}>Попробовать демо</a>}
               {testModule
                 ? <a className="button primary till-next" href={href.moduleTest(testModule)}>К итоговому тесту</a>

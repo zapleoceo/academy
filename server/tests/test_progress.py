@@ -1,10 +1,14 @@
 from __future__ import annotations
 
+import json
+
+import httpx
 import pytest
 from conftest import course, me
 
 from academy import progress
 from academy.courses import load_courses
+from academy.main import create_app
 
 MATERIALS = "/api/courses/finance/materials"
 RIGHT, WRONG = [1, 1, 1], [0, 0, 1]
@@ -28,7 +32,7 @@ def qualify(academy, browser, start_lesson, version="v1"):
         )
 
 
-@pytest.mark.parametrize("item", ["0.1", "0.2", "module-0"])
+@pytest.mark.parametrize("item", ["0.2", "module-0"])
 def test_guest_gets_nothing(academy, item):
     guest = academy.browser()
     assert guest.get(f"{MATERIALS}/{item}").status_code == 401
@@ -307,3 +311,47 @@ def test_personal_answers_are_not_cached(academy):
 
 def test_health(academy):
     assert academy.browser().get("/api/health").json() == {"status": "ok"}
+
+
+def test_guest_reads_only_intro_without_creating_progress(academy):
+    guest = academy.browser()
+    intro = guest.get(f"{MATERIALS}/0.1")
+    assert intro.status_code == 200
+    assert intro.headers["cache-control"] == "no-store"
+    assert intro.json()["body"] == "Текст 0.1"
+    assert "СЕКРЕТ" not in intro.text
+    assert guest.post(f"{MATERIALS}/0.1/check", json={"question": 0, "option": 1}).status_code == 401
+    assert answer(guest, "0.1").status_code == 401
+    assert me(guest)["user"] is None
+    assert me(guest)["courses"] is None
+
+
+def test_scene_uses_same_access_as_text_and_never_sends_quiz_answers(academy):
+    # The export supplies full step content; quiz answers stay on the server.
+    data = json.loads(academy.settings.lessons.read_text())
+    for lesson in data["finance"]["lessons"]:
+        lesson["steps"] = [{"kind": "guess", "title": "Анимация", "say": "Объяснение"}]
+    academy.settings.lessons.write_text(json.dumps(data))
+    academy.app = create_app(academy.settings, httpx.Client(transport=httpx.MockTransport(academy.provider)))
+    guest = academy.browser()
+    assert guest.get(f"{MATERIALS}/0.1/scene").status_code == 200
+    for item in ("0.2", "1.1", "module-0"):
+        assert guest.get(f"{MATERIALS}/{item}/scene").status_code == 401
+    browser = academy.member()
+    assert browser.get(f"{MATERIALS}/0.2/scene").status_code == 403
+    answer(browser, "0.1")
+    scene = browser.get(f"{MATERIALS}/0.2/scene")
+    assert scene.status_code == 200
+    assert scene.headers["cache-control"] == "no-store"
+    assert scene.json()["steps"][0]["say"] == "Объяснение"
+    assert scene.json()["quiz"][0] == {"question": "В?", "options": ["а", "б"]}
+    assert "СЕКРЕТ" not in scene.text
+    assert "steps" not in browser.get(f"{MATERIALS}/0.2").json()
+    assert academy.member("other").get(f"{MATERIALS}/0.2/scene").status_code == 403
+    assert browser.post("/api/logout").status_code == 204
+    assert browser.get(f"{MATERIALS}/0.2/scene").status_code == 401
+
+
+def test_missing_scene_is_404_for_authorized_reader(academy):
+    assert academy.browser().get(f"{MATERIALS}/0.1/scene").status_code == 404
+    assert academy.member().get(f"{MATERIALS}/0.1/scene").status_code == 404
