@@ -35,7 +35,7 @@ export interface DemoState {
 
 export type Me = { providers: ProviderId[]; mentor?: boolean } & (
   | { user: null; courses: null; demo: null }
-  | { user: User; courses: Record<string, CourseState>; demo: DemoState }
+  | { user: User; courses: Record<string, CourseState>; demo: DemoState; teacherVoice?: boolean }
 );
 
 /** Всё, что гость накопил до входа. Зачёты и уровень сервер считает по ответам сам. */

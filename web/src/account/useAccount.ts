@@ -17,7 +17,7 @@ export type AccountState =
       isExpired?: boolean;
       /** Ответы, данные до конца сеанса, ждут в этом браузере: засчитаются после входа. */
       hasSavedAnswers?: boolean }
-  | { status: 'member'; mentor?: boolean; providers: ProviderId[]; user: User; course: CourseState; demo: DemoState;
+  | { status: 'member'; mentor?: boolean; teacherVoice?: boolean; providers: ProviderId[]; user: User; course: CourseState; demo: DemoState;
       /** Накопленное до входа ещё не попало на сервер: ученик может повторить перенос. */
       isTransferPending?: boolean };
 
@@ -47,7 +47,8 @@ async function loadState(): Promise<AccountState> {
   browserStore.write(HAS_LOGIN_KEY, me !== null && me.providers.length > 0);
   if (me?.user) {
     const { providers, user, courses, demo } = me;
-    return { status: 'member', mentor: me.mentor, providers, user, course: courses[COURSE] ?? NO_COURSE, demo, isTransferPending };
+    return { status: 'member', mentor: me.mentor, teacherVoice: me.teacherVoice === true, providers, user,
+      course: courses[COURSE] ?? NO_COURSE, demo, isTransferPending };
   }
   return me && me.providers.length > 0 ? { status: 'guest', providers: me.providers } : { status: 'absent' };
 }

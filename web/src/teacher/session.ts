@@ -5,12 +5,13 @@ type Capture = (signal: AbortSignal) => Promise<MediaStream>;
 
 export type TeacherEvent =
   | { type: 'text'; text: string }
-  | { type: 'turnComplete' | 'interrupted' | 'closed' | 'failed' };
+  | { type: 'turnComplete' | 'interrupted' | 'closed' | 'failed' | 'lessonChanged' };
 
 export interface TeacherConnection {
   sendText(text: string): void;
   setLesson(lesson: TeacherLesson | null): void;
-  setMedia(kind: MediaKind, stream: MediaStream | null): void;
+  setMedia(kind: MediaKind, stream: MediaStream | null): void | Promise<void>;
+  setPlaybackEnabled?(enabled: boolean): void | Promise<void>;
   /** Interrupt and discard queued audio for the current turn. */
   interrupt(): void;
   /** Discard queued audio after interruption confirmed by the server. */
@@ -20,8 +21,11 @@ export interface TeacherConnection {
 }
 
 export type TeacherAdapter = {
-  open(request: { signal: AbortSignal; onEvent: (event: TeacherEvent) => void }): Promise<TeacherConnection>;
+  open(request: { signal: AbortSignal; lesson: TeacherLesson | null; onEvent: (event: TeacherEvent) => void }): Promise<TeacherConnection>;
   microphone?: Capture;
+  playback?: boolean;
+  interruptible?: boolean;
+  fixedLesson?: boolean;
   /** Only expose an Academy-owned or verified source. A browser picker alone is not sufficient. */
   screen?: Capture;
 };
@@ -30,11 +34,12 @@ type Message = { role: 'student' | 'teacher'; text: string };
 type State = Readonly<{
   phase: 'idle' | 'connecting' | 'active';
   media: Readonly<Record<MediaKind, MediaStatus>>;
+  playback: MediaStatus;
   messages: readonly Message[];
   notice: string | null;
 }>;
 
-const initial: State = { phase: 'idle', media: { microphone: 'off', screen: 'off' }, messages: [], notice: null };
+const initial: State = { phase: 'idle', media: { microphone: 'off', screen: 'off' }, playback: 'off', messages: [], notice: null };
 const stop = (tracks: readonly MediaStreamTrack[]): void => tracks.forEach((track) => track.stop());
 const unavailable = 'Связь с преподавателем прервалась.';
 
@@ -61,6 +66,9 @@ export class TeacherSession {
     return this.adapter[kind] !== undefined;
   }
 
+  get supportsPlayback(): boolean { return this.adapter.playback === true; }
+  get supportsInterrupt(): boolean { return this.adapter.interruptible === true; }
+
   private update(change: Partial<State>): void {
     this.state = { ...this.state, ...change };
     this.listeners.forEach((listener) => listener());
@@ -72,7 +80,7 @@ export class TeacherSession {
     this.call = call;
     this.update({ ...initial, phase: 'connecting' });
     try {
-      const connection = await this.adapter.open({ signal: call.signal, onEvent: (event) => {
+      const connection = await this.adapter.open({ signal: call.signal, lesson: this.lesson, onEvent: (event) => {
         if (this.call === call) this.receive(event);
       } });
       if (this.call !== call) {
@@ -89,9 +97,11 @@ export class TeacherSession {
 
   setLesson(lesson: TeacherLesson | null): void {
     if (lesson?.id === this.lesson?.id && lesson?.step === this.lesson?.step && lesson?.completed === this.lesson?.completed) return;
+    const changedScope = this.lesson?.id !== lesson?.id;
     // Reconstruct the payload explicitly, since runtime objects can have private extra fields.
     this.lesson = lesson && { id: lesson.id, step: lesson.step, completed: lesson.completed };
     if (this.connection) this.useConnection((connection) => connection.setLesson(this.lesson));
+    else if (changedScope && this.call && this.adapter.fixedLesson) this.hangUp('Учебный раздел сменился. Можно начать новый разговор.');
   }
 
   private useConnection(action: (connection: TeacherConnection) => void): boolean {
@@ -139,6 +149,9 @@ export class TeacherSession {
       case 'closed':
         this.hangUp('Разговор завершён.');
         break;
+      case 'lessonChanged':
+        this.hangUp('Учебный раздел сменился. Можно начать новый разговор.');
+        break;
       case 'failed':
         this.hangUp(unavailable);
         break;
@@ -162,7 +175,8 @@ export class TeacherSession {
       const trackKind = kind === 'microphone' ? 'audio' : 'video';
       if (!tracks.length || tracks.some((track) => track.readyState !== 'live' || track.kind !== trackKind)) throw new Error('Invalid media stream');
       for (const track of tracks) track.addEventListener('ended', () => this.disableMedia(kind), { once: true, signal: entry.request.signal });
-      if (this.useConnection((connection) => connection.setMedia(kind, stream)) && this.media[kind] === entry) {
+      await this.connection?.setMedia(kind, stream);
+      if (this.media[kind] === entry) {
         this.update({ media: { ...this.state.media, [kind]: 'on' } });
       }
     } catch {
@@ -186,6 +200,19 @@ export class TeacherSession {
     const wasAttached = this.stopMedia(kind);
     this.update({ media: { ...this.state.media, [kind]: 'off' } });
     if (wasAttached) this.useConnection((connection) => connection.setMedia(kind, null));
+  }
+
+  async togglePlayback(): Promise<void> {
+    const connection = this.connection;
+    if (!connection?.setPlaybackEnabled || this.state.playback === 'requesting') return;
+    const enable = this.state.playback === 'off';
+    this.update({ playback: enable ? 'requesting' : 'off', notice: null });
+    try {
+      await connection.setPlaybackEnabled(enable);
+      if (this.connection === connection && enable) this.update({ playback: 'on' });
+    } catch {
+      if (this.connection === connection) this.update({ playback: 'off', notice: 'Звук недоступен. Можно продолжить текстом.' });
+    }
   }
 
   hangUp = (notice: string | null = null): void => {
