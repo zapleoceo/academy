@@ -8,6 +8,9 @@ services:
     build:
       context: ..
       dockerfile: deploy/Dockerfile
+      labels:
+        org.opencontainers.image.source: https://github.com/zapleoceo/academy
+        org.opencontainers.image.revision: ${ACADEMY_REVISION:-}
     restart: unless-stopped
     ports:
       - "127.0.0.1:8011:8000"

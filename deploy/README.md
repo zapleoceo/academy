@@ -20,7 +20,7 @@ cp deploy/nginx/academy.conf /etc/nginx/sites-available/academy
 nginx -t && systemctl reload nginx
 ```
 
-Сайт выкладывается как прежде: сборка `web/dist` в `/var/www/academy/releases/<commit>`, ссылка `current`. Уроки лежат внутри образа, поэтому после их изменения нужны и сборка сайта, и `docker compose ... up -d --build`.
+Сайт выкладывается как прежде: сборка `web/dist` в `/var/www/academy/releases/<commit>`, ссылка `current`. Уроки лежат внутри образа, поэтому после их изменения нужны и сборка сайта, и `bash deploy/update.sh`.
 
 Резервная копия, каждую ночь в 3:50:
 
@@ -86,20 +86,16 @@ bash /var/www/academy/repo/deploy/set-keys.sh telegram
 cd /var/www/academy/repo
 readlink -f /var/www/academy/current    # папка сайта
 docker image ls academy-api             # теги образов: коммит, из которого образ собран
-docker tag "$(docker inspect -f '{{.Image}}' academy-api)" academy-api:previous    # образ, который работает сейчас
 cp -a /etc/nginx/sites-available/academy /root/academy-nginx.bak
 bash deploy/backup.sh
 ```
 
 Коммит сервера показывает только тег образа. `git rev-parse HEAD` для этого не годится: репозиторий обновляется вместе с сайтом, а образ мог остаться прежним.
 
-Обновление сервера. Первая строка нужна и после отката: он оставляет репозиторий на старом коммите.
+Обновление сервера. Образ собирает и проверяет CI: после слияния в `main` задание `publish` кладёт его в `ghcr.io/zapleoceo/academy-api:<коммит>`, на сервере ничего не собирается. Скрипт скачивает образ, сверяет в нём коммит, делает копию базы, помечает работающий образ как `previous` и поднимает новый. Если новый не поднялся, он сам возвращает прежний. Запускай его и после отката: репозиторий он переведёт на `main` сам.
 
 ```bash
-git checkout main && git pull --ff-only
-docker compose -f deploy/compose.yml up -d --build --wait
-docker tag academy-api academy-api:$(git rev-parse --short HEAD)
-curl -s http://127.0.0.1:8011/api/health
+bash deploy/update.sh
 ```
 
 **Сайт.** Прежние сборки лежат рядом, откат это смена ссылки. Контейнер и nginx не трогаем.
