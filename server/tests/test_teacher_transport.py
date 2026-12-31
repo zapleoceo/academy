@@ -444,3 +444,15 @@ def test_a_reading_student_keeps_the_provider_with_short_silence(teacher, monkey
         socket.send_json({"type": "end"})
         assert listen(socket)[1] == 1000
     assert dialed[0].sent[1:3] == [bytes(3200)] * 2
+
+
+def test_the_reason_of_a_provider_hang_up_reaches_the_journal(teacher, monkeypatch, caplog):
+    client, _, _, _, _ = teacher
+    monkeypatch.setattr(Broker, "goodbye", ('{"type":"done","end_reason":"upstream_closed"}',))
+    with client.websocket_connect(PATH, headers={"Origin": ORIGIN}) as socket:
+        start(socket, course="finance", lesson="0.1")
+        assert socket.receive_json()["type"] == "ready"
+        socket.send_json({"type": "leave_lesson"})
+        assert listen(socket)[1] == 1000
+    # Uvicorn leaves other loggers at the default level: only warnings are printed.
+    assert ("WARNING", "Broker ended the call: upstream_closed") in [(r.levelname, r.message) for r in caplog.records]

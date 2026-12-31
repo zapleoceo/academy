@@ -411,8 +411,8 @@ class TeacherRelay:
             kind = event.get("type")
             if kind == "done":
                 reason = event.get("end_reason")
-                log.info("Broker ended the call: %s",
-                         reason if isinstance(reason, str) and END_REASON.fullmatch(reason) else "unknown")
+                log.warning("Broker ended the call: %s",
+                            reason if isinstance(reason, str) and END_REASON.fullmatch(reason) else "unknown")
                 return
             if kind == "error":
                 raise Closed(1011)
