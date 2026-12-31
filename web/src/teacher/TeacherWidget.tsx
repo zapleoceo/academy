@@ -65,7 +65,7 @@ export function TeacherWidget({ session, lesson }: { session: TeacherSession; le
       </header>
       {state.phase === 'connecting' ? <p role="status">Подключаемся…</p> : (
         <>
-          {controls.length > 0 && (
+          {(controls.length > 0 || session.supportsPlayback) && (
             <div className="teacher-controls">
               {controls.map((kind) => {
                 const current = state.media[kind];
@@ -78,6 +78,12 @@ export function TeacherWidget({ session, lesson }: { session: TeacherSession; le
                   </button>
                 );
               })}
+              {session.supportsPlayback && (
+                <button type="button" className="button small" aria-pressed={state.playback === 'on'}
+                  disabled={state.playback === 'requesting'} onClick={() => void session.togglePlayback()}>
+                  Звук · {state.playback === 'on' ? 'выключить' : 'включить'}
+                </button>
+              )}
             </div>
           )}
           {state.notice && <p role="status">{state.notice}</p>}
@@ -89,7 +95,7 @@ export function TeacherWidget({ session, lesson }: { session: TeacherSession; le
             </div>
           )}
           <TextTurn session={session} />
-          <button type="button" className="button small" onClick={() => session.interrupt()}>Прервать ответ</button>
+          {session.supportsInterrupt && <button type="button" className="button small" onClick={() => session.interrupt()}>Прервать ответ</button>}
         </>
       )}
     </section>

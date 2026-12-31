@@ -68,7 +68,7 @@ export function App({ teacherAdapter }: { teacherAdapter?: TeacherAdapter }) {
     [member, course.open],
   );
   const userId = member?.user.id ?? null;
-  const teacherScope = member ? `member:${member.user.id}` : account.status === 'guest' ? 'guest' : null;
+  const teacherScope = member?.teacherVoice === true ? member.user.id : null;
   const teacher = useMemo(() => teacherAdapter && teacherScope !== null ? new TeacherSession(teacherAdapter) : null,
     [teacherAdapter, teacherScope]);
   const teacherLesson: TeacherLesson | null = teacher && (route.page === 'lesson' || route.page === 'lessonText') &&

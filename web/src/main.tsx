@@ -11,6 +11,7 @@ import './styles/account.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { browserTeacherAdapter } from './teacher/live';
 
 // Вкладку открыли до выкладки: прежних файлов страниц уже нет, поэтому берём новую версию сайта.
 // Без связи не перезагружаем: иначе вместо сайта будет страница ошибки браузера.
@@ -25,4 +26,4 @@ window.addEventListener('vite:preloadError', async () => {
 
 const root = document.getElementById('root');
 if (!root) throw new Error('В index.html нет элемента #root');
-createRoot(root).render(<StrictMode><App /></StrictMode>);
+createRoot(root).render(<StrictMode><App teacherAdapter={browserTeacherAdapter()} /></StrictMode>);
