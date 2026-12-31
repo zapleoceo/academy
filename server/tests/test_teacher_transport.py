@@ -73,6 +73,7 @@ def teacher(tmp_path, monkeypatch):
 
     async def dial(key):
         assert key == "live-fixture"
+        assert all(previous.closed for previous in dialed)
         broker = Broker(ready=readiness.pop(0) if readiness else True)
         dialed.append(broker)
         return broker
@@ -236,3 +237,86 @@ def test_deadline_stops_a_silent_transport(teacher):
     assert dialed[0].closed
     with database.reading() as db:
         assert db.execute("SELECT count(*) FROM teacher_calls").fetchone()[0] == 0
+
+
+def test_enter_lesson_preserves_call_and_replaces_provider_before_dial(teacher):
+    client, database, dialed, _, clock = teacher
+    with database.transaction() as db:
+        db.execute("INSERT INTO teacher_usage VALUES ('student', 'finance', '0.1', 50)")
+    with client.websocket_connect(PATH, headers={"Origin": ORIGIN}) as socket:
+        start(socket)
+        assert socket.receive_json()["remaining_seconds"] == 300
+        with database.reading() as db:
+            original = db.execute("SELECT call_id, transport_id FROM teacher_calls").fetchone()
+        clock[0] += 100
+        socket.send_json({"type": "enter_lesson", "course": "finance", "lesson": "0.1", "step": 1})
+        assert socket.receive_json()["remaining_seconds"] == 250
+        assert len(dialed) == 2 and dialed[0].closed
+        assert dialed[0].sent[-1] == {"type": "end"}
+        assert dialed[1].sent[0]["max_seconds"] == 250
+        assert "Second teaching theme" in dialed[1].sent[0]["system"]
+        with database.reading() as db:
+            current = db.execute("SELECT call_id, transport_id FROM teacher_calls").fetchone()
+        assert current["call_id"] == original["call_id"]
+        assert current["transport_id"] != original["transport_id"]
+        clock[0] += 12
+        # A repeated enter, even to the same lesson, is not a time reset.
+        socket.send_json({"type": "enter_lesson", "course": "finance", "lesson": "0.1"})
+        with pytest.raises(WebSocketDisconnect) as end:
+            socket.receive_json()
+        assert end.value.code == 1003
+    with database.reading() as db:
+        assert db.execute("SELECT seconds FROM teacher_usage").fetchone()[0] == 62
+        assert db.execute("SELECT count(*) FROM teacher_calls").fetchone()[0] == 0
+    assert len(dialed) == 2
+    with client.websocket_connect(PATH, headers={"Origin": ORIGIN}) as socket:
+        start(socket, course="finance", lesson="0.1")
+        assert socket.receive_json()["remaining_seconds"] == 238
+        socket.send_json({"type": "end"})
+
+
+def test_enter_locked_lesson_refuses_before_second_provider(teacher):
+    client, _, dialed, _, _ = teacher
+    with client.websocket_connect(PATH, headers={"Origin": ORIGIN}) as socket:
+        start(socket)
+        assert socket.receive_json()["type"] == "ready"
+        socket.send_json({"type": "enter_lesson", "course": "finance", "lesson": "0.2"})
+        with pytest.raises(WebSocketDisconnect) as end:
+            socket.receive_json()
+        assert end.value.code == 1008
+    assert len(dialed) == 1 and dialed[0].closed
+
+
+def test_enter_lesson_requires_new_microphone_consent(teacher):
+    client, _, dialed, _, _ = teacher
+    with client.websocket_connect(PATH, headers={"Origin": ORIGIN}) as socket:
+        start(socket)
+        assert socket.receive_json()["type"] == "ready"
+        socket.send_json({"type": "microphone", "enabled": True})
+        socket.send_json({"type": "enter_lesson", "course": "finance", "lesson": "0.1"})
+        assert socket.receive_json()["type"] == "ready"
+        socket.send_bytes(b"\x00\x00")
+        with pytest.raises(WebSocketDisconnect) as end:
+            socket.receive_bytes()
+        assert end.value.code == 1003
+    assert len(dialed) == 2
+    assert dialed[1].sent[1:] == [{"type": "end"}]
+
+
+def test_enter_lesson_does_not_dial_if_previous_provider_cannot_close(teacher, monkeypatch):
+    client, database, dialed, _, _ = teacher
+    async def broken_close(_broker):
+        raise OSError("fixture")
+
+    monkeypatch.setattr(Broker, "close", broken_close)
+    with client.websocket_connect(PATH, headers={"Origin": ORIGIN}) as socket:
+        start(socket)
+        assert socket.receive_json()["type"] == "ready"
+        socket.send_json({"type": "enter_lesson", "course": "finance", "lesson": "0.1"})
+        with pytest.raises(WebSocketDisconnect) as end:
+            socket.receive_json()
+        assert end.value.code == 1011
+    assert len(dialed) == 1
+    with database.reading() as db:
+        assert db.execute("SELECT count(*) FROM teacher_calls").fetchone()[0] == 0
+        assert db.execute("SELECT count(*) FROM teacher_usage").fetchone()[0] == 0

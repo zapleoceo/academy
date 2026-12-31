@@ -58,6 +58,11 @@ class Closed(Exception):
         self.code = code
 
 
+class EnterLesson(Exception):
+    def __init__(self, course: str, lesson: str, step: int | None) -> None:
+        self.course, self.lesson, self.step = course, lesson, step
+
+
 def _object(raw: str | bytes | None, limit: int = MAX_CONTROL) -> dict[str, Any]:
     if not isinstance(raw, str) or len(raw) > limit:
         return {}
@@ -124,25 +129,42 @@ class TeacherRelay:
 
         try:
             lease, step = await self._reserve(socket, cookie)
-            system = self._system(lease, step)
-            async with asyncio.timeout(max(0, lease.deadline - self.voice.clock())):
-                await _race(establish(lease, system), self._watch(cookie, lease), self._early_exit(socket))
-            if broker is None:
-                raise Closed(1011)
-            active = await asyncio.to_thread(self.voice.activate, cookie, lease)
-            if active is None:
-                raise Closed(1008)
-            active = replace(active, deadline=min(active.deadline, broker_deadline))
-            lease = active
-            with suppress(TimeoutError):
-                async with asyncio.timeout(max(0, active.deadline - self.voice.clock())):
-                    await socket.send_json({
-                        "type": "ready", "deadline": active.deadline, "input_rate_hz": 16000, "output_rate_hz": 24000,
-                    })
-                    await _race(
-                        self._to_broker(socket, broker, active), self._to_browser(socket, broker, active),
-                        self._watch(cookie, active),
+            while True:
+                system = self._system(lease, step)
+                async with asyncio.timeout(max(0, lease.deadline - self.voice.clock())):
+                    await _race(establish(lease, system), self._watch(cookie, lease), self._early_exit(socket))
+                if broker is None:
+                    raise Closed(1011)
+                active = await asyncio.to_thread(self.voice.activate, cookie, lease)
+                if active is None:
+                    raise Closed(1008)
+                active = replace(active, deadline=min(active.deadline, broker_deadline))
+                lease = active
+                try:
+                    with suppress(TimeoutError):
+                        async with asyncio.timeout(max(0, active.deadline - self.voice.clock())):
+                            await socket.send_json({
+                                "type": "ready", "deadline": active.deadline,
+                                "remaining_seconds": max(0, active.deadline - int(self.voice.clock())),
+                                "input_rate_hz": 16000, "output_rate_hz": 24000,
+                            })
+                            await _race(
+                                self._to_broker(socket, broker, active), self._to_browser(socket, broker, active),
+                                self._watch(cookie, active),
+                            )
+                    break
+                except EnterLesson as target:
+                    # Scope changes exactly once, under the existing durable call and authenticated user.
+                    # No media or text is forwarded while the old stream is closed and the new one starts.
+                    pending = await asyncio.to_thread(
+                        self.voice.enter_lesson, cookie, active, target.course, target.lesson,
                     )
+                    if pending is None or pending.transport_id == active.transport_id:
+                        raise Closed(1008) from None
+                    lease, step = pending, target.step
+                    if not await self._close_broker(broker):
+                        raise Closed(1011) from None
+                    broker = None
         except Closed as end:
             code = end.code
         except WebSocketDisconnect:
@@ -236,6 +258,13 @@ class TeacherRelay:
                 kind = event.get("type")
                 if event == {"type": "end"}:
                     return
+                if kind == "enter_lesson":
+                    course, lesson, step = event.get("course"), event.get("lesson"), event.get("step")
+                    if (lease.lesson is not None or set(event) - {"type", "course", "lesson", "step"}
+                            or not isinstance(course, str) or not isinstance(lesson, str)
+                            or (step is not None and (type(step) is not int or step < 0))):
+                        raise Closed(1003)
+                    raise EnterLesson(course, lesson, step)
                 if (kind == "microphone" and event.keys() == {"type", "enabled"}
                         and isinstance(enabled := event.get("enabled"), bool)):
                     microphone = enabled
@@ -267,8 +296,11 @@ class TeacherRelay:
                 await socket.send_json({"type": "transcript", "role": "assistant", "text": text})
 
     @staticmethod
-    async def _close_broker(broker: BrokerSocket) -> None:
+    async def _close_broker(broker: BrokerSocket) -> bool:
         with suppress(OSError, RuntimeError, WebSocketException):
             await asyncio.wait_for(broker.send('{"type":"end"}'), 1)
-        with suppress(OSError, RuntimeError, WebSocketException):
+        try:
             await asyncio.wait_for(broker.close(), 2)
+            return True
+        except (OSError, RuntimeError, WebSocketException):
+            return False
