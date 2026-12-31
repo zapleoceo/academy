@@ -42,7 +42,7 @@ jobs:
 
   image:
     runs-on: ubuntu-latest
-    env: { ACADEMY_ENV_FILE: /tmp/auth.env, ACADEMY_MENTOR_FILE: /tmp/academy-mentor.env }
+    env: { ACADEMY_ENV_FILE: /tmp/auth.env, ACADEMY_MENTOR_FILE: /tmp/academy-mentor.env, ACADEMY_REVISION: "${{ github.sha }}" }
     steps:
       - uses: actions/checkout@v4
       - run: docker network create aibroker_clients
@@ -81,3 +81,24 @@ jobs:
           docker run --rm -v "$PWD/deploy/nginx/academy.conf:/etc/nginx/conf.d/default.conf:ro" -v /etc/ssl/lbot:/etc/ssl/lbot:ro nginx:1.18 nginx -t
       - if: failure()
         run: docker logs academy-api
+      - name: Сохранить проверенный образ
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: docker save academy-api | gzip > /tmp/academy-api.tar.gz
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with: { name: academy-api, path: /tmp/academy-api.tar.gz, retention-days: 1, compression-level: 0 }
+
+  # Публикуется тот самый образ, который прошёл проверки. На сервер его ставит deploy/update.sh.
+  publish:
+    needs: [server, web, image]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions: { contents: read, packages: write }
+    env: { IMAGE: "ghcr.io/zapleoceo/academy-api:${{ github.sha }}" }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: academy-api }
+      - run: docker load -i academy-api.tar.gz
+      - run: test "$(docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' academy-api)" = "$GITHUB_SHA"
+      - run: echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - run: docker tag academy-api "$IMAGE" && docker push "$IMAGE"
