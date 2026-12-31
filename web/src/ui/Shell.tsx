@@ -27,10 +27,11 @@ interface ShellProps {
   isErased?: boolean;
   /** Урок занимает весь экран: шапки и меню нет. */
   isImmersive?: boolean;
+  teacher?: ReactNode;
   children: ReactNode;
 }
 
-export function Shell({ page, mainRef, persistent, account, onLogout, onRetryTransfer, isErased = false, isImmersive = false, children }: ShellProps) {
+export function Shell({ page, mainRef, persistent, account, onLogout, onRetryTransfer, isErased = false, isImmersive = false, teacher, children }: ShellProps) {
   const skipToMain = (): void => mainRef.current?.focus();
   return (
     <div className="shell" data-page={page} data-immersive={isImmersive}>
@@ -77,6 +78,7 @@ export function Shell({ page, mainRef, persistent, account, onLogout, onRetryTra
         {children}
       </main>
       {!isImmersive && !WIDE_PAGES.includes(page) && <StreetFoot />}
+      {teacher}
     </div>
   );
 }
