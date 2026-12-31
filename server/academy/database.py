@@ -83,6 +83,40 @@ MIGRATIONS = (
         expires_at INTEGER NOT NULL
     ) STRICT;
     """,
+    """
+    CREATE TABLE teacher_usage (
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        course TEXT NOT NULL,
+        lesson TEXT NOT NULL,
+        seconds INTEGER NOT NULL CHECK (seconds > 0),
+        PRIMARY KEY (user_id, course, lesson)
+    ) STRICT;
+    CREATE TABLE teacher_calls (
+        user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+        session_hash TEXT NOT NULL UNIQUE,
+        login_deadline INTEGER NOT NULL,
+        call_id TEXT NOT NULL,
+        transport_id TEXT NOT NULL,
+        course TEXT,
+        lesson TEXT,
+        started_at INTEGER,
+        transport_ready INTEGER NOT NULL DEFAULT 0 CHECK (transport_ready IN (0, 1)),
+        deadline INTEGER NOT NULL,
+        limit_seconds INTEGER NOT NULL CHECK (limit_seconds > 0),
+        CHECK ((course IS NULL) = (lesson IS NULL))
+    ) STRICT;
+    """,
+    """
+    CREATE TABLE teacher_start_requests (
+        session_hash TEXT NOT NULL REFERENCES sessions(key_hash) ON DELETE CASCADE,
+        request_id TEXT NOT NULL,
+        call_id TEXT NOT NULL,
+        transport_id TEXT NOT NULL,
+        course TEXT,
+        lesson TEXT,
+        PRIMARY KEY (session_hash, request_id)
+    ) STRICT;
+    """,
 )
 
 

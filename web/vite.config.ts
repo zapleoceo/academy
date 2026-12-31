@@ -7,7 +7,7 @@ const contentDir = fileURLToPath(new URL('../content', import.meta.url));
 
 // Для разработки входа: ACADEMY_API=http://127.0.0.1:8011 npm run dev
 const apiUrl = process.env.ACADEMY_API;
-const proxy: Record<string, string> = apiUrl ? { '/api': apiUrl } : {};
+const proxy: Record<string, { target: string; ws: boolean }> = apiUrl ? { '/api': { target: apiUrl, ws: true } } : {};
 
 export default defineConfig({
   // Относительные пути: сборку можно положить в любой каталог статического хостинга.

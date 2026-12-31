@@ -30,6 +30,7 @@ class Material:
     public: bytes
     mentor_steps: tuple[str, ...] = ()
     scene: bytes | None = None
+    minutes: int | None = None
 
     def count_correct(self, answers: Sequence[int]) -> int:
         return sum(question.correct == answer for question, answer in zip(self.questions, answers, strict=True))
@@ -104,6 +105,8 @@ class Course:
 
 def _material(source: dict[str, Any]) -> Material:
     questions = source["quiz"]
+    meta = source.get("meta")
+    minutes = meta.get("minutes") if isinstance(meta, dict) else None
     hidden = {"correct", "explainCorrect", "explainWrong"}
     public = {
         **{key: value for key, value in source.items() if key not in {"lastLesson", "mentorSteps", "steps"}},
@@ -117,6 +120,7 @@ def _material(source: dict[str, Any]) -> Material:
         questions=[Question(item["correct"], item["explainCorrect"], item["explainWrong"]) for item in questions],
         pass_score=source["passScore"],
         public=json.dumps(public, ensure_ascii=False).encode(),
+        minutes=minutes if type(minutes) is int and minutes > 0 else None,
     )
 
 

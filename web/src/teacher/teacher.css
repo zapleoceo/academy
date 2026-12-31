@@ -1,0 +1,56 @@
+.teacher-widget {
+  position: fixed;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  z-index: 10;
+  max-width: calc(100% - 2rem);
+}
+
+.teacher-widget > p {
+  padding: .5rem;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.teacher-panel {
+  width: 24rem;
+  max-height: min(34rem, calc(100dvh - 2rem));
+  overflow: auto;
+  padding: .75rem;
+  border: var(--stroke);
+  border-radius: .5rem;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.teacher-panel > header,
+.teacher-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem;
+  justify-content: space-between;
+}
+
+.teacher-controls,
+.teacher-turn {
+  margin-block: .75rem;
+}
+
+.teacher-controls button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.teacher-turn textarea {
+  display: block;
+  width: 100%;
+  margin-block: .25rem .5rem;
+  font: inherit;
+}
+
+.teacher-transcript {
+  max-height: 12rem;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}

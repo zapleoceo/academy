@@ -19,6 +19,8 @@ import { HomePage } from './pages/HomePage';
 import { LessonsPage } from './pages/LessonsPage';
 import { LoginPage } from './pages/LoginPage';
 import { MissingPage } from './pages/MissingPage';
+import { TeacherWidget } from './teacher/TeacherWidget';
+import { TeacherSession, type TeacherAdapter, type TeacherLesson } from './teacher/session';
 import { LeaveDialog } from './ui/LeaveDialog';
 import { LoadBoundary } from './ui/LoadBoundary';
 import { LockedLesson } from './ui/LockedLesson';
@@ -55,7 +57,7 @@ function Shown({ onShow, children }: { onShow: () => void; children: ReactNode }
   return children;
 }
 
-export function App() {
+export function App({ teacherAdapter }: { teacherAdapter?: TeacherAdapter }) {
   const hash = useHash();
   const route = parseRoute(hash);
   const [account, { refresh, submit }] = useAccountState();
@@ -66,6 +68,13 @@ export function App() {
     [member, course.open],
   );
   const userId = member?.user.id ?? null;
+  const teacherScope = member?.teacherVoice === true ? member.user.id : null;
+  const teacher = useMemo(() => teacherAdapter && teacherScope !== null ? new TeacherSession(teacherAdapter) : null,
+    [teacherAdapter, teacherScope]);
+  const teacherLesson: TeacherLesson | null = teacher && (route.page === 'lesson' || route.page === 'lessonText') &&
+    findLesson(catalog, route.id) && course.access(route.id) !== 'locked'
+    ? { id: route.id, step: course.steps[route.id] ?? null, completed: course.done.includes(route.id) }
+    : null;
   // Счёт живёт дольше страницы демо: несохранённая сделка не пропадает при переходе в другой раздел.
   const vault = useMemo(() => (member ? serverVault(member.demo, api.saveDemo) : guestVault), [member?.demo]);
   const main = useRef<HTMLElement>(null);
@@ -109,6 +118,7 @@ export function App() {
   };
 
   const finishLeaving = async (request: Leaving): Promise<void> => {
+    teacher?.hangUp();
     try {
       setErased(await leaveAccount(request.action, memberStore(browserStore, request.userId), request.isDeletion));
     } catch (error) {
@@ -129,6 +139,7 @@ export function App() {
   /** Выход стирает личное с устройства. О том, чего нет на сервере, сначала спрашиваем. */
   const leave = async (action: Action): Promise<void> => {
     if (!userId) return;
+    teacher?.hangUp();
     const areDealsSaved = await saveDeals();
     const losses = [...unsavedData(memberStore(browserStore, userId)), ...(areDealsSaved ? [] : ['последние сделки демосчёта'])];
     if (losses.length > 0) setLeaving({ action, userId, losses, hasFailed: false });
@@ -188,7 +199,8 @@ export function App() {
   return (
     <AccountContext value={account}>
       <Shell page={route.page} mainRef={main} persistent={browserStore.persistent} account={account} onLogout={() => void leave(api.logout)}
-        onRetryTransfer={retryTransfer} isErased={isErased} isImmersive={isImmersive}>
+        onRetryTransfer={retryTransfer} isErased={isErased} isImmersive={isImmersive}
+        teacher={teacher && <TeacherWidget key={teacherScope} session={teacher} lesson={teacherLesson} />}>
         <LoadBoundary key={route.page}>
           <Suspense fallback={<p role="status" className="page narrow">Загружаем…</p>}>
             <Shown key={hash} onShow={updateTitle}>{renderPage(route)}</Shown>

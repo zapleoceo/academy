@@ -1,0 +1,157 @@
+import asyncio
+import json
+import secrets
+import time
+
+import httpx
+import pytest
+from conftest import COURSES, ORIGIN
+from fastapi.testclient import TestClient
+from starlette.websockets import WebSocketDisconnect
+
+from academy import accounts, main
+from academy.config import Settings
+from academy.database import Database
+from academy.main import SESSION_COOKIE, create_app
+from academy.teacher_voice import VoiceTime
+
+PATH = "/api/teacher/live"
+
+
+class Broker:
+    def __init__(self, *, ready=True):
+        self.ready = ready
+        self.frames = asyncio.Queue()
+        self.sent = []
+        self.closed = False
+
+    async def send(self, frame):
+        data = json.loads(frame) if isinstance(frame, str) else frame
+        self.sent.append(data)
+        if isinstance(data, bytes):
+            self.frames.put_nowait(data)
+        elif data["type"] == "start":
+            self.frames.put_nowait(json.dumps({
+                "type": "ready", "max_seconds": 300, "input_rate_hz": 16000, "output_rate_hz": 24000,
+            } if self.ready else {"type": "error", "detail": "not for the browser"}))
+        elif data["type"] == "text":
+            self.frames.put_nowait('{"type":"transcript","role":"user","text":"private fixture"}')
+            self.frames.put_nowait('{"type":"transcript","role":"assistant","text":"Answer"}')
+            self.frames.put_nowait('{"type":"turn_complete"}')
+
+    async def recv(self):
+        return await self.frames.get()
+
+    async def close(self):
+        self.closed = True
+
+
+@pytest.fixture
+def teacher(tmp_path, monkeypatch):
+    material = tmp_path / "lessons.json"
+    material.write_text(json.dumps(COURSES), encoding="utf-8")
+    settings = Settings(ORIGIN, tmp_path / "academy.db", material, {}, teacher_voice_key="live-fixture")
+    database = Database(settings.database)
+    with database.transaction() as db:
+        db.execute("INSERT INTO users VALUES ('student', 'Student', 1)")
+        cookie = accounts.open_session(db, "student")
+    dialed = []
+    readiness = []
+    clock = [time.time()]
+    monkeypatch.setattr(main, "VoiceTime", lambda db, courses: VoiceTime(db, courses, clock=lambda: clock[0]))
+
+    async def dial(key):
+        assert key == "live-fixture"
+        broker = Broker(ready=readiness.pop(0) if readiness else True)
+        dialed.append(broker)
+        return broker
+
+    with (
+        httpx.Client(transport=httpx.MockTransport(lambda request: pytest.fail(str(request.url)))) as http,
+        TestClient(create_app(settings, http, teacher_connect=dial), base_url=ORIGIN) as client,
+    ):
+        client.cookies.set(SESSION_COOKIE, cookie)
+        yield client, database, dialed, readiness, clock
+
+
+def start(socket):
+    socket.send_json({"type": "start", "request_id": secrets.token_urlsafe(24)})
+
+
+@pytest.mark.parametrize("valid_origin", [False, True])
+def test_teacher_requires_login_and_exact_origin_before_broker(teacher, valid_origin):
+    client, _, dialed, _, _ = teacher
+    if valid_origin:
+        client.cookies.clear()
+        assert "teacherVoice" not in client.get("/api/me").json()
+    else:
+        assert client.get("/api/me").json()["teacherVoice"] is True
+    with pytest.raises(WebSocketDisconnect), client.websocket_connect(
+        PATH, headers={"Origin": ORIGIN if valid_origin else "https://other.test"},
+    ):
+        pytest.fail("The handshake should be refused")
+    assert not dialed
+
+
+def test_ready_relays_consent_gated_pcm_and_text_then_closes(teacher):
+    client, database, dialed, _, _ = teacher
+    with client.websocket_connect(PATH, headers={"Origin": ORIGIN}) as socket:
+        start(socket)
+        assert socket.receive_json()["type"] == "ready"
+        socket.send_json({"type": "text", "text": " Fixture "})
+        assert socket.receive_json() == {"type": "transcript", "role": "assistant", "text": "Answer"}
+        assert socket.receive_json() == {"type": "turn_complete"}
+        socket.send_json({"type": "microphone", "enabled": True})
+        socket.send_bytes(b"\x00\x00")
+        assert socket.receive_bytes() == b"\x00\x00"
+        socket.send_json({"type": "microphone", "enabled": False})
+        socket.send_bytes(b"\x01\x00")
+        with pytest.raises(WebSocketDisconnect) as end:
+            socket.receive_json()
+        assert end.value.code == 1003
+    broker, = dialed
+    assert broker.sent[0]["max_seconds"] == 300
+    assert broker.sent[1:] == [{"type": "text", "text": "Fixture"}, b"\x00\x00", {"type": "end"}]
+    assert broker.closed
+    with database.reading() as db:
+        assert db.execute("SELECT count(*) FROM teacher_calls").fetchone()[0] == 0
+
+
+def test_broker_refusal_never_activates_the_lease(teacher):
+    client, database, dialed, readiness, _ = teacher
+    readiness.append(False)
+    with client.websocket_connect(PATH, headers={"Origin": ORIGIN}) as socket:
+        start(socket)
+        with pytest.raises(WebSocketDisconnect) as end:
+            socket.receive_json()
+        assert end.value.code == 1011
+    assert dialed[0].closed
+    with database.reading() as db:
+        assert db.execute("SELECT count(*) FROM teacher_calls").fetchone()[0] == 0
+        assert db.execute("SELECT count(*) FROM teacher_usage").fetchone()[0] == 0
+
+
+def test_logout_revokes_a_silent_transport(teacher):
+    client, _, dialed, _, _ = teacher
+    with client.websocket_connect(PATH, headers={"Origin": ORIGIN}) as socket:
+        start(socket)
+        assert socket.receive_json()["type"] == "ready"
+        assert client.post("/api/logout", headers={"Origin": ORIGIN}).is_success
+        with pytest.raises(WebSocketDisconnect) as end:
+            socket.receive_json()
+        assert end.value.code == 1008
+    assert dialed[0].sent[-1] == {"type": "end"}
+    assert dialed[0].closed
+
+
+def test_deadline_stops_a_silent_transport(teacher):
+    client, database, dialed, _, clock = teacher
+    with client.websocket_connect(PATH, headers={"Origin": ORIGIN}) as socket:
+        start(socket)
+        clock[0] = socket.receive_json()["deadline"]
+        with pytest.raises(WebSocketDisconnect) as end:
+            socket.receive_json()
+        assert end.value.code == 1000
+    assert dialed[0].closed
+    with database.reading() as db:
+        assert db.execute("SELECT count(*) FROM teacher_calls").fetchone()[0] == 0
