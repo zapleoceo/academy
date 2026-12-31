@@ -140,3 +140,10 @@ curl -s http://127.0.0.1:8011/api/health
 Сервер проверяет сессию, источник запроса и доступ к материалу до чтения кэша. Брокер получает только подготовленный текст шага и абзацы урока. Подбор идёт через `chat:fast` с `no_paid`. Сервер принимает лишь номер существующего абзаца и выдаёт текст из своего файла. При занятости, отказе, долгом ожидании или неверном ответе остаётся локальный разбор. Кэш хранится в памяти процесса по уроку, шагу и типу вопроса.
 
 Проверяйте в тестовой учётной записи. На первом шаге откройте «Подсказка», затем «Найти пример». Сопоставьте текст с материалом урока. Для отключения уберите настройку и пересоздайте контейнер. Уроки и зачёты от неё не зависят.
+
+### Optional shared customer passport (disabled initially)
+The Academy teacher optionally reads the SIM projection only for an existing verified Telegram login.
+No full persona passport or history is read. Keep both ACADEMY_TEACHER_PASSPORT_* values blank unless an
+approved, independently verified end-to-end TLS private service route and a separate dedicated secret
+are available. Never use sim.zapleo.com (Flexible TLS terminates in front of an HTTP origin).
+This does not activate the teacher voice transport, authorize model spend, or launch Academy.
