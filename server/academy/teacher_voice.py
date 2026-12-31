@@ -89,6 +89,14 @@ def merge_usage(db: sqlite3.Connection, source: str, target: str, now: int) -> N
     )
 
 
+def voice_open(db: sqlite3.Connection, user_id: str, allowed: frozenset[str]) -> bool:
+    """Voice costs money: closed unless the verified Telegram login is listed or it is open to all."""
+    if "all" in allowed:
+        return True
+    rows = db.execute("SELECT subject FROM identities WHERE user_id = ? AND provider = 'telegram'", (user_id,))
+    return any(row["subject"] in allowed for row in rows)
+
+
 def _session(db: sqlite3.Connection, cookie: str, now: int) -> Session | None:
     from .accounts import find_session
 

@@ -16,7 +16,7 @@ from websockets.exceptions import WebSocketException
 
 from . import accounts
 from .teacher_passport import PassportBridge
-from .teacher_voice import VoiceLease, VoiceTime, VoiceUnavailable
+from .teacher_voice import VoiceLease, VoiceTime, VoiceUnavailable, voice_open
 
 BROKER_LIVE_URL = "wss://aib.zapleo.com/v1/live"
 BROKER_MAX_SECONDS = 540
@@ -92,15 +92,17 @@ async def _race(work: Coroutine[Any, Any, None], *stops: Coroutine[Any, Any, Non
 
 
 class TeacherRelay:
-    def __init__(self, voice: VoiceTime, key: str, dial: Connect, passport: PassportBridge | None = None) -> None:
-        self.voice, self.key, self.dial, self.passport = voice, key, dial, passport
+    def __init__(self, voice: VoiceTime, key: str, dial: Connect, allowed: frozenset[str],
+                 passport: PassportBridge | None = None) -> None:
+        self.voice, self.key, self.dial, self.allowed, self.passport = voice, key, dial, allowed, passport
 
-    def _logged_in(self, cookie: str) -> bool:
+    def _admitted(self, cookie: str) -> bool:
         with self.voice.database.reading() as db:
-            return accounts.find_session(db, cookie, now=int(self.voice.clock())) is not None
+            session = accounts.find_session(db, cookie, now=int(self.voice.clock()))
+            return session is not None and voice_open(db, session.user_id, self.allowed)
 
     async def serve(self, socket: WebSocket, cookie: str) -> None:
-        if not cookie or not await asyncio.to_thread(self._logged_in, cookie):
+        if not cookie or not await asyncio.to_thread(self._admitted, cookie):
             await socket.close(code=1008)
             return
         await socket.accept()
