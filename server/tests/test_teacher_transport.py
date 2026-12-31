@@ -33,7 +33,7 @@ class Broker:
             self.frames.put_nowait(data)
         elif data["type"] == "start":
             self.frames.put_nowait(json.dumps({
-                "type": "ready", "max_seconds": 300, "input_rate_hz": 16000, "output_rate_hz": 24000,
+                "type": "ready", "max_seconds": data["max_seconds"], "input_rate_hz": 16000, "output_rate_hz": 24000,
             } if self.ready else {"type": "error", "detail": "not for the browser"}))
         elif data["type"] == "text":
             self.frames.put_nowait('{"type":"transcript","role":"user","text":"private fixture"}')
@@ -179,6 +179,37 @@ def test_broker_refusal_never_activates_the_lease(teacher):
     with database.reading() as db:
         assert db.execute("SELECT count(*) FROM teacher_calls").fetchone()[0] == 0
         assert db.execute("SELECT count(*) FROM teacher_usage").fetchone()[0] == 0
+
+
+@pytest.mark.parametrize("audio", [b"", b"\x00", b"\x00" * 256_002])
+def test_invalid_broker_pcm_closes_and_settles_the_lesson(teacher, monkeypatch, audio):
+    client, database, dialed, _, clock = teacher
+    original_recv = Broker.recv
+
+    async def recv(broker):
+        frame = await original_recv(broker)
+        return audio if isinstance(frame, bytes) else frame
+
+    monkeypatch.setattr(Broker, "recv", recv)
+    with client.websocket_connect(PATH, headers={"Origin": ORIGIN}) as socket:
+        start(socket, course="finance", lesson="0.1")
+        assert socket.receive_json()["type"] == "ready"
+        clock[0] += 12
+        socket.send_json({"type": "microphone", "enabled": True})
+        socket.send_bytes(b"\x00\x00")
+        with pytest.raises(WebSocketDisconnect) as end:
+            socket.receive_bytes()
+        assert end.value.code == 1011
+    assert dialed[0].closed
+    assert dialed[0].sent[-1] == {"type": "end"}
+    with database.reading() as db:
+        assert db.execute("SELECT count(*) FROM teacher_calls").fetchone()[0] == 0
+        assert db.execute("SELECT seconds FROM teacher_usage").fetchone()[0] == 12
+    with client.websocket_connect(PATH, headers={"Origin": ORIGIN}) as socket:
+        start(socket, course="finance", lesson="0.1")
+        assert socket.receive_json()["type"] == "ready"
+        socket.send_json({"type": "end"})
+    assert dialed[1].sent[0]["max_seconds"] == 288
 
 
 def test_logout_revokes_a_silent_transport(teacher):

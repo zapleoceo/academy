@@ -25,7 +25,7 @@ MAX_CONTROL = 4096
 MAX_PCM = 32_000
 MAX_BROKER_FRAME = 256_000
 TEACHER_SYSTEM = (
-    "Ты ИИ-преподаватель Академии «Шаг к рынку». Объясняй спокойно и не выдумывай факты. "
+    "Ты AI-преподаватель Академии «Шаг к рынку». Объясняй спокойно и не выдумывай факты. "
     "Помогай с учебной задачей, не запрашивай личные данные и не давай инвестиционных рекомендаций."
 )
 log = logging.getLogger(__name__)
@@ -250,6 +250,8 @@ class TeacherRelay:
             raw = await broker.recv()
             self._inside_deadline(lease)
             if isinstance(raw, bytes):
+                if not 0 < len(raw) <= MAX_BROKER_FRAME or len(raw) % 2:
+                    raise Closed(1011)
                 await socket.send_bytes(raw)
                 continue
             event = _object(raw, MAX_BROKER_FRAME)
