@@ -1,6 +1,6 @@
 import '../styles/player.css';
 import '../styles/scenes.css';
-import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 'react';
 import { useAccount } from '../account/useAccount';
 import { isSignedOut } from '../account/api';
 import type { CatalogLesson } from '../content/catalog';
@@ -41,6 +41,7 @@ interface PlayerProps {
   next: CatalogLesson | null;
   /** Модуль, итоговый тест которого открыл этот урок. */
   testModule: string | null;
+  onStepShown?: (lessonId: string, position: number | null) => void;
 }
 
 export function LessonPlayer(props: PlayerProps) {
@@ -65,7 +66,7 @@ const verdictOf = ({ tone, text }: Reaction): string => (/^(да|верно|то
 
 type Saving = 'idle' | 'saving' | 'saved' | 'failed' | 'signedOut';
 
-function Lesson({ id, course, next, testModule, content: { steps, quiz } }: PlayerProps & { content: SceneContent }) {
+function Lesson({ id, course, next, testModule, onStepShown, content: { steps, quiz } }: PlayerProps & { content: SceneContent }) {
   const isGuest = useAccount().status !== 'member';
   const last = steps.length - 1;
   const isRepeat = course.done.includes(id);
@@ -81,6 +82,9 @@ function Lesson({ id, course, next, testModule, content: { steps, quiz } }: Play
   const till = useRef<HTMLElement>(null);
   const step = steps[position] as Step;
   const canGo = isDone || position < reached;
+
+  useLayoutEffect(() => onStepShown?.(id, position), [id, position, onStepShown]);
+  useLayoutEffect(() => () => onStepShown?.(id, null), [id, onStepShown]);
 
   useEffect(() => {
     heading.current?.focus({ preventScroll: true });

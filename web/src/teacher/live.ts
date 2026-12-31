@@ -94,7 +94,8 @@ function openLive(url: URL, { signal, lesson, onEvent }: Parameters<TeacherAdapt
     timeout = setTimeout(() => finish('failed'), STARTUP_TIMEOUT_MS);
     socket.addEventListener('open', () => {
       try {
-        send({ type: 'start', request_id: requestId, ...(scope === null ? {} : { course: COURSE, lesson: scope }) });
+        send({ type: 'start', request_id: requestId,
+          ...(scope === null ? {} : { course: COURSE, lesson: scope, ...(lesson?.step == null ? {} : { step: lesson.step }) }) });
       } catch { finish('failed'); }
     }, options);
     socket.addEventListener('message', ({ data }: MessageEvent<unknown>) => {

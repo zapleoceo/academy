@@ -71,9 +71,14 @@ export function App({ teacherAdapter }: { teacherAdapter?: TeacherAdapter }) {
   const teacherScope = member?.teacherVoice === true ? member.user.id : null;
   const teacher = useMemo(() => teacherAdapter && teacherScope !== null ? new TeacherSession(teacherAdapter) : null,
     [teacherAdapter, teacherScope]);
+  const [shownStep, setShownStep] = useState<{ lessonId: string; position: number } | null>(null);
+  const onStepShown = useCallback((lessonId: string, position: number | null): void => {
+    setShownStep((current) => position !== null ? { lessonId, position } : current?.lessonId === lessonId ? null : current);
+  }, []);
   const teacherLesson: TeacherLesson | null = teacher && (route.page === 'lesson' || route.page === 'lessonText') &&
     findLesson(catalog, route.id) && course.access(route.id) !== 'locked'
-    ? { id: route.id, step: course.steps[route.id] ?? null, completed: course.done.includes(route.id) }
+    ? { id: route.id, step: route.page === 'lesson' && shownStep?.lessonId === route.id ? shownStep.position : null,
+      completed: course.done.includes(route.id) }
     : null;
   // Счёт живёт дольше страницы демо: несохранённая сделка не пропадает при переходе в другой раздел.
   const vault = useMemo(() => (member ? serverVault(member.demo, api.saveDemo) : guestVault), [member?.demo]);
@@ -169,7 +174,7 @@ export function App({ teacherAdapter }: { teacherAdapter?: TeacherAdapter }) {
         const scene = sceneOf(lesson.id);
         if (current.page === 'lesson' && scene) {
           return <LessonPlayer key={lesson.id} id={lesson.id} load={scene} course={course} next={nextLesson(catalog, lesson.id)}
-            testModule={moduleEndingWith(catalog, lesson.id)?.id ?? null} />;
+            testModule={moduleEndingWith(catalog, lesson.id)?.id ?? null} onStepShown={teacher ? onStepShown : undefined} />;
         }
         if (course.access(lesson.id) === 'locked' || lesson.status !== 'ready') return <LockedLesson lesson={lesson} course={course} />;
         return <LessonPage key={hash} id={lesson.id} catalog={catalog} result={course.progress[lesson.id] ?? null}

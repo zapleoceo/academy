@@ -91,7 +91,7 @@ it('uses only the Academy origin, waits for READY and does not start media or un
   expect(capture).not.toHaveBeenCalled();
   expect(Audio.contexts).toHaveLength(0);
   socket.open();
-  expect(socket.sent).toEqual([{ type: 'start', request_id: expect.stringMatching(/^[\w-]{22,128}$/), course: 'finance', lesson: '0.1' }]);
+  expect(socket.sent).toEqual([{ type: 'start', request_id: expect.stringMatching(/^[\w-]{22,128}$/), course: 'finance', lesson: '0.1', step: 2 }]);
   socket.receive(ready);
   const connection = await opening;
   socket.receive({ type: 'transcript', role: 'user', text: 'Ignored' });
