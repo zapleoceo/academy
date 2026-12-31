@@ -23,4 +23,5 @@ EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
   CMD ["python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8000/api/health', timeout=4)"]
 # Журнал запросов выключен: в адресе возврата есть одноразовый код входа.
-CMD ["uvicorn", "--factory", "academy.main:create_app_from_env", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
+# In pinned Uvicorn, the websockets backend enforces both the message size and the queue limit.
+CMD ["uvicorn", "--factory", "academy.main:create_app_from_env", "--host", "0.0.0.0", "--port", "8000", "--no-access-log", "--ws", "websockets", "--ws-max-size", "32768", "--ws-max-queue", "4"]

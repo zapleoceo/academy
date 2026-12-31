@@ -5,6 +5,8 @@ import type { TeacherAdapter, TeacherConnection } from './session';
 const MAX_CONTROL = 4096;
 const SOCKET_BUFFER = 64_000;
 const CLOSE_NORMAL = 1000;
+// Academy gives the broker 45 seconds after start. Allow time for the browser WebSocket upgrade too.
+const STARTUP_TIMEOUT_MS = 50_000;
 
 function liveUrl(href: string): URL | null {
   const url = new URL('/api/teacher/live', href);
@@ -89,7 +91,7 @@ function openLive(url: URL, { signal, lesson, onEvent }: Parameters<TeacherAdapt
     };
     const options = { signal: events.signal };
     signal.addEventListener('abort', () => finish(), options);
-    timeout = setTimeout(() => finish('failed'), 15_000);
+    timeout = setTimeout(() => finish('failed'), STARTUP_TIMEOUT_MS);
     socket.addEventListener('open', () => {
       try {
         send({ type: 'start', request_id: requestId, ...(scope === null ? {} : { course: COURSE, lesson: scope }) });

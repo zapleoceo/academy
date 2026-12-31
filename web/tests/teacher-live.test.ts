@@ -73,7 +73,10 @@ function harness(href = 'https://academy.example/#/lesson/0.1') {
 }
 
 const ready = { type: 'ready', deadline: 2_000_000_000, input_rate_hz: 16000, output_rate_hz: 24000 };
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 it('uses only the Academy origin, waits for READY and does not start media or unsupported controls', async () => {
   const { adapter, capture } = harness();
@@ -104,6 +107,36 @@ it('uses only the Academy origin, waits for READY and does not start media or un
   expect(Socket.latest).toBe(socket);
   expect(browserTeacherAdapter()?.screen).toBeUndefined();
   expect(harness('http://remote.example/#/').adapter).toBeUndefined();
+});
+
+it.each([30_000, 44_000])('accepts Broker READY after %i ms without dropping the call', async (delay) => {
+  vi.useFakeTimers();
+  const { adapter } = harness();
+  const opening = adapter!.open({ signal: new AbortController().signal, lesson: null, onEvent: vi.fn() });
+  void opening.catch(() => {});
+  const socket = Socket.latest;
+  socket.open();
+  await vi.advanceTimersByTimeAsync(delay);
+  expect(socket.close).not.toHaveBeenCalled();
+  socket.receive(ready);
+  const connection = await opening;
+  connection.close();
+  expect(socket.sent.at(-1)).toEqual({ type: 'end' });
+});
+
+it('closes a transport that fails to reach READY within the startup deadline', async () => {
+  vi.useFakeTimers();
+  const { adapter } = harness();
+  const opening = adapter!.open({ signal: new AbortController().signal, lesson: null, onEvent: vi.fn() });
+  const failure = opening.catch((error: unknown) => error);
+  const socket = Socket.latest;
+  socket.open();
+  await vi.advanceTimersByTimeAsync(49_999);
+  expect(socket.close).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(1);
+  expect(await failure).toMatchObject({ message: 'Teacher transport unavailable' });
+  expect(socket.sent.at(-1)).toEqual({ type: 'end' });
+  expect(socket.close).toHaveBeenCalledOnce();
 });
 
 it('keeps input and output consent separate, sends PCM only after enable and cleans both on abort', async () => {
