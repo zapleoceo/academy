@@ -123,6 +123,26 @@ describe('преподаватель в оболочке Academy', () => {
     expect(connection.sendText).toHaveBeenCalledOnce();
   });
 
+  it('во время прощания выключает микрофон и ввод, но оставляет реплики и отбой', async () => {
+    const microphone = source('audio');
+    const { session, connection, callbacks } = fake({ microphone: async () => microphone.stream });
+    await session.start();
+    await session.enableMedia('microphone');
+    callbacks[0]?.({ type: 'farewell' });
+    expect(microphone.track.stop).toHaveBeenCalledOnce();
+    callbacks[0]?.({ type: 'text', text: 'Хорошо поработали' });
+    const page = markup('home', session);
+    expect(page).toContain('Хорошо поработали');
+    expect(page).toContain('подводит итог');
+    expect(page).toContain('Завершить разговор');
+    expect(page).not.toContain('Сообщение преподавателю');
+    expect(page).not.toContain('Микрофон');
+    expect(session.sendText('Ещё вопрос')).toBe(false);
+    expect(connection.sendText).not.toHaveBeenCalled();
+    callbacks[0]?.({ type: 'closed' });
+    expect(session.snapshot()).toMatchObject({ phase: 'idle', leaving: false });
+  });
+
   it('останавливает уже включённый микрофон и любую выдачу экрана после отбоя', async () => {
     const microphone = source('audio');
     const display = source('video');

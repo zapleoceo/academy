@@ -5,7 +5,7 @@ type Capture = (signal: AbortSignal) => Promise<MediaStream>;
 
 export type TeacherEvent =
   | { type: 'text'; text: string }
-  | { type: 'turnComplete' | 'interrupted' | 'closed' | 'failed' | 'lessonChanged' | 'lessonConnecting' }
+  | { type: 'turnComplete' | 'interrupted' | 'closed' | 'failed' | 'lessonChanged' | 'lessonConnecting' | 'farewell' }
   | { type: 'lessonReady'; remainingSeconds: number | null }
   | { type: 'limit'; remainingSeconds: number };
 
@@ -37,12 +37,14 @@ type State = Readonly<{
   phase: 'idle' | 'connecting' | 'active';
   media: Readonly<Record<MediaKind, MediaStatus>>;
   playback: MediaStatus;
+  /** The teacher is saying goodbye: the student can only listen or hang up. */
+  leaving: boolean;
   messages: readonly Message[];
   notice: string | null;
   remainingSeconds: number | null;
 }>;
 
-const initial: State = { phase: 'idle', media: { microphone: 'off', screen: 'off' }, playback: 'off', messages: [], notice: null, remainingSeconds: null };
+const initial: State = { phase: 'idle', media: { microphone: 'off', screen: 'off' }, playback: 'off', leaving: false, messages: [], notice: null, remainingSeconds: null };
 const stop = (tracks: readonly MediaStreamTrack[]): void => tracks.forEach((track) => track.stop());
 const unavailable = 'Связь с преподавателем прервалась.';
 
@@ -120,7 +122,7 @@ export class TeacherSession {
 
   sendText(text: string): boolean {
     const message = text.trim();
-    if (!message || !this.connection || this.state.phase !== 'active') return false;
+    if (!message || !this.connection || this.state.phase !== 'active' || this.state.leaving) return false;
     this.receiving = false;
     this.update({ messages: [...this.state.messages, { role: 'student', text: message }] });
     return this.useConnection((connection) => connection.sendText(message));
@@ -161,6 +163,12 @@ export class TeacherSession {
       case 'lessonReady':
         this.update({ phase: 'active', remainingSeconds: event.remainingSeconds, notice: null });
         break;
+      case 'farewell':
+        this.disableMedia('microphone');
+        this.disableMedia('screen');
+        this.receiving = false;
+        this.update({ leaving: true, remainingSeconds: null, notice: 'Преподаватель подводит итог и прощается.' });
+        break;
       case 'limit':
         this.update({ remainingSeconds: event.remainingSeconds });
         break;
@@ -175,7 +183,7 @@ export class TeacherSession {
 
   async enableMedia(kind: MediaKind): Promise<void> {
     const capture = this.adapter[kind];
-    if (!this.connection || this.state.phase !== 'active' || this.media[kind] || !capture) return;
+    if (!this.connection || this.state.phase !== 'active' || this.state.leaving || this.media[kind] || !capture) return;
     const entry = { request: new AbortController(), tracks: [] as MediaStreamTrack[] };
     this.media[kind] = entry;
     this.update({ media: { ...this.state.media, [kind]: 'requesting' }, notice: null });

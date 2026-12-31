@@ -76,6 +76,19 @@ def open_items(db: sqlite3.Connection, user_id: str, course: Course) -> frozense
     return course.open_items(frozenset(row["item"] for row in passed), _start_lesson(db, user_id, course))
 
 
+def lesson_summary(db: sqlite3.Connection, user_id: str, course: Course, lesson: str) -> dict[str, Any]:
+    """Что сервер знает об успехах ученика в уроке. Ответов и личных данных здесь нет."""
+    rows = {row["item"]: row for row in db.execute(
+        "SELECT item, correct, total, passed FROM results WHERE user_id = ? AND course = ?", (user_id, course.id))}
+    result = rows.get(lesson)
+    return {
+        "quiz": {"correct": result["correct"], "total": result["total"], "passed": bool(result["passed"])}
+        if result else "ученик ещё не отвечал на вопросы урока",
+        "lessons_passed": sum(1 for item in course.lessons if item in rows and rows[item]["passed"]),
+        "lessons_total": len(course.lessons),
+    }
+
+
 def _start_lesson(db: sqlite3.Connection, user_id: str, course: Course) -> str | None:
     row = db.execute(
         "SELECT start_lesson FROM qualifications WHERE user_id = ? AND course = ?", (user_id, course.id)

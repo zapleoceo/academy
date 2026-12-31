@@ -65,9 +65,9 @@ export function TeacherWidget({ session, lesson }: { session: TeacherSession; le
       </header>
       {state.phase === 'connecting' ? <p role="status">Подключаемся…</p> : (
         <>
-          {(controls.length > 0 || session.supportsPlayback) && (
+          {((controls.length > 0 && !state.leaving) || session.supportsPlayback) && (
             <div className="teacher-controls">
-              {controls.map((kind) => {
+              {!state.leaving && controls.map((kind) => {
                 const current = state.media[kind];
                 const label = kind === 'microphone' ? 'Микрофон' : 'Показ страницы Академии';
                 const action = current === 'on' ? 'выключить' : current === 'requesting' ? 'отменить запрос' : 'включить';
@@ -99,7 +99,7 @@ export function TeacherWidget({ session, lesson }: { session: TeacherSession; le
               ))}
             </div>
           )}
-          <TextTurn session={session} />
+          {!state.leaving && <TextTurn session={session} />}
           {session.supportsInterrupt && <button type="button" className="button small" onClick={() => session.interrupt()}>Прервать ответ</button>}
         </>
       )}
