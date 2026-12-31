@@ -246,6 +246,10 @@ class VoiceTime:
             owned = self._owned(db, cookie, lease, now)
             return _lease(owned[1], now) if owned is not None and owned[1]["transport_ready"] else None
 
+    def owns(self, cookie: str, lease: VoiceLease) -> bool:
+        with self.database.transaction() as db:
+            return self._owned(db, cookie, lease, int(self.clock())) is not None
+
     def reconnect(self, cookie: str, lease: VoiceLease) -> VoiceLease | None:
         with self.database.transaction() as db:
             now = int(self.clock())

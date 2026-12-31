@@ -1,0 +1,246 @@
+"""Authenticated Academy relay for AIbroker's real-time PCM and text protocol."""
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+import sqlite3
+from collections.abc import Awaitable, Callable, Coroutine
+from contextlib import suppress
+from dataclasses import replace
+from typing import Any, Protocol
+
+from fastapi import WebSocket, WebSocketDisconnect
+from websockets.asyncio.client import connect
+from websockets.exceptions import WebSocketException
+
+from . import accounts
+from .teacher_voice import VoiceLease, VoiceTime, VoiceUnavailable
+
+BROKER_LIVE_URL = "wss://aib.zapleo.com/v1/live"
+BROKER_MAX_SECONDS = 540
+START_TIMEOUT = 5
+CHECK_INTERVAL = 1.0
+MAX_CONTROL = 4096
+MAX_PCM = 32_000
+MAX_BROKER_FRAME = 256_000
+log = logging.getLogger(__name__)
+
+
+class BrokerSocket(Protocol):
+    async def recv(self) -> str | bytes: ...
+    async def send(self, message: str | bytes) -> None: ...
+    async def close(self) -> None: ...
+
+
+Connect = Callable[[str], Awaitable[BrokerSocket]]
+
+
+class DirectConnect(connect):
+    def process_redirect(self, exc: Exception) -> Exception:
+        # Never send the Academy project key to a redirected endpoint.
+        return exc
+
+
+async def connect_broker(key: str) -> BrokerSocket:
+    return await DirectConnect(
+        BROKER_LIVE_URL, additional_headers={"X-Project-Key": key}, proxy=None,
+        open_timeout=8, close_timeout=1, max_size=MAX_BROKER_FRAME, max_queue=4, compression=None,
+    )
+
+
+class Closed(Exception):
+    def __init__(self, code: int = 1000) -> None:
+        self.code = code
+
+
+def _object(raw: str | bytes | None, limit: int = MAX_CONTROL) -> dict[str, Any]:
+    if not isinstance(raw, str) or len(raw) > limit:
+        return {}
+    try:
+        parsed = json.loads(raw)
+    except (ValueError, RecursionError):
+        return {}
+    return parsed if isinstance(parsed, dict) else {}
+
+
+async def _race(work: Coroutine[Any, Any, None], *stops: Coroutine[Any, Any, None]) -> None:
+    task = asyncio.create_task(work)
+    watchers = [asyncio.create_task(stop) for stop in stops]
+    try:
+        completed, _ = await asyncio.wait([task, *watchers], return_when=asyncio.FIRST_COMPLETED)
+        for watcher in watchers:
+            if watcher in completed:
+                watcher.result()
+                raise Closed()
+        task.result()
+    finally:
+        for running in [task, *watchers]:
+            if not running.done():
+                running.cancel()
+        await asyncio.gather(task, *watchers, return_exceptions=True)
+
+
+class TeacherRelay:
+    def __init__(self, voice: VoiceTime, key: str, dial: Connect) -> None:
+        self.voice, self.key, self.dial = voice, key, dial
+
+    def _logged_in(self, cookie: str) -> bool:
+        with self.voice.database.reading() as db:
+            return accounts.find_session(db, cookie, now=int(self.voice.clock())) is not None
+
+    async def serve(self, socket: WebSocket, cookie: str) -> None:
+        if not cookie or not await asyncio.to_thread(self._logged_in, cookie):
+            await socket.close(code=1008)
+            return
+        await socket.accept()
+        broker: BrokerSocket | None = None
+        broker_deadline = 0
+        lease: VoiceLease | None = None
+        code = 1000
+
+        async def establish(pending: VoiceLease) -> None:
+            nonlocal broker, broker_deadline
+            broker = await self.dial(self.key)
+            if not await asyncio.to_thread(self.voice.owns, cookie, pending):
+                raise Closed(1008)
+            await broker.send(json.dumps({
+                "type": "start", "language": "ru-RU", "workflow": "academy-teacher",
+                "max_seconds": min(BROKER_MAX_SECONDS, pending.remaining),
+                "system": "Ты ИИ-преподаватель Академии «Шаг к рынку». Объясняй спокойно и не выдумывай факты.",
+            }, ensure_ascii=False))
+            first = _object(await broker.recv())
+            maximum = first.get("max_seconds")
+            if (first.get("type") != "ready" or first.get("input_rate_hz") != 16000
+                    or first.get("output_rate_hz") != 24000 or not isinstance(maximum, int | float)
+                    or isinstance(maximum, bool)
+                    or not 0 < maximum <= min(BROKER_MAX_SECONDS, pending.remaining)):
+                raise Closed(1011)
+            broker_deadline = int(self.voice.clock() + maximum)
+
+        try:
+            lease = await self._reserve(socket, cookie)
+            async with asyncio.timeout(max(0, lease.deadline - self.voice.clock())):
+                await _race(establish(lease), self._watch(cookie, lease), self._early_exit(socket))
+            if broker is None:
+                raise Closed(1011)
+            active = await asyncio.to_thread(self.voice.activate, cookie, lease)
+            if active is None:
+                raise Closed(1008)
+            active = replace(active, deadline=min(active.deadline, broker_deadline))
+            lease = active
+            with suppress(TimeoutError):
+                async with asyncio.timeout(max(0, active.deadline - self.voice.clock())):
+                    await socket.send_json({
+                        "type": "ready", "deadline": active.deadline, "input_rate_hz": 16000, "output_rate_hz": 24000,
+                    })
+                    await _race(
+                        self._to_broker(socket, broker, active), self._to_browser(socket, broker, active),
+                        self._watch(cookie, active),
+                    )
+        except Closed as end:
+            code = end.code
+        except WebSocketDisconnect:
+            pass
+        except VoiceUnavailable:
+            code = 1008
+        except (OSError, RuntimeError, WebSocketException, sqlite3.Error) as error:
+            # Broker frames and handshake errors may contain private data.
+            log.info("Teacher transport stopped: %s", type(error).__name__)
+            code = 1011
+        finally:
+            if broker is not None:
+                await self._close_broker(broker)
+            if lease is not None:
+                with suppress(sqlite3.Error):
+                    await asyncio.to_thread(self.voice.finish, cookie, lease)
+            with suppress(RuntimeError, WebSocketDisconnect):
+                await socket.close(code=code)
+
+    async def _reserve(self, socket: WebSocket, cookie: str) -> VoiceLease:
+        frame = await asyncio.wait_for(socket.receive(), START_TIMEOUT)
+        if frame["type"] == "websocket.disconnect":
+            raise Closed()
+        start = _object(frame.get("text"))
+        if (start.get("type") != "start" or not isinstance(request_id := start.get("request_id"), str)
+                or set(start) - {"type", "request_id", "course", "lesson"}):
+            raise Closed(1003)
+        course, lesson = start.get("course"), start.get("lesson")
+        target = None
+        if course is not None or lesson is not None:
+            if not isinstance(course, str) or not isinstance(lesson, str):
+                raise Closed(1003)
+            target = (course, lesson)
+        reservation = await asyncio.to_thread(self.voice.reserve, cookie, request_id, lesson=target)
+        if not reservation.created:
+            raise Closed(1008)
+        return reservation.lease
+
+    @staticmethod
+    async def _early_exit(socket: WebSocket) -> None:
+        frame = await socket.receive()
+        if frame["type"] != "websocket.disconnect" and _object(frame.get("text")) != {"type": "end"}:
+            raise Closed(1003)
+
+    def _inside_deadline(self, lease: VoiceLease) -> None:
+        if self.voice.clock() >= lease.deadline:
+            raise Closed()
+
+    async def _watch(self, cookie: str, lease: VoiceLease) -> None:
+        while True:
+            self._inside_deadline(lease)
+            if not await asyncio.to_thread(self.voice.owns, cookie, lease):
+                self._inside_deadline(lease)
+                raise Closed(1008)
+            await asyncio.sleep(min(CHECK_INTERVAL, max(0, lease.deadline - self.voice.clock())))
+
+    async def _to_broker(self, socket: WebSocket, broker: BrokerSocket, lease: VoiceLease) -> None:
+        microphone = False
+        while True:
+            frame = await socket.receive()
+            self._inside_deadline(lease)
+            if frame["type"] == "websocket.disconnect":
+                return
+            if (audio := frame.get("bytes")) is not None:
+                if not microphone or not 0 < len(audio) <= MAX_PCM or len(audio) % 2:
+                    raise Closed(1003)
+                await broker.send(audio)
+            else:
+                event = _object(frame.get("text"))
+                kind = event.get("type")
+                if event == {"type": "end"}:
+                    return
+                if (kind == "microphone" and event.keys() == {"type", "enabled"}
+                        and isinstance(enabled := event.get("enabled"), bool)):
+                    microphone = enabled
+                    continue
+                if (kind != "text" or event.keys() != {"type", "text"}
+                        or not isinstance(text := event.get("text"), str) or not 0 < len(text.strip()) <= 2000):
+                    raise Closed(1003)
+                await broker.send(json.dumps({"type": "text", "text": text.strip()}, ensure_ascii=False))
+
+    async def _to_browser(self, socket: WebSocket, broker: BrokerSocket, lease: VoiceLease) -> None:
+        while True:
+            raw = await broker.recv()
+            self._inside_deadline(lease)
+            if isinstance(raw, bytes):
+                await socket.send_bytes(raw)
+                continue
+            event = _object(raw, MAX_BROKER_FRAME)
+            kind = event.get("type")
+            if kind == "done":
+                return
+            if kind == "error":
+                raise Closed(1011)
+            if kind in ("interrupted", "turn_complete"):
+                await socket.send_json({"type": kind})
+            if (kind == "transcript" and event.get("role") == "assistant"
+                    and isinstance(text := event.get("text"), str) and len(text) <= MAX_CONTROL):
+                await socket.send_json({"type": "transcript", "role": "assistant", "text": text})
+
+    @staticmethod
+    async def _close_broker(broker: BrokerSocket) -> None:
+        with suppress(OSError, RuntimeError, WebSocketException):
+            await asyncio.wait_for(broker.send('{"type":"end"}'), 1)
+        with suppress(OSError, RuntimeError, WebSocketException):
+            await asyncio.wait_for(broker.close(), 2)

@@ -9,7 +9,7 @@ from contextlib import contextmanager
 from typing import Annotated, Any, Literal
 
 import httpx
-from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi import Depends, FastAPI, HTTPException, Request, Response, WebSocket
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from pydantic import Field
 
@@ -21,6 +21,8 @@ from .database import Database
 from .mentor import Intent, Mentor
 from .oidc import GOOGLE, LoginError, OidcClient, Secrets
 from .progress import Payload
+from .teacher_transport import Connect, TeacherRelay, connect_broker
+from .teacher_voice import VoiceTime
 from .telegram import WIDGET_HEADERS, WidgetClient
 
 log = logging.getLogger("uvicorn.error")
@@ -63,7 +65,7 @@ def drop_cookie(response: Response, name: str) -> None:
     response.delete_cookie(name, path="/", secure=True, httponly=True, samesite="lax")
 
 
-def create_app(settings: Settings, http: httpx.Client) -> FastAPI:
+def create_app(settings: Settings, http: httpx.Client, *, teacher_connect: Connect = connect_broker) -> FastAPI:
     database = Database(settings.database)
     courses = load_courses(settings.lessons)
     mentor = Mentor(http, settings.mentor_key) if settings.mentor_key else None
@@ -74,6 +76,18 @@ def create_app(settings: Settings, http: httpx.Client) -> FastAPI:
             else OidcClient(GOOGLE, credentials, f"{settings.public_origin}/api/auth/google/callback", http)
         )
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+    teacher = (
+        TeacherRelay(VoiceTime(database, courses), settings.teacher_voice_key, teacher_connect)
+        if settings.teacher_voice_key and settings.teacher_voice_key != settings.mentor_key
+        else None
+    )
+
+    @app.websocket("/api/teacher/live")
+    async def teacher_live(socket: WebSocket) -> None:
+        if teacher is None or socket.headers.get("origin") != settings.public_origin:
+            await socket.close(code=1008)
+            return
+        await teacher.serve(socket, socket.cookies.get(SESSION_COOKIE, ""))
 
     @app.middleware("http")
     async def guard(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
@@ -132,6 +146,7 @@ def create_app(settings: Settings, http: httpx.Client) -> FastAPI:
         return {
             "providers": list(clients),
             **({"mentor": True} if session and mentor else {}),
+            **({"teacherVoice": True} if session and teacher else {}),
             "user": accounts.describe(db, session) if session else None,
             "courses": progress.load_courses(db, session.user_id, courses) if session else None,
             "demo": progress.load_demo(db, session.user_id) if session else None,

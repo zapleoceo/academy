@@ -19,6 +19,7 @@ class Settings:
     lessons: Path
     credentials: Mapping[str, Credentials]
     mentor_key: str = field(default="", repr=False)
+    teacher_voice_key: str = field(default="", repr=False)
 
     @classmethod
     def from_env(cls, env: Mapping[str, str]) -> Settings:
@@ -39,4 +40,5 @@ class Settings:
             lessons=Path(env["ACADEMY_LESSONS"]),
             credentials=credentials,
             mentor_key=env.get("ACADEMY_MENTOR_PROJECT_KEY", "").strip(),
+            teacher_voice_key=env.get("ACADEMY_TEACHER_LIVE_PROJECT_KEY", "").strip(),
         )

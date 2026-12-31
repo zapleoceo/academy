@@ -8,6 +8,7 @@ dependencies = [
   "httpx>=0.28",
   "pyjwt[crypto]>=2.10",
   "uvicorn>=0.34",
+  "websockets>=15.0.1,<16",
 ]
 
 [dependency-groups]
