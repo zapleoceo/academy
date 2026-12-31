@@ -37,3 +37,26 @@ Frontend-зависимости в `web/node_modules` отсутствуют; г
 Публичная проверка 31.12.2026 в 08:22 UTC: [health Академии](https://academy.zapleo.com/api/health) — HTTP 200; [гостевой материал 0.1](https://academy.zapleo.com/api/courses/finance/materials/0.1) — HTTP 401; [закрытый материал 0.2](https://academy.zapleo.com/api/courses/finance/materials/0.2) — HTTP 401. Это существующий выпуск до изменения. Health не публикует SHA. Сырые ответы и заголовки находятся только в `$TMP/academy-prod-*`.
 
 Новый выпуск, его CI, фактические SHA API/сайта, очистка прежних публичных JS, живой голос, разрешения устройств и мобильная приёмка этим отчётом не подтверждаются. Ресурс для продолжения: результаты CI и доступ проверяющего к версии контейнера и директории production-выпуска, тестовая учётная запись и desktop/Android/iPhone. Порядок продолжения записан в [передаче PM](teacher-access-handoff.md).
+
+
+## Повторная проверка слитой версии
+
+31.12.2026, 08:42 UTC. История текущей карточки подтверждает слияние [первого PR](https://github.com/zapleoceo/academy/pull/32) в `b88da23f2d8014a1505b1a4c16c67f1afe1ab4a3`. GitHub compare с исходной версией подтвердил 20 изменённых файлов; `scripts/affected_tests.py` в рабочем каталоге отсутствует, поэтому вызов `selection(changed, tests)` невозможен. Для повторной локальной попытки выбран непосредственно изменённый `server/tests/test_progress.py`, без расширения набора.
+
+[CI слитой версии](https://github.com/zapleoceo/academy/actions/runs/52932646022) завершился успешно. Проверены статусы всех трёх jobs и журналы server/web:
+
+| Проверка | Факт |
+| --- | --- |
+| server, `pytest -q` | 147 passed, 0 failed, 0 skipped; 1 warning; 17.19 s |
+| server, Ruff и mypy | Оба шага success |
+| web, `npm test` | 11 файлов, 206 passed, 0 failed, 0 skipped |
+| web, `npm run build` | TypeScript и Vite завершились успешно |
+| image | Сборка и запуск, отсутствие входа без ключей, ввод тестовых ключей, настройка наставника, нагрузка, резервная копия и nginx — success |
+
+Пропуск аварийного шага `docker logs` в image — условный шаг при ошибке, не пропущенный тест. Эти результаты относятся к CI конкретного merge SHA, а не к локальному окружению или production. Широкие наборы локально не запускались.
+
+Повторная локальная попытка использует команду выше, вывод перенаправлен в `$TMP/academy-teacher-test-progress-current.log`. Журнал остался пустым. Независимая проверка `flock --nonblock /tmp/aibroker-executor-tests.lock /usr/bin/true` вернула 1: общий lock занят. После ожидания, начатого в 08:39 UTC, остановлена только собственная ожидающая команда (exit 130), без снятия lock и воздействия на чужой запуск. Pytest не начал выдавать результат; локальные passed/failed/skipped не установлены, это блокировка проверки, а не падение теста. Блокировка не снималась и не обходилась. Локально повторены Ruff для трёх затронутых Python-файлов — All checks passed; `tools/check_content.py content` — 109/109 без ошибок. Сырые журналы остаются в `$TMP`, вне версионируемых материалов. `web/node_modules` и предписанный selector отсутствуют; ничего не устанавливалось.
+
+Публичные GET при повторной проверке: [health](https://academy.zapleo.com/api/health) — 200; [материал 0.1](https://academy.zapleo.com/api/courses/finance/materials/0.1) — 401; [материал 0.2](https://academy.zapleo.com/api/courses/finance/materials/0.2) — 401; [сцена 0.2](https://academy.zapleo.com/api/courses/finance/materials/0.2/scene) — 404. Сырые тела — `$TMP/academy-current-*.body`. Ожидаемое гостевое чтение 0.1 не работает на проверенном выпуске. Ответ 404 нового маршрута не подтверждает серверную авторизацию этого маршрута. Релиз не принят; SHA production не установлен.
+
+В предыдущей [карточке наставника Academy](https://my.zapleo.com/#task:main:academy-call-improvements-20261222) записаны API `378fdafbde386790b8bfeaf80aae3718d192735c` и сайт `5a5f9f8` после прежней ручной выкладки. Это исторические версии, не измеренные версии текущего production. Старый текстовый наставник уже проверялся; повторная реализация не требуется. Новый живой SIM этими проверками не подтверждается.
