@@ -23,7 +23,7 @@ from .oidc import GOOGLE, LoginError, OidcClient, Secrets
 from .progress import Payload
 from .teacher_passport import PassportBridge
 from .teacher_transport import Connect, TeacherRelay, connect_broker
-from .teacher_voice import VoiceTime
+from .teacher_voice import VoiceTime, voice_open
 from .telegram import WIDGET_HEADERS, WidgetClient
 
 log = logging.getLogger("uvicorn.error")
@@ -79,7 +79,7 @@ def create_app(settings: Settings, http: httpx.Client, *, teacher_connect: Conne
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     teacher = (
         TeacherRelay(VoiceTime(database, courses), settings.teacher_voice_key, teacher_connect,
-                     PassportBridge.from_settings(settings, http))
+                     settings.teacher_voice_users, PassportBridge.from_settings(settings, http))
         if settings.teacher_voice_key and settings.teacher_voice_key != settings.mentor_key
         else None
     )
@@ -148,7 +148,8 @@ def create_app(settings: Settings, http: httpx.Client, *, teacher_connect: Conne
         return {
             "providers": list(clients),
             **({"mentor": True} if session and mentor else {}),
-            **({"teacherVoice": True} if session and teacher else {}),
+            **({"teacherVoice": True}
+               if session and teacher and voice_open(db, session.user_id, settings.teacher_voice_users) else {}),
             "user": accounts.describe(db, session) if session else None,
             "courses": progress.load_courses(db, session.user_id, courses) if session else None,
             "demo": progress.load_demo(db, session.user_id) if session else None,

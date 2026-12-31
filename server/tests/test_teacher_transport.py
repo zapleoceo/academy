@@ -14,7 +14,7 @@ from academy import accounts, main
 from academy.config import Settings
 from academy.database import Database
 from academy.main import SESSION_COOKIE, create_app
-from academy.teacher_voice import VoiceTime
+from academy.teacher_voice import VoiceTime, voice_open
 
 PATH = "/api/teacher/live"
 
@@ -61,10 +61,12 @@ def teacher(tmp_path, monkeypatch):
             ],
         )
     material.write_text(json.dumps(courses), encoding="utf-8")
-    settings = Settings(ORIGIN, tmp_path / "academy.db", material, {}, teacher_voice_key="live-fixture")
+    settings = Settings(ORIGIN, tmp_path / "academy.db", material, {}, teacher_voice_key="live-fixture",
+                        teacher_voice_users=frozenset({"1001"}))
     database = Database(settings.database)
     with database.transaction() as db:
         db.execute("INSERT INTO users VALUES ('student', 'Student', 1)")
+        db.execute("INSERT INTO identities VALUES ('telegram', '1001', 'student', 'Student')")
         cookie = accounts.open_session(db, "student")
     dialed = []
     readiness = []
@@ -101,6 +103,22 @@ def test_teacher_requires_login_and_exact_origin_before_broker(teacher, valid_or
     with pytest.raises(WebSocketDisconnect), client.websocket_connect(
         PATH, headers={"Origin": ORIGIN if valid_origin else "https://other.test"},
     ):
+        pytest.fail("The handshake should be refused")
+    assert not dialed
+
+
+def test_voice_is_closed_to_logins_outside_the_list(teacher):
+    client, database, dialed, _, _ = teacher
+    with database.transaction() as db:
+        db.execute("INSERT INTO users VALUES ('other', 'Other', 1)")
+        # The same number from another provider must not pass for the listed Telegram login.
+        db.execute("INSERT INTO identities VALUES ('google', '1001', 'other', 'Other')")
+        cookie = accounts.open_session(db, "other")
+        assert not voice_open(db, "student", frozenset())
+        assert voice_open(db, "other", frozenset({"all"}))
+    client.cookies.set(SESSION_COOKIE, cookie)
+    assert "teacherVoice" not in client.get("/api/me").json()
+    with pytest.raises(WebSocketDisconnect), client.websocket_connect(PATH, headers={"Origin": ORIGIN}):
         pytest.fail("The handshake should be refused")
     assert not dialed
 
