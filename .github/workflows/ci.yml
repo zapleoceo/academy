@@ -40,6 +40,7 @@ jobs:
     env: { ACADEMY_ENV_FILE: /tmp/auth.env, ACADEMY_MENTOR_FILE: /tmp/academy-mentor.env }
     steps:
       - uses: actions/checkout@v4
+      - run: docker network create aibroker_clients
       - run: docker compose -f deploy/compose.yml up -d --build --wait --wait-timeout 60
       - name: Без ключей входа нет, но сервер жив
         run: |
