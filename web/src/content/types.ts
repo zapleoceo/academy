@@ -72,5 +72,5 @@ export interface LessonEntry {
 /** Интерактивный урок: шаги из content/steps и вопросы из content/quiz. */
 export interface SceneContent {
   steps: Step[];
-  quiz: QuizQuestion[];
+  quiz: QuizItem[];
 }

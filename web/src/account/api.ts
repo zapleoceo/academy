@@ -1,5 +1,5 @@
 import type { LessonResult, Progress } from '../content/progress';
-import type { LessonContent, QuizVerdict } from '../content/types';
+import type { LessonContent, QuizVerdict, SceneContent } from '../content/types';
 import type { PlacementAnswer } from '../course/deviceState';
 import type { Account } from '../sim/account';
 
@@ -107,6 +107,7 @@ export const api = {
   saveDemo: (version: number, account: Account) => call<DemoState>('PUT', 'demo', { version, account }),
   mentor: (item: string, step: number, intent: 'example' | 'idea') =>
     call<{ passage: string | null }>('POST', `${material(item)}/mentor`, { step, intent }),
+  scene: (item: string) => call<SceneContent>('GET', `${material(item)}/scene`),
   material: (item: string) => call<LessonContent>('GET', material(item)),
   check: (item: string, question: number, option: number) =>
     call<QuizVerdict>('POST', `${material(item)}/check`, { question, option }),

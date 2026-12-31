@@ -14,7 +14,7 @@ export function LockedLesson({ lesson: { id, status, title }, course }: { lesson
   const current = course.current;
   /** Текст этого урока уже есть на сервере, но открывается он только в учётной записи. */
   const account = useAccount();
-  const hasTextAfterLogin = account.status === 'guest' && status === 'locked';
+  const hasTextAfterLogin = account.status === 'guest' && isLocked;
   const hasSavedAnswers = isLocked && account.status === 'guest' && account.hasSavedAnswers === true;
   return (
     <div className={`locked-page ${districtClass(moduleOf(id))}`}>
@@ -25,11 +25,11 @@ export function LockedLesson({ lesson: { id, status, title }, course }: { lesson
         <h1>{title}</h1>
         <p className="lead">
           {isLocked
-            ? <><strong>Ставня пока опущена.</strong>{!hasSavedAnswers && ` Урок откроется после урока ${lessonBefore(id)}.`}</>
+            ? <><strong>Ставня пока опущена.</strong>{!hasSavedAnswers && (hasTextAfterLogin ? ' Войди, чтобы продолжить обучение.' : ` Урок откроется после урока ${lessonBefore(id)}.`)}</>
             : <><strong>Ты дошёл сюда, но урок ещё собирают.</strong> Пройти его пока нельзя, и следующий он тоже не откроет.</>}
           {hasSavedAnswers && ' Твои ответы сохранены в этом браузере и засчитаются после входа.'}
-          {isLocked && status !== 'ready' && ' Сам урок ещё готовится.'}
-          {hasTextAfterLogin && ' В учётной записи его можно будет пройти текстом, когда дойдёт очередь.'}
+          {isLocked && status === 'preparing' && ' Сам урок ещё готовится.'}
+          {hasTextAfterLogin && ' В учётной записи уроки открываются по порядку.'}
         </p>
         <div className="actions">
           {hasSavedAnswers

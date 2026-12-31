@@ -16,8 +16,9 @@ export function exportCourse(contentDir: string) {
     if (!lesson) return [];
     const quiz = readQuiz(contentDir, id);
     if (quiz.length === 0) throw new Error(`Урок ${id}: без вопросов его нельзя пройти, и следующий не откроется`);
-    const mentorSteps = readSteps(contentDir, id).map(({ title, say }) => ({ title, say }));
-    return [{ id, ...lesson, mentorSteps, image: readImage(contentDir, id), quiz, passScore: lessonPassScore(quiz.length) }];
+    const steps = readSteps(contentDir, id);
+    const mentorSteps = steps.map(({ title, say }) => ({ title, say }));
+    return [{ id, ...lesson, steps, mentorSteps, image: readImage(contentDir, id), quiz, passScore: lessonPassScore(quiz.length) }];
   });
   const tests = readModuleTests(contentDir).flatMap(({ module, questions, passScore }) => {
     const planned = PLAN.find((item) => item.id === module)?.lessons ?? [];

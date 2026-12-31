@@ -3,7 +3,7 @@ import { readSteps, stepIds } from './steps.ts';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import type { Plugin } from 'vite';
-import { isModuleOpen } from '../src/content/plan.ts';
+import { FIRST_LESSON_ID, isModuleOpen } from '../src/content/plan.ts';
 import type { LessonMeta, QuizQuestion } from '../src/content/types';
 import { lessonIdFromName, parseLesson, parseModuleQuiz, parseQuiz } from './parse.ts';
 
@@ -54,20 +54,25 @@ export function readModuleTests(contentDir: string) {
 }
 
 /** В публичную сборку от закрытого урока попадает только то, что видно в списке. */
-const publicMeta = (meta: LessonMeta): LessonMeta => (meta.open ? meta : { ...meta, goal: '', task: '', sources: [] });
+const publicMeta = (meta: LessonMeta): LessonMeta => (meta.id === FIRST_LESSON_ID ? meta : { ...meta, goal: '', task: '', sources: [] });
 
 function indexModule(contentDir: string): string {
   const entries = readLessons(contentDir).map(({ meta }) => {
-    const load = meta.open ? `() => import(${JSON.stringify(LESSON + meta.id)})` : 'null';
+    const load = meta.id === FIRST_LESSON_ID ? `() => import(${JSON.stringify(LESSON + meta.id)})` : 'null';
     return `{ meta: ${JSON.stringify(publicMeta(meta))}, load: ${load} }`;
   });
-  const tests = readModuleTests(contentDir).map(({ module, open, questions, passScore }) => {
+  const tests = readModuleTests(contentDir).map(({ module, questions, passScore }) => {
     const meta = JSON.stringify({ module, count: questions.length, passScore });
-    const load = open ? `() => import(${JSON.stringify(MODULE_TEST + module)})` : 'null';
+    const load = 'null';
     return `{ ...${meta}, load: ${load} }`;
   });
-  const loaders = (prefix: string): string =>
-    stepIds(contentDir).map((id) => `${JSON.stringify(id)}: () => import(${JSON.stringify(prefix + id)})`).join(',\n');
+  const loaders = (prefix: string): string => stepIds(contentDir).map((id) => {
+    const target = JSON.stringify(id);
+    const load = id === FIRST_LESSON_ID
+      ? `() => import(${JSON.stringify(prefix + id)})`
+      : `() => import('/src/account/api').then(({ api }) => api.${prefix === SCENE ? 'scene' : 'material'}(${target}))`;
+    return `${target}: ${load}`;
+  }).join(',\n');
   return [
     `export const lessons = [${entries.join(',\n')}];`,
     `export const moduleTests = [${tests.join(',\n')}];`,
@@ -77,6 +82,7 @@ function indexModule(contentDir: string): string {
 }
 
 function sceneModule(contentDir: string, id: string): string {
+  if (id !== FIRST_LESSON_ID) throw new Error(`Урок ${id} закрыт`);
   const quiz = readQuiz(contentDir, id);
   if (quiz.length === 0) throw new Error(`Урок ${id}: интерактиву нужны вопросы в content/quiz`);
   return `export const steps = ${JSON.stringify(readSteps(contentDir, id))};\nexport const quiz = ${JSON.stringify(quiz)};`;
@@ -85,16 +91,14 @@ function sceneModule(contentDir: string, id: string): string {
 function lessonModule(contentDir: string, id: string): string {
   const lesson = readLessons(contentDir).find((item) => item.meta.id === id);
   if (!lesson) throw new Error(`Урок ${id} не найден в content/lessons`);
-  if (!lesson.meta.open && !stepIds(contentDir).includes(id)) throw new Error(`Урок ${id} закрыт`);
+  if (id !== FIRST_LESSON_ID) throw new Error(`Урок ${id} закрыт`);
   const quiz = readQuiz(contentDir, id);
   const image = `export const image = ${JSON.stringify(readImage(contentDir, id))};`;
   return `${image}\nexport const meta = ${JSON.stringify(lesson.meta)};\nexport const body = ${JSON.stringify(lesson.body)};\nexport const quiz = ${JSON.stringify(quiz)};`;
 }
 
-function moduleTestModule(contentDir: string, module: string): string {
-  const test = readModuleTests(contentDir).find((item) => item.module === module);
-  if (!test?.open) throw new Error(`Итоговый тест модуля ${module} не найден или ещё закрыт`);
-  return `export const quiz = ${JSON.stringify(test.questions)};`;
+function moduleTestModule(_contentDir: string, module: string): string {
+  throw new Error(`Итоговый тест модуля ${module} закрыт`);
 }
 
 /** Читает ../content при сборке: ошибка в уроке останавливает сборку, а не ломает страницу ученику. */

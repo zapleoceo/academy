@@ -260,9 +260,22 @@ def create_app(settings: Settings, http: httpx.Client) -> FastAPI:
             raise HTTPException(403, "Сначала пройди предыдущий урок")
         return course.materials[item]
 
+    def readable_material(db: sqlite3.Connection, request: Request, course: Course, item: str) -> Material:
+        session = session_from(db, request)
+        if session is None and item == "0.1" and item in course.lessons:
+            return course.materials[item]
+        return open_material(db, required_session(db, request), course, item)
+
     @app.get("/api/courses/{course}/materials/{item}")
-    def read_material(course: KnownCourse, item: str, db: Reading, session: Reader) -> Response:
-        return Response(open_material(db, session, course, item).public, media_type="application/json")
+    def read_material(course: KnownCourse, item: str, db: Reading, request: Request) -> Response:
+        return Response(readable_material(db, request, course, item).public, media_type="application/json")
+
+    @app.get("/api/courses/{course}/materials/{item}/scene")
+    def read_scene(course: KnownCourse, item: str, db: Reading, request: Request) -> Response:
+        material = readable_material(db, request, course, item)
+        if material.scene is None:
+            raise HTTPException(404)
+        return Response(material.scene, media_type="application/json")
 
     @app.post("/api/courses/{course}/materials/{item}/mentor")
     def ask_mentor(course: KnownCourse, item: str, body: MentorRequest, request: Request) -> dict[str, str | None]:

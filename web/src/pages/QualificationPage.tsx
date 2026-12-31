@@ -136,7 +136,8 @@ export function QualificationPage({ course, catalog }: { course: Course; catalog
   };
 
   const count = Object.keys(topics).length;
-  const skipTarget = frontier(laterLesson(course.start, startLesson({})), course.done);
+  const suggested = frontier(laterLesson(course.start, startLesson({})), course.done);
+  const skipTarget = course.open.includes(suggested) ? suggested : course.current;
   return (
     <div className={`quest ${districtClass(question ? moduleOf(question.topic.id) : '0')}`}>
       {question ? (
