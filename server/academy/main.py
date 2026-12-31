@@ -21,6 +21,7 @@ from .database import Database
 from .mentor import Intent, Mentor
 from .oidc import GOOGLE, LoginError, OidcClient, Secrets
 from .progress import Payload
+from .teacher_passport import PassportBridge
 from .teacher_transport import Connect, TeacherRelay, connect_broker
 from .teacher_voice import VoiceTime
 from .telegram import WIDGET_HEADERS, WidgetClient
@@ -77,7 +78,8 @@ def create_app(settings: Settings, http: httpx.Client, *, teacher_connect: Conne
         )
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     teacher = (
-        TeacherRelay(VoiceTime(database, courses), settings.teacher_voice_key, teacher_connect)
+        TeacherRelay(VoiceTime(database, courses), settings.teacher_voice_key, teacher_connect,
+                     PassportBridge.from_settings(settings, http))
         if settings.teacher_voice_key and settings.teacher_voice_key != settings.mentor_key
         else None
     )

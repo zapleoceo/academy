@@ -20,6 +20,8 @@ class Settings:
     credentials: Mapping[str, Credentials]
     mentor_key: str = field(default="", repr=False)
     teacher_voice_key: str = field(default="", repr=False)
+    teacher_passport_key: str = field(default="", repr=False)
+    teacher_passport_origin: str = ""
 
     @classmethod
     def from_env(cls, env: Mapping[str, str]) -> Settings:
@@ -41,4 +43,6 @@ class Settings:
             credentials=credentials,
             mentor_key=env.get("ACADEMY_MENTOR_PROJECT_KEY", "").strip(),
             teacher_voice_key=env.get("ACADEMY_TEACHER_LIVE_PROJECT_KEY", "").strip(),
+            teacher_passport_key=env.get("ACADEMY_TEACHER_PASSPORT_KEY", "").strip(),
+            teacher_passport_origin=env.get("ACADEMY_TEACHER_PASSPORT_ORIGIN", "").strip(),
         )
