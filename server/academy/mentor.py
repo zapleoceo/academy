@@ -11,6 +11,8 @@ from .courses import Material
 
 Intent = Literal["idea", "example"]
 JOBS = "https://aib.zapleo.com/v1/jobs"
+# The output budget includes reasoning before the model returns a paragraph number.
+PICK_TOKEN_BUDGET = 512
 
 
 def passages(material: Material) -> list[str]:
@@ -70,7 +72,7 @@ class Mentor:
         response = self.http.post(
             JOBS, params={"capability": "chat:fast"}, headers=self.headers, timeout=2.0, follow_redirects=False,
             json={"messages": [{"role": "system", "content": task}, {"role": "user", "content": text}],
-                  "max_tokens": 32, "no_paid": True},
+                  "max_tokens": PICK_TOKEN_BUDGET, "no_paid": True},
         )
         job = response.raise_for_status().json().get("job_id")
         if type(job) is not int or job < 1:
@@ -81,6 +83,8 @@ class Mentor:
         result = poll.raise_for_status().json()
         value = result.get("text")
         if result.get("status") != "done" or result.get("job_id") != job or not isinstance(value, str):
+            return None
+        if result.get("finish_reason") == "length":
             return None
         if not re.fullmatch(r"[1-9][0-9]?", value.strip()):
             return None

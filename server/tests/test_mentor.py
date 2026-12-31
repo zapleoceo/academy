@@ -59,6 +59,7 @@ def test_model_can_only_select_a_passage(academy, intent):
             assert request.url.params["capability"] == "chat:fast"
             body = json.loads(request.content)
             assert body["no_paid"] is True
+            assert body["max_tokens"] == 512
             context = json.loads(body["messages"][1]["content"])
             assert context == {"step": "Оплата Проверь срок действия подписки.", "paragraphs": {"1": TEXT}}
             return httpx.Response(202, json={"job_id": 42})
@@ -76,6 +77,7 @@ def test_model_can_only_select_a_passage(academy, intent):
     {"status": "done", "text": "9"}, {"status": "done", "text": "Сторонний совет"},
     {"status": "done", "text": "1", "job_id": 43}, {"status": "done", "text": None},
     {"status": "done", "text": "1\nhttps://example.org/"}, None,
+    {"status": "done", "text": "1", "finish_reason": "length"},
 ])
 def test_untrusted_or_unavailable_response_is_not_shown(academy, answer):
     app = configured(academy)
