@@ -1,6 +1,7 @@
 """Durable time accounting for the authenticated teacher transport."""
 from __future__ import annotations
 
+import re
 import secrets
 import sqlite3
 import time
@@ -16,7 +17,8 @@ if TYPE_CHECKING:
     from .accounts import Session
 
 OUTSIDE_SECONDS = 300
-CONNECT_SECONDS = 15
+BROKER_READY_SECONDS = 45
+START_REQUEST_ID = re.compile(r"[A-Za-z0-9_-]{22,128}")
 
 
 class VoiceUnavailable(Exception):
@@ -32,6 +34,12 @@ class VoiceLease:
     remaining: int
     deadline: int
     started: bool
+
+
+@dataclass(frozen=True)
+class VoiceReservation:
+    lease: VoiceLease
+    created: bool
 
 
 def _lease(row: sqlite3.Row, now: int) -> VoiceLease:
@@ -90,17 +98,22 @@ def _session(db: sqlite3.Connection, cookie: str, now: int) -> Session | None:
 class VoiceTime:
     """Internal Academy boundary; a lease never represents a connected provider on its own.
 
-    Reserve before connecting, activate after provider readiness, and fence media and stop
-    callbacks by transport_id. The adapter must stop the old stream on a fence or phase change
-    and enforce the deadline even during silence. Database work never spans a provider call.
+    Reserve before connecting, dial only for a new reservation, and activate after provider
+    readiness. Keep the request ID stable across retries and private to the requesting tab.
+    Fence media and stop callbacks by transport_id. The adapter must stop the old stream on a
+    fence or phase change and enforce the deadline even during silence.
     """
 
     def __init__(
         self, database: Database, courses: Mapping[str, Course], *, clock: Callable[[], float] = time.time,
+        ready_timeout_seconds: int = BROKER_READY_SECONDS,
     ) -> None:
+        if not 0 < ready_timeout_seconds <= BROKER_READY_SECONDS:
+            raise ValueError("ready_timeout_seconds must be between 1 and the Broker READY timeout")
         self.database = database
         self.courses = courses
         self.clock = clock
+        self.ready_timeout_seconds = ready_timeout_seconds
 
     def _lesson_limit(self, db: sqlite3.Connection, user: str, course_id: str, lesson: str) -> int:
         course = self.courses.get(course_id)
@@ -147,7 +160,7 @@ class VoiceTime:
             "SELECT expires_at FROM sessions WHERE key_hash = ?", (session.key_hash,),
         ).fetchone()["expires_at"]
         transport_id = secrets.token_urlsafe(24)
-        deadline = min(now + CONNECT_SECONDS, login_deadline)
+        deadline = min(now + self.ready_timeout_seconds, login_deadline)
         db.execute(
             """INSERT INTO teacher_calls
                (user_id, session_hash, login_deadline, call_id, transport_id, course, lesson, deadline, limit_seconds)
@@ -157,21 +170,47 @@ class VoiceTime:
         )
         return VoiceLease(call_id, transport_id, course, lesson, min(seconds, login_deadline - now), deadline, False)
 
-    def reserve(self, cookie: str, *, lesson: tuple[str, str] | None = None) -> VoiceLease:
+    def reserve(self, cookie: str, request_id: str, *, lesson: tuple[str, str] | None = None) -> VoiceReservation:
+        if not START_REQUEST_ID.fullmatch(request_id):
+            raise VoiceUnavailable("invalid-start-request")
         with self.database.transaction() as db:
             now = int(self.clock())
             session = _session(db, cookie, now)
             if session is None:
                 raise VoiceUnavailable("sign-in-required")
-            if self._current(db, session.user_id, now) is not None:
-                raise VoiceUnavailable("already-active")
+            row = self._current(db, session.user_id, now)
             course, item = lesson if lesson is not None else (None, None)
             try:
-                return self._reserve(db, session, now, secrets.token_urlsafe(24), course, item)
+                return self._start(db, session, request_id, row, now, course, item)
             except VoiceUnavailable as error:
                 # Expiry settlement must commit even when the next reservation is denied.
                 refusal = error
         raise refusal
+
+    def _start(
+        self, db: sqlite3.Connection, session: Session, request_id: str, row: sqlite3.Row | None,
+        now: int, course: str | None, lesson: str | None,
+    ) -> VoiceReservation:
+        previous = db.execute(
+            "SELECT * FROM teacher_start_requests WHERE session_hash = ? AND request_id = ?",
+            (session.key_hash, request_id),
+        ).fetchone()
+        if previous is not None:
+            if (course, lesson) != (previous["course"], previous["lesson"]):
+                raise VoiceUnavailable("start-request-scope-changed")
+            if row is None or row["call_id"] != previous["call_id"]:
+                raise VoiceUnavailable("call-ended")
+            if row["transport_id"] != previous["transport_id"]:
+                raise VoiceUnavailable("start-transport-replaced")
+            return VoiceReservation(_lease(row, now), created=False)
+        if row is not None:
+            raise VoiceUnavailable("already-active")
+        lease = self._reserve(db, session, now, secrets.token_urlsafe(24), course, lesson)
+        db.execute(
+            "INSERT INTO teacher_start_requests VALUES (?, ?, ?, ?, ?, ?)",
+            (session.key_hash, request_id, lease.call_id, lease.transport_id, course, lesson),
+        )
+        return VoiceReservation(lease, created=True)
 
     def _owned(
         self, db: sqlite3.Connection, cookie: str, lease: VoiceLease, now: int,

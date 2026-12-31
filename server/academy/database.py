@@ -106,6 +106,17 @@ MIGRATIONS = (
         CHECK ((course IS NULL) = (lesson IS NULL))
     ) STRICT;
     """,
+    """
+    CREATE TABLE teacher_start_requests (
+        session_hash TEXT NOT NULL REFERENCES sessions(key_hash) ON DELETE CASCADE,
+        request_id TEXT NOT NULL,
+        call_id TEXT NOT NULL,
+        transport_id TEXT NOT NULL,
+        course TEXT,
+        lesson TEXT,
+        PRIMARY KEY (session_hash, request_id)
+    ) STRICT;
+    """,
 )
 
 
