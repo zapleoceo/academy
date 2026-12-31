@@ -2,6 +2,7 @@ import asyncio
 import json
 import secrets
 import time
+from copy import deepcopy
 
 import httpx
 import pytest
@@ -49,7 +50,17 @@ class Broker:
 @pytest.fixture
 def teacher(tmp_path, monkeypatch):
     material = tmp_path / "lessons.json"
-    material.write_text(json.dumps(COURSES), encoding="utf-8")
+    courses = deepcopy(COURSES)
+    for item in courses["finance"]["lessons"]:
+        item.update(
+            body="unrelated-fixture@example.test",
+            meta={"title": f"Title {item['id']}", "goal": "Learn an educational goal", "minutes": 5},
+            mentorSteps=[
+                {"title": "First", "say": "First teaching theme"},
+                {"title": "Second", "say": "Second teaching theme"},
+            ],
+        )
+    material.write_text(json.dumps(courses), encoding="utf-8")
     settings = Settings(ORIGIN, tmp_path / "academy.db", material, {}, teacher_voice_key="live-fixture")
     database = Database(settings.database)
     with database.transaction() as db:
@@ -74,8 +85,8 @@ def teacher(tmp_path, monkeypatch):
         yield client, database, dialed, readiness, clock
 
 
-def start(socket):
-    socket.send_json({"type": "start", "request_id": secrets.token_urlsafe(24)})
+def start(socket, **context):
+    socket.send_json({"type": "start", "request_id": secrets.token_urlsafe(24), **context})
 
 
 @pytest.mark.parametrize("valid_origin", [False, True])
@@ -111,8 +122,47 @@ def test_ready_relays_consent_gated_pcm_and_text_then_closes(teacher):
         assert end.value.code == 1003
     broker, = dialed
     assert broker.sent[0]["max_seconds"] == 300
+    assert "Учебный контекст" not in broker.sent[0]["system"]
     assert broker.sent[1:] == [{"type": "text", "text": "Fixture"}, b"\x00\x00", {"type": "end"}]
     assert broker.closed
+    with database.reading() as db:
+        assert db.execute("SELECT count(*) FROM teacher_calls").fetchone()[0] == 0
+
+
+def test_teacher_sends_only_the_current_authorized_catalog_step(teacher):
+    client, _, dialed, _, _ = teacher
+    with client.websocket_connect(PATH, headers={"Origin": ORIGIN}) as socket:
+        start(socket, course="finance", lesson="0.1", step=1)
+        assert socket.receive_json()["type"] == "ready"
+        socket.send_json({"type": "end"})
+    broker, = dialed
+    start_frame = broker.sent[0]
+    prompt, context = start_frame["system"].rsplit("\n", 1)
+    assert json.loads(context) == {
+        "course": "finance", "lesson": "0.1", "title": "Title 0.1",
+        "goal": "Learn an educational goal", "step": 2, "step_material": "Second Second teaching theme",
+    }
+    assert "student" not in prompt and "example.test" not in start_frame["system"]
+    assert "СЕКРЕТ" not in start_frame["system"] and "First teaching theme" not in start_frame["system"]
+    assert set(start_frame) == {"type", "language", "workflow", "max_seconds", "system"}
+
+
+@pytest.mark.parametrize(("context", "code"), [
+    ({"course": "finance", "lesson": "0.2", "step": 0}, 1008),
+    ({"course": "other", "lesson": "0.1", "step": 0}, 1008),
+    ({"course": "finance", "lesson": "0.1", "step": True}, 1003),
+    ({"course": "finance", "lesson": "0.1", "step": 2}, 1003),
+    ({"step": 0}, 1003),
+    ({"course": "finance", "lesson": "0.1", "step": 0, "goal": "Client override"}, 1003),
+])
+def test_teacher_refuses_invalid_catalog_context_before_dial(teacher, context, code):
+    client, database, dialed, _, _ = teacher
+    with client.websocket_connect(PATH, headers={"Origin": ORIGIN}) as socket:
+        start(socket, **context)
+        with pytest.raises(WebSocketDisconnect) as end:
+            socket.receive_json()
+        assert end.value.code == code
+    assert not dialed
     with database.reading() as db:
         assert db.execute("SELECT count(*) FROM teacher_calls").fetchone()[0] == 0
 

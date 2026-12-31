@@ -31,6 +31,8 @@ class Material:
     mentor_steps: tuple[str, ...] = ()
     scene: bytes | None = None
     minutes: int | None = None
+    title: str = ""
+    goal: str = ""
 
     def count_correct(self, answers: Sequence[int]) -> int:
         return sum(question.correct == answer for question, answer in zip(self.questions, answers, strict=True))
@@ -121,6 +123,8 @@ def _material(source: dict[str, Any]) -> Material:
         pass_score=source["passScore"],
         public=json.dumps(public, ensure_ascii=False).encode(),
         minutes=minutes if type(minutes) is int and minutes > 0 else None,
+        title=meta["title"] if isinstance(meta, dict) and isinstance(meta.get("title"), str) else "",
+        goal=meta["goal"] if isinstance(meta, dict) and isinstance(meta.get("goal"), str) else "",
     )
 
 
