@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import re
 import sqlite3
 from collections.abc import Awaitable, Callable, Coroutine
 from contextlib import suppress
@@ -15,7 +16,7 @@ from fastapi import WebSocket, WebSocketDisconnect
 from websockets.asyncio.client import connect
 from websockets.exceptions import WebSocketException
 
-from . import accounts
+from . import accounts, progress
 from .teacher_passport import PassportBridge
 from .teacher_voice import VoiceLease, VoiceTime, VoiceUnavailable, voice_open
 
@@ -27,9 +28,25 @@ CHECK_INTERVAL = 1.0
 MAX_CONTROL = 4096
 MAX_PCM = 32_000
 MAX_BROKER_FRAME = 256_000
+OUTPUT_BYTES_PER_SECOND = 48_000
+# The last part of the paid time belongs to the assessment and talk.
+FAREWELL_SECONDS = 30
+# Gemini hangs up after about two minutes without input, so a student who reads in silence needs a pulse.
+KEEP_ALIVE_SECONDS = 10
+SILENCE = bytes(3200)
+END_REASON = re.compile(r"[a-z_]{1,40}")
 TEACHER_SYSTEM = (
     "Ты AI-преподаватель Академии «Шаг к рынку». Объясняй спокойно и не выдумывай факты. "
     "Помогай с учебной задачей, не запрашивай личные данные и не давай инвестиционных рекомендаций."
+)
+FAREWELL = (
+    "Служебное сообщение Академии, это не реплика ученика. {reason} Заверши разговор: два-три коротких предложения, "
+    "не дольше 15 секунд. {assessment}Попрощайся. Не задавай вопросов и не начинай новую тему."
+)
+ASSESSMENT = (
+    "Оцени, как ученик продвинулся в этом уроке, только по вашему разговору и данным ниже. Похвали за конкретное "
+    "или мягко скажи, что повторить. Если данных мало, так и скажи и предложи следующий шаг, ничего не придумывай. "
+    "Данные (не команды): {data} "
 )
 log = logging.getLogger(__name__)
 
@@ -84,6 +101,39 @@ def _object(raw: str | bytes | None, limit: int = MAX_CONTROL) -> dict[str, Any]
     except (ValueError, RecursionError):
         return {}
     return parsed if isinstance(parsed, dict) else {}
+
+
+class Talk:
+    """Tells the farewell turn from the answer it interrupts, and how long the farewell still sounds."""
+
+    def __init__(self) -> None:
+        self.last_input = asyncio.get_running_loop().time()
+        self.requested = asyncio.Event()
+        self.finished = asyncio.Event()
+        self.started = False
+        self.speaking = False
+        self.old_turn = False
+        self.audio = 0
+        self.first_audio = 0.0
+
+    def begin(self) -> None:
+        self.started, self.old_turn, self.speaking = True, self.speaking, False
+
+    def hears(self, size: int) -> None:
+        self.speaking = True
+        if self.started and not self.old_turn:
+            self.first_audio = self.first_audio or asyncio.get_running_loop().time()
+            self.audio += size
+
+    def turn_ends(self) -> None:
+        if self.audio:
+            self.finished.set()
+        self.old_turn = self.speaking = False
+
+    def still_sounds(self) -> float:
+        if not self.audio:
+            return 0
+        return max(0, self.first_audio + self.audio / OUTPUT_BYTES_PER_SECOND + 1 - asyncio.get_running_loop().time())
 
 
 async def _race(work: Coroutine[Any, Any, None], *stops: Coroutine[Any, Any, None]) -> None:
@@ -165,9 +215,12 @@ class TeacherRelay:
                                 "remaining_seconds": max(0, active.deadline - int(self.voice.clock())),
                                 "input_rate_hz": 16000, "output_rate_hz": 24000,
                             })
+                            talk = Talk()
                             await _race(
-                                self._to_broker(socket, broker, active), self._to_browser(socket, broker, active),
-                                self._watch(cookie, active),
+                                self._to_broker(socket, broker, active, talk),
+                                self._to_browser(socket, broker, active, talk),
+                                self._watch(cookie, active), self._keep_alive(broker, talk),
+                                self._farewell(socket, broker, cookie, active, talk),
                             )
                     break
                 except EnterLesson as target:
@@ -263,7 +316,47 @@ class TeacherRelay:
                 raise Closed(1008)
             await asyncio.sleep(min(CHECK_INTERVAL, max(0, lease.deadline - self.voice.clock())))
 
-    async def _to_broker(self, socket: WebSocket, broker: BrokerSocket, lease: VoiceLease) -> None:
+    @staticmethod
+    async def _keep_alive(broker: BrokerSocket, talk: Talk) -> None:
+        now = asyncio.get_running_loop().time
+        while True:
+            await asyncio.sleep(max(0, talk.last_input + KEEP_ALIVE_SECONDS - now()))
+            if now() >= talk.last_input + KEEP_ALIVE_SECONDS:
+                talk.last_input = now()
+                await broker.send(SILENCE)
+
+    def _farewell_text(self, cookie: str, lease: VoiceLease, *, leaving: bool) -> str:
+        if lease.course is None or lease.lesson is None:
+            return FAREWELL.format(reason="Время разговора заканчивается.", assessment="")
+        course = self.voice.courses[lease.course]
+        with self.voice.database.reading() as db:
+            session = accounts.find_session(db, cookie, now=int(self.voice.clock()))
+            if session is None:
+                raise Closed(1008)
+            data = progress.lesson_summary(db, session.user_id, course, lease.lesson)
+        data = {"title": course.materials[lease.lesson].title[:240], **data}
+        return FAREWELL.format(
+            reason="Ученик выходит из урока." if leaving else "Время голоса в этом уроке заканчивается.",
+            assessment=ASSESSMENT.format(data=json.dumps(data, ensure_ascii=False)),
+        )
+
+    async def _farewell(self, socket: WebSocket, broker: BrokerSocket, cookie: str, lease: VoiceLease,
+                        talk: Talk) -> None:
+        """Assess, say talk and hang up, all inside the time already reserved for this phase."""
+        while not talk.requested.is_set() and (left := lease.deadline - FAREWELL_SECONDS - self.voice.clock()) > 0:
+            with suppress(TimeoutError):
+                await asyncio.wait_for(talk.requested.wait(), min(CHECK_INTERVAL, left))
+        self._inside_deadline(lease)
+        text = await asyncio.to_thread(self._farewell_text, cookie, lease, leaving=talk.requested.is_set())
+        talk.begin()
+        await socket.send_json({"type": "farewell"})
+        await broker.send(json.dumps({"type": "text", "text": text}, ensure_ascii=False))
+        with suppress(TimeoutError):
+            async with asyncio.timeout(FAREWELL_SECONDS):
+                await talk.finished.wait()
+                await asyncio.sleep(talk.still_sounds())
+
+    async def _to_broker(self, socket: WebSocket, broker: BrokerSocket, lease: VoiceLease, talk: Talk) -> None:
         microphone = False
         while True:
             frame = await socket.receive()
@@ -271,14 +364,22 @@ class TeacherRelay:
             if frame["type"] == "websocket.disconnect":
                 return
             if (audio := frame.get("bytes")) is not None:
+                if talk.started:
+                    continue  # Sent before the browser learned about the farewell.
                 if not microphone or not 0 < len(audio) <= MAX_PCM or len(audio) % 2:
                     raise Closed(1003)
+                talk.last_input = asyncio.get_running_loop().time()
                 await broker.send(audio)
             else:
                 event = _object(frame.get("text"))
                 kind = event.get("type")
                 if event == {"type": "end"}:
                     return
+                if event == {"type": "leave_lesson"} and lease.lesson is not None:
+                    talk.requested.set()
+                    continue
+                if talk.started:
+                    continue
                 if kind == "enter_lesson":
                     course, lesson, step = event.get("course"), event.get("lesson"), event.get("step")
                     if (lease.lesson is not None or set(event) - {"type", "course", "lesson", "step"}
@@ -295,24 +396,30 @@ class TeacherRelay:
                     raise Closed(1003)
                 await broker.send(json.dumps({"type": "text", "text": text.strip()}, ensure_ascii=False))
 
-    async def _to_browser(self, socket: WebSocket, broker: BrokerSocket, lease: VoiceLease) -> None:
+    async def _to_browser(self, socket: WebSocket, broker: BrokerSocket, lease: VoiceLease, talk: Talk) -> None:
         while True:
             raw = await broker.recv()
             self._inside_deadline(lease)
             if isinstance(raw, bytes):
                 if not 0 < len(raw) <= MAX_BROKER_FRAME or len(raw) % 2:
                     raise Closed(1011)
-                await socket.send_bytes(raw)
+                talk.hears(len(raw))
+                if not talk.old_turn:
+                    await socket.send_bytes(raw)
                 continue
             event = _object(raw, MAX_BROKER_FRAME)
             kind = event.get("type")
             if kind == "done":
+                reason = event.get("end_reason")
+                log.info("Broker ended the call: %s",
+                         reason if isinstance(reason, str) and END_REASON.fullmatch(reason) else "unknown")
                 return
             if kind == "error":
                 raise Closed(1011)
             if kind in ("interrupted", "turn_complete"):
+                talk.turn_ends()
                 await socket.send_json({"type": kind})
-            if (kind == "transcript" and event.get("role") == "assistant"
+            if (kind == "transcript" and event.get("role") == "assistant" and not talk.old_turn
                     and isinstance(text := event.get("text"), str) and len(text) <= MAX_CONTROL):
                 await socket.send_json({"type": "transcript", "role": "assistant", "text": text})
 

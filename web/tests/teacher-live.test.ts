@@ -101,9 +101,9 @@ it('uses only the Academy origin, waits for READY and does not start media or un
   connection.setLesson({ id: '0.1', step: 3, completed: true });
   expect(socket.sent.at(-1)).toEqual({ type: 'text', text: 'Вопрос' });
   connection.setLesson({ id: '0.2', step: 0, completed: false });
-  expect(socket.sent.at(-1)).toEqual({ type: 'end' });
-  expect(socket.close).toHaveBeenCalledOnce();
-  expect(events).toEqual([{ type: 'text', text: 'Ответ' }, { type: 'turnComplete' }, { type: 'lessonChanged' }]);
+  expect(socket.sent.at(-1)).toEqual({ type: 'leave_lesson' });
+  expect(socket.close).not.toHaveBeenCalled();
+  expect(events).toEqual([{ type: 'text', text: 'Ответ' }, { type: 'turnComplete' }, { type: 'farewell' }]);
   expect(Socket.latest).toBe(socket);
   expect(browserTeacherAdapter()?.screen).toBeUndefined();
   expect(harness('http://remote.example/#/').adapter).toBeUndefined();
@@ -249,6 +249,34 @@ it('switches an outside call to one authorized lesson without opening a new brow
   expect(socket.sent.filter(frame => 'type' in frame && frame.type === 'enter_lesson')).toHaveLength(1);
   expect(Socket.latest).toBe(socket);
   connection.setLesson(null);
-  expect(socket.sent.at(-1)).toEqual({ type: 'end' });
-  expect(events.at(-1)).toEqual({ type: 'lessonChanged' });
+  expect(socket.sent.at(-1)).toEqual({ type: 'leave_lesson' });
+  expect(events.at(-1)).toEqual({ type: 'farewell' });
+});
+
+it('plays the goodbye after leaving a lesson, sends nothing more and closes with the server', async () => {
+  vi.useFakeTimers();
+  const { adapter } = harness();
+  const events: TeacherEvent[] = [];
+  const opening = adapter!.open({ signal: new AbortController().signal,
+    lesson: { id: '0.1', step: 2, completed: false }, onEvent: event => events.push(event) });
+  const socket = Socket.latest;
+  socket.open();
+  socket.receive(ready);
+  const connection = await opening;
+  await connection.setPlaybackEnabled!(true);
+  connection.setLesson(null);
+  const sent = socket.sent.length;
+  connection.sendText('Too late');
+  connection.setLesson({ id: '0.2', step: 0, completed: false });
+  socket.receive({ type: 'farewell' });
+  socket.receive(new ArrayBuffer(4));
+  expect(Audio.contexts[0]!.player.start).toHaveBeenCalledOnce();
+  socket.receive({ type: 'transcript', role: 'assistant', text: 'До встречи' });
+  expect(socket.sent).toHaveLength(sent);
+  expect(events).toEqual([{ type: 'farewell' }, { type: 'text', text: 'До встречи' }]);
+  await vi.advanceTimersByTimeAsync(34_999);
+  expect(socket.close).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(1);
+  expect(socket.close).toHaveBeenCalledOnce();
+  expect(events.at(-1)).toEqual({ type: 'closed' });
 });

@@ -10,7 +10,7 @@ from conftest import COURSES, ORIGIN
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
-from academy import accounts, main
+from academy import accounts, main, teacher_transport
 from academy.config import Settings
 from academy.database import Database
 from academy.main import SESSION_COOKIE, create_app
@@ -21,6 +21,10 @@ PATH = "/api/teacher/live"
 
 
 class Broker:
+    # The tail of the interrupted answer must not pass for the farewell.
+    goodbye = (b"\x07\x00", '{"type":"interrupted"}', '{"type":"turn_complete"}', b"\x01\x00",
+               '{"type":"transcript","role":"assistant","text":"Goodbye"}', '{"type":"turn_complete"}')
+
     def __init__(self, *, ready=True):
         self.ready = ready
         self.frames = asyncio.Queue()
@@ -36,6 +40,9 @@ class Broker:
             self.frames.put_nowait(json.dumps({
                 "type": "ready", "max_seconds": data["max_seconds"], "input_rate_hz": 16000, "output_rate_hz": 24000,
             } if self.ready else {"type": "error", "detail": "not for the browser"}))
+        elif data["type"] == "text" and "Служебное сообщение Академии" in data["text"]:
+            for frame in self.goodbye:
+                self.frames.put_nowait(frame)
         elif data["type"] == "text":
             self.frames.put_nowait('{"type":"transcript","role":"user","text":"private fixture"}')
             self.frames.put_nowait('{"type":"transcript","role":"assistant","text":"Answer"}')
@@ -348,3 +355,92 @@ def test_enter_lesson_does_not_dial_if_previous_provider_cannot_close(teacher, m
     with database.reading() as db:
         assert db.execute("SELECT count(*) FROM teacher_calls").fetchone()[0] == 0
         assert db.execute("SELECT count(*) FROM teacher_usage").fetchone()[0] == 0
+
+
+def listen(socket):
+    heard = []
+    with pytest.raises(WebSocketDisconnect) as end:
+        while True:
+            frame = socket.receive()
+            socket._raise_on_close(frame)
+            heard.append(json.loads(frame["text"]) if frame.get("text") else frame["bytes"])
+    return heard, end.value.code
+
+
+@pytest.mark.parametrize("leaving", [False, True])
+def test_lesson_ends_with_assessment_goodbye_and_hang_up(teacher, leaving):
+    client, database, dialed, _, clock = teacher
+    with database.transaction() as db:
+        db.execute("INSERT INTO results VALUES ('student', 'finance', '0.1', 2, 3, 1)")
+    with client.websocket_connect(PATH, headers={"Origin": ORIGIN}) as socket:
+        start(socket, course="finance", lesson="0.1")
+        assert socket.receive_json()["remaining_seconds"] == 300
+        socket.send_json({"type": "microphone", "enabled": True})
+        socket.send_bytes(b"\x05\x00")
+        assert socket.receive_bytes() == b"\x05\x00"  # The teacher is speaking when the lesson ends.
+        if leaving:
+            clock[0] += 100
+            socket.send_json({"type": "leave_lesson"})
+        else:
+            clock[0] += 271
+        assert socket.receive_json() == {"type": "farewell"}
+        socket.send_bytes(b"\x09\x00")
+        socket.send_json({"type": "text", "text": "One more question"})
+        heard, code = listen(socket)
+    assert code == 1000
+    assert [frame for frame in heard if isinstance(frame, bytes)] == [b"\x01\x00"]
+    assert {"type": "transcript", "role": "assistant", "text": "Goodbye"} in heard
+    broker, = dialed
+    prompt, last = broker.sent[2:]
+    assert last == {"type": "end"} and broker.closed
+    assert ("Ученик выходит" in prompt["text"]) is leaving
+    assert '"quiz": {"correct": 2, "total": 3, "passed": true}, "lessons_passed": 1' in prompt["text"]
+    assert "Student" not in prompt["text"] and "1001" not in prompt["text"]
+    with database.reading() as db:
+        assert db.execute("SELECT count(*) FROM teacher_calls").fetchone()[0] == 0
+        assert db.execute("SELECT seconds FROM teacher_usage").fetchone()[0] == (100 if leaving else 271)
+
+
+def test_outside_call_says_goodbye_without_an_assessment(teacher):
+    client, _, dialed, _, clock = teacher
+    with client.websocket_connect(PATH, headers={"Origin": ORIGIN}) as socket:
+        start(socket)
+        assert socket.receive_json()["type"] == "ready"
+        clock[0] += 271
+        assert socket.receive_json() == {"type": "farewell"}
+        assert listen(socket)[1] == 1000
+    assert "Оцени" not in dialed[0].sent[1]["text"] and "Попрощайся" in dialed[0].sent[1]["text"]
+
+
+def test_silent_provider_cannot_hold_the_call_after_the_farewell_window(teacher, monkeypatch):
+    client, _, dialed, _, _ = teacher
+    monkeypatch.setattr(Broker, "goodbye", ())
+    monkeypatch.setattr(teacher_transport, "FAREWELL_SECONDS", 0.2)
+    with client.websocket_connect(PATH, headers={"Origin": ORIGIN}) as socket:
+        start(socket, course="finance", lesson="0.1")
+        assert socket.receive_json()["type"] == "ready"
+        socket.send_json({"type": "leave_lesson"})
+        assert listen(socket) == ([{"type": "farewell"}], 1000)
+    assert dialed[0].closed
+
+
+def test_leaving_a_lesson_outside_a_lesson_is_refused(teacher):
+    client, _, _, _, _ = teacher
+    with client.websocket_connect(PATH, headers={"Origin": ORIGIN}) as socket:
+        start(socket)
+        assert socket.receive_json()["type"] == "ready"
+        socket.send_json({"type": "leave_lesson"})
+        assert listen(socket) == ([], 1003)
+
+
+def test_a_reading_student_keeps_the_provider_with_short_silence(teacher, monkeypatch):
+    client, _, dialed, _, _ = teacher
+    monkeypatch.setattr(teacher_transport, "KEEP_ALIVE_SECONDS", 0.05)
+    with client.websocket_connect(PATH, headers={"Origin": ORIGIN}) as socket:
+        start(socket)
+        assert socket.receive_json()["type"] == "ready"
+        # The microphone is off: the silence comes from the server. The fixture echoes it back.
+        assert socket.receive_bytes() == socket.receive_bytes() == bytes(3200)
+        socket.send_json({"type": "end"})
+        assert listen(socket)[1] == 1000
+    assert dialed[0].sent[1:3] == [bytes(3200)] * 2

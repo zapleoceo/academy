@@ -7,6 +7,8 @@ const SOCKET_BUFFER = 64_000;
 const CLOSE_NORMAL = 1000;
 // Academy gives the broker 45 seconds after start. Allow time for the browser WebSocket upgrade too.
 const STARTUP_TIMEOUT_MS = 50_000;
+// The server keeps the assessment and goodbye within 30 seconds and then hangs up.
+const FAREWELL_TIMEOUT_MS = 35_000;
 
 function liveUrl(href: string): URL | null {
   const url = new URL('/api/teacher/live', href);
@@ -34,6 +36,7 @@ function openLive(url: URL, { signal, lesson, onEvent }: Parameters<TeacherAdapt
     const audio = new TeacherAudio();
     let scope = lesson?.id ?? null;
     let transitioning = false;
+    let leaving = false;
     let ready = false;
     let closed = false;
     let micEnabled = false;
@@ -63,15 +66,21 @@ function openLive(url: URL, { signal, lesson, onEvent }: Parameters<TeacherAdapt
       audio.stopMicrophone();
       if (wasEnabled && socket.readyState === WebSocket.OPEN) send({ type: 'microphone', enabled: false });
     };
+    const farewell = (): void => {
+      if (leaving) return;
+      leaving = true;
+      timeout = setTimeout(() => finish('closed'), FAREWELL_TIMEOUT_MS);
+      onEvent({ type: 'farewell' });
+    };
     const connection: TeacherConnection = {
       sendText(text) {
-        if (transitioning) return;
+        if (transitioning || leaving) return;
         // Keep the server's JSON envelope within its text-frame limit, including escaped controls.
         const clean = text.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uD800-\uDFFF]/gu, '').trim();
         if (clean) send({ type: 'text', text: clean.slice(0, 2000) });
       },
       setLesson(current) {
-        if ((current?.id ?? null) === scope) return;
+        if (leaving || (current?.id ?? null) === scope) return;
         if (scope === null && current && !transitioning) {
           // The server reserves the lesson phase on the same call, then closes the old
           // provider before dialing another. Do not send anything while it switches.
@@ -83,17 +92,24 @@ function openLive(url: URL, { signal, lesson, onEvent }: Parameters<TeacherAdapt
           timeout = setTimeout(() => finish('failed'), STARTUP_TIMEOUT_MS);
           send({ type: 'enter_lesson', course: COURSE, lesson: scope,
             ...(current.step == null ? {} : { step: current.step }) });
+        } else if (!transitioning) {
+          // The teacher assesses the lesson and says goodbye before the server hangs up.
+          stopMic();
+          audio.stopPlayback();
+          send({ type: 'leave_lesson' });
+          farewell();
         } else finish('lessonChanged');
       },
       setMedia(kind, stream) {
         if (kind !== 'microphone' || closed || transitioning) return;
         if (stream === null) { stopMic(); return; }
+        if (leaving) return;
         return audio.startMicrophone(stream, (buffer) => {
           if (micEnabled && socket.readyState === WebSocket.OPEN && socket.bufferedAmount < SOCKET_BUFFER) {
             try { socket.send(buffer); } catch { finish('failed'); }
           }
         }).then((attached) => {
-          if (closed || transitioning || !attached || stream.getTracks().every(track => track.readyState !== 'live')) return;
+          if (closed || transitioning || leaving || !attached || stream.getTracks().every(track => track.readyState !== 'live')) return;
           send({ type: 'microphone', enabled: true });
           micEnabled = true;
         });
@@ -144,6 +160,9 @@ function openLive(url: URL, { signal, lesson, onEvent }: Parameters<TeacherAdapt
       } else if (event.type === 'interrupted') {
         audio.stopPlayback();
         onEvent({ type: 'interrupted' });
+      } else if (event.type === 'farewell') {
+        audio.stopPlayback(); // The goodbye must fit into the time that is left.
+        farewell();
       } else if (event.type === 'turn_complete') {
         onEvent({ type: 'turnComplete' });
       }

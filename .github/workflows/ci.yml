@@ -19,7 +19,12 @@ jobs:
       - run: pip install -r requirements.txt -r requirements-dev.txt
       - run: ruff check .
       - run: mypy
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: web/package-lock.json }
+      - run: npm ci --ignore-scripts --no-audit --no-fund && npm run export -- /tmp/lessons.json
+        working-directory: web
       - run: pytest -q
+        env: { ACADEMY_COURSE_EXPORT: /tmp/lessons.json }
 
   web:
     runs-on: ubuntu-latest
