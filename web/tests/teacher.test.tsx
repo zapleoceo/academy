@@ -105,6 +105,24 @@ describe('преподаватель в оболочке Academy', () => {
     expect(session.snapshot().phase).toBe('active');
   });
 
+  it('останавливает медиа во время смены фазы и предупреждает о новом лимите', async () => {
+    const microphone = source('audio');
+    const { session, connection, callbacks } = fake({ microphone: async () => microphone.stream });
+    await session.start();
+    await session.enableMedia('microphone');
+    callbacks[0]?.({ type: 'limit', remainingSeconds: 300 });
+    expect(markup('home', session)).toContain('Вне урока — не более пяти минут');
+    callbacks[0]?.({ type: 'lessonConnecting' });
+    expect(microphone.track.stop).toHaveBeenCalledOnce();
+    expect(session.snapshot().phase).toBe('connecting');
+    expect(session.sendText('Не отправлять до готовности')).toBe(false);
+    callbacks[0]?.({ type: 'lessonReady', remainingSeconds: 123 });
+    expect(session.snapshot().phase).toBe('active');
+    expect(session.snapshot().remainingSeconds).toBe(123);
+    expect(session.sendText('Готово')).toBe(true);
+    expect(connection.sendText).toHaveBeenCalledOnce();
+  });
+
   it('останавливает уже включённый микрофон и любую выдачу экрана после отбоя', async () => {
     const microphone = source('audio');
     const display = source('video');

@@ -87,6 +87,11 @@ export function TeacherWidget({ session, lesson }: { session: TeacherSession; le
             </div>
           )}
           {state.notice && <p role="status">{state.notice}</p>}
+          {state.remainingSeconds !== null && (
+            <p role="status">Лимит текущего этапа: {Math.floor(state.remainingSeconds / 60)} мин {state.remainingSeconds % 60} сек.
+              {lesson === null ? ' Вне урока — не более пяти минут.' : ' Лимит определяется уроком и оставшимся временем.'}
+            </p>
+          )}
           {state.messages.length > 0 && (
             <div className="teacher-transcript" role="log" aria-label="Реплики разговора">
               {state.messages.map(({ text, role }, index) => (

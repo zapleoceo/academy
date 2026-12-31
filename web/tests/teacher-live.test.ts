@@ -214,3 +214,32 @@ it('encodes 48 kHz mic input as little-endian 16 kHz mono in twenty millisecond 
   expect(pcm.getInt16(0, true)).toBe(-16_384);
   expect(pcm.getInt16(638, true)).toBe(-16_384);
 });
+
+
+it('switches an outside call to one authorized lesson without opening a new browser socket', async () => {
+  const { adapter } = harness();
+  const events: TeacherEvent[] = [];
+  const opening = adapter!.open({ signal: new AbortController().signal,
+    lesson: null, onEvent: event => events.push(event) });
+  const socket = Socket.latest;
+  socket.open();
+  socket.receive({ ...ready, remaining_seconds: 300 });
+  const connection = await opening;
+  connection.setLesson({ id: '0.1', step: 2, completed: false });
+  expect(socket.sent.at(-1)).toEqual({ type: 'enter_lesson', course: 'finance', lesson: '0.1', step: 2 });
+  const sent = socket.sent.length;
+  connection.sendText('Cannot send during transition');
+  socket.receive({ type: 'transcript', role: 'assistant', text: 'Old phase' });
+  expect(socket.sent).toHaveLength(sent);
+  expect(events).toEqual([{ type: 'limit', remainingSeconds: 300 }, { type: 'lessonConnecting' }]);
+  socket.receive({ ...ready, remaining_seconds: 123 });
+  expect(events.at(-1)).toEqual({ type: 'lessonReady', remainingSeconds: 123 });
+  connection.sendText('Lesson question');
+  expect(socket.sent.at(-1)).toEqual({ type: 'text', text: 'Lesson question' });
+  connection.setLesson({ id: '0.1', step: 3, completed: true });
+  expect(socket.sent.filter(frame => 'type' in frame && frame.type === 'enter_lesson')).toHaveLength(1);
+  expect(Socket.latest).toBe(socket);
+  connection.setLesson(null);
+  expect(socket.sent.at(-1)).toEqual({ type: 'end' });
+  expect(events.at(-1)).toEqual({ type: 'lessonChanged' });
+});

@@ -32,7 +32,8 @@ function openLive(url: URL, { signal, lesson, onEvent }: Parameters<TeacherAdapt
     socket.binaryType = 'arraybuffer';
     const events = new AbortController();
     const audio = new TeacherAudio();
-    const scope = lesson?.id ?? null;
+    let scope = lesson?.id ?? null;
+    let transitioning = false;
     let ready = false;
     let closed = false;
     let micEnabled = false;
@@ -64,22 +65,35 @@ function openLive(url: URL, { signal, lesson, onEvent }: Parameters<TeacherAdapt
     };
     const connection: TeacherConnection = {
       sendText(text) {
+        if (transitioning) return;
         // Keep the server's JSON envelope within its text-frame limit, including escaped controls.
         const clean = text.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uD800-\uDFFF]/gu, '').trim();
         if (clean) send({ type: 'text', text: clean.slice(0, 2000) });
       },
       setLesson(current) {
-        if ((current?.id ?? null) !== scope) finish('lessonChanged');
+        if ((current?.id ?? null) === scope) return;
+        if (scope === null && current && !transitioning) {
+          // The server reserves the lesson phase on the same call, then closes the old
+          // provider before dialing another. Do not send anything while it switches.
+          stopMic();
+          audio.stopPlayback();
+          transitioning = true;
+          scope = current.id;
+          onEvent({ type: 'lessonConnecting' });
+          timeout = setTimeout(() => finish('failed'), STARTUP_TIMEOUT_MS);
+          send({ type: 'enter_lesson', course: COURSE, lesson: scope,
+            ...(current.step == null ? {} : { step: current.step }) });
+        } else finish('lessonChanged');
       },
       setMedia(kind, stream) {
-        if (kind !== 'microphone' || closed) return;
+        if (kind !== 'microphone' || closed || transitioning) return;
         if (stream === null) { stopMic(); return; }
         return audio.startMicrophone(stream, (buffer) => {
           if (micEnabled && socket.readyState === WebSocket.OPEN && socket.bufferedAmount < SOCKET_BUFFER) {
             try { socket.send(buffer); } catch { finish('failed'); }
           }
         }).then((attached) => {
-          if (closed || !attached || stream.getTracks().every(track => track.readyState !== 'live')) return;
+          if (closed || transitioning || !attached || stream.getTracks().every(track => track.readyState !== 'live')) return;
           send({ type: 'microphone', enabled: true });
           micEnabled = true;
         });
@@ -100,21 +114,31 @@ function openLive(url: URL, { signal, lesson, onEvent }: Parameters<TeacherAdapt
     }, options);
     socket.addEventListener('message', ({ data }: MessageEvent<unknown>) => {
       if (data instanceof ArrayBuffer) {
+        if (transitioning) return; // A final audio packet from the old phase is discarded.
         if (ready) audio.play(data);
         else finish('failed');
         return;
       }
       if (typeof data !== 'string') return;
       const event = frame(data);
-      if (!ready) {
+      if (!ready || transitioning) {
+        if (transitioning && event.type !== 'ready') return; // Old phase control frames cannot leak into the new one.
         if (event.type !== 'ready' || event.input_rate_hz !== 16_000 || event.output_rate_hz !== 24_000 ||
             typeof event.deadline !== 'number' || !Number.isFinite(event.deadline) || event.deadline <= 0) {
           finish('failed');
           return;
         }
-        ready = true;
+        const remaining = typeof event.remaining_seconds === 'number' && Number.isInteger(event.remaining_seconds) &&
+          event.remaining_seconds >= 0 && event.remaining_seconds <= 540 ? event.remaining_seconds : null;
         clearTimeout(timeout);
-        resolve(connection);
+        if (transitioning) {
+          transitioning = false;
+          onEvent({ type: 'lessonReady', remainingSeconds: remaining });
+        } else {
+          ready = true;
+          if (remaining !== null) onEvent({ type: 'limit', remainingSeconds: remaining });
+          resolve(connection);
+        }
       } else if (event.type === 'transcript' && event.role === 'assistant' && typeof event.text === 'string') {
         onEvent({ type: 'text', text: event.text });
       } else if (event.type === 'interrupted') {
