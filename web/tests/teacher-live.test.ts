@@ -159,6 +159,15 @@ it('keeps input and output consent separate, sends PCM only after enable and cle
   socket.receive({ type: 'interrupted' });
   expect(output.player.stop).toHaveBeenCalledOnce();
 
+  // Fourteen seconds arriving at once play in full, one after another, until interrupted.
+  output.player.start.mockClear();
+  output.player.stop.mockClear();
+  for (let second = 0; second < 14; second++) socket.receive(new ArrayBuffer(48_000));
+  expect(output.player.start).toHaveBeenCalledTimes(14);
+  expect(output.player.start.mock.calls.at(-1)![0]).toBeCloseTo(13.015);
+  socket.receive({ type: 'interrupted' });
+  expect(output.player.stop).toHaveBeenCalled();
+
   const microphone = await adapter!.microphone!(controller.signal);
   await connection.setMedia('microphone', microphone);
   const input = Audio.contexts[1]!;

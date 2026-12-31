@@ -1,7 +1,9 @@
 import captureModule from './pcm-capture.js?url&no-inline';
 
 const OUTPUT_RATE = 24_000;
-const MAX_SOUND_BUFFER = 2;
+// The model sends an answer several times faster than it sounds. A short buffer cut most of it;
+// interruption and hang-up clear the queue, so this only bounds a runaway answer.
+const MAX_SOUND_BUFFER = 120;
 
 const dispose = (context: AudioContext): void => { void context.close().catch(() => {}); };
 
