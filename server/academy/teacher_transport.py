@@ -125,8 +125,12 @@ class Talk:
             self.first_audio = self.first_audio or asyncio.get_running_loop().time()
             self.audio += size
 
-    def turn_ends(self) -> None:
-        if self.audio:
+    def turn_ends(self, *, interrupted: bool = False) -> None:
+        if interrupted:
+            # The browser discards interrupted PCM. Wait for a complete replacement farewell.
+            self.audio, self.first_audio = 0, 0.0
+            self.finished.clear()
+        elif self.audio:
             self.finished.set()
         self.old_turn = self.speaking = False
 
@@ -417,7 +421,7 @@ class TeacherRelay:
             if kind == "error":
                 raise Closed(1011)
             if kind in ("interrupted", "turn_complete"):
-                talk.turn_ends()
+                talk.turn_ends(interrupted=kind == "interrupted")
                 await socket.send_json({"type": kind})
             if (kind == "transcript" and event.get("role") == "assistant" and not talk.old_turn
                     and isinstance(text := event.get("text"), str) and len(text) <= MAX_CONTROL):
