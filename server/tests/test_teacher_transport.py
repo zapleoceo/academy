@@ -456,3 +456,27 @@ def test_the_reason_of_a_provider_hang_up_reaches_the_journal(teacher, monkeypat
         assert listen(socket)[1] == 1000
     # Uvicorn leaves other loggers at the default level: only warnings are printed.
     assert ("WARNING", "Broker ended the call: upstream_closed") in [(r.levelname, r.message) for r in caplog.records]
+
+
+def test_interrupted_farewell_waits_for_a_completed_replacement(teacher, monkeypatch):
+    client, _, dialed, _, _ = teacher
+    monkeypatch.setattr(Broker, "goodbye", (b"\x01\x00", '{"type":"interrupted"}'))
+    monkeypatch.setattr(teacher_transport.Talk, "still_sounds", lambda _self: 0)
+    with client.websocket_connect(PATH, headers={"Origin": ORIGIN}) as socket:
+        start(socket, course="finance", lesson="0.1")
+        assert socket.receive_json()["type"] == "ready"
+        socket.send_json({"type": "leave_lesson"})
+        assert socket.receive_json() == {"type": "farewell"}
+        assert socket.receive_bytes() == b"\x01\x00"
+        assert socket.receive_json() == {"type": "interrupted"}
+        # A boundary after an interrupted fragment is not a completed goodbye.
+        async def replacement():
+            await asyncio.sleep(0.05)
+            assert not dialed[0].closed
+            for frame in ('{"type":"turn_complete"}', b"\x02\x00", '{"type":"turn_complete"}'):
+                dialed[0].frames.put_nowait(frame)
+
+        client.portal.call(replacement)
+        heard, code = listen(socket)
+    assert code == 1000 and b"\x02\x00" in heard
+    assert dialed[0].closed

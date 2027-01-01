@@ -23,7 +23,8 @@ EXPORT = os.environ.get("ACADEMY_COURSE_EXPORT", "")
 pytestmark = pytest.mark.skipif(not EXPORT, reason="ACADEMY_COURSE_EXPORT is not set")
 
 
-def test_every_lesson_has_its_own_context_limit_and_goodbye(tmp_path, monkeypatch):
+@pytest.mark.parametrize("leaving", [False, True], ids=["deadline", "leave"])
+def test_every_lesson_has_its_own_context_limit_and_goodbye(tmp_path, monkeypatch, leaving):
     course = load_courses(Path(EXPORT))["finance"]
     assert len(course.lessons) == 26
     settings = Settings(ORIGIN, tmp_path / "academy.db", Path(EXPORT), {}, teacher_voice_key="live-fixture",
@@ -65,11 +66,19 @@ def test_every_lesson_has_its_own_context_limit_and_goodbye(tmp_path, monkeypatc
                 assert context["step_material"] == material.mentor_steps[step], lesson
             with client.websocket_connect(PATH, headers={"Origin": ORIGIN}) as socket:
                 start(socket, course="finance", lesson=lesson)
-                spent = socket.receive_json()["remaining_seconds"] - 29
+                remaining = socket.receive_json()["remaining_seconds"]
+                assert remaining == min(limit, BROKER_MAX_SECONDS), lesson
+                spent = 12 if leaving else remaining - 29
                 clock[0] += spent
+                if leaving:
+                    socket.send_json({"type": "leave_lesson"})
                 heard, code = listen(socket)
             assert code == 1000 and heard[0] == {"type": "farewell"}, lesson
+            assert b"\x01\x00" in heard and dialed[-1].closed, lesson
+            assert dialed[-1].sent[-1] == {"type": "end"}, lesson
             assert material.title in dialed[-1].sent[1]["text"], lesson
+            assert "Оцени" in dialed[-1].sent[1]["text"] and "Попрощайся" in dialed[-1].sent[1]["text"], lesson
+            assert ("Ученик выходит" in dialed[-1].sent[1]["text"]) is leaving, lesson
             with database.transaction() as db:
                 used = db.execute("SELECT seconds FROM teacher_usage WHERE lesson = ?", (lesson,)).fetchone()[0]
                 assert used == spent, lesson
